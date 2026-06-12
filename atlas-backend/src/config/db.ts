@@ -24,7 +24,6 @@ if (process.env.NODE_ENV !== 'production') {
 export const connectDB = async (): Promise<void> => {
   try {
     await prisma.$connect()
-    prisma.$on('info' as any, () => {}) // Trigger internal initialization
     console.log('🔌 [Database]: PostgreSQL connected successfully via Prisma.')
   } catch (error) {
     console.error('❌ [Database]: Connection failed!', error)

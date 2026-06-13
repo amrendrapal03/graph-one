@@ -11,6 +11,9 @@ const app = new Hono<{ Bindings: Env; Variables: Variables }>()
 // Attach prisma client to every request
 app.use('*', prismaMiddleware)
 
+import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
+app.route('/api/v1/ingestion', ingestionRoutes)
+
 // Routes
 app.get('/', (c) => {
   return c.json({ hello: 'world' })

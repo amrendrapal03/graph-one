@@ -1,0 +1,592 @@
+import { ZodError } from 'zod';
+import { createHash } from 'node:crypto';
+import type { PrismaClient } from '@prisma/client';
+import * as ingestionService from './ingestion.service.js';
+import * as claimsService from './ingestion.claims.service.js';
+import * as statsService from './ingestion.stats.service.js';
+import {
+  RegisterSourceSchema,
+  UpdateSourceSchema,
+  CreateRunSchema,
+  CompleteRunSchema,
+  SubmitClaimsSchema,
+  CrawlerEnvelopeSchema,
+} from './ingestion.schema.js';
+import type { NewsIngestionPort, SourceClaimPort, NewsUpsertInput, ResolvedSourceClaimInput } from './ingestion.types.js';
+import type { Context } from 'hono';
+import type { Env } from '../../config/db.js';
+
+type HonoContext = Context<{
+  Bindings: Env;
+  Variables: { prisma: PrismaClient };
+}>;
+
+// Dynamic port implementation helper functions
+
+function normalizeUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    url.hash = '';
+    url.search = [...url.searchParams].sort(([a], [b]) => a.localeCompare(b))
+      .reduce((u, [k, v]) => { u.searchParams.set(k, v); return u; }, new URL(url.origin + url.pathname)).search;
+    return (url.origin + url.pathname).replace(/\/+$/, '') + url.search;
+  } catch {
+    return raw;
+  }
+}
+
+function generateSlug(title: string, canonicalUrl: string): string {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  const urlHash = createHash('sha256')
+    .update(normalizeUrl(canonicalUrl))
+    .digest('hex')
+    .slice(0, 8);
+  return `${base}-${urlHash}`;
+}
+
+function generateContentHash(title: string, summary: string | null | undefined): string {
+  const normalised = `${title.toLowerCase().trim()}::${(summary ?? '').toLowerCase().trim()}`;
+  return createHash('sha256').update(normalised).digest('hex');
+}
+
+export async function upsertNewsArticleLocal(prisma: PrismaClient, rawInput: NewsUpsertInput) {
+  const canonicalUrl = normalizeUrl(rawInput.canonicalUrl);
+  const slug = generateSlug(rawInput.title, canonicalUrl);
+  const contentHash = generateContentHash(rawInput.title, rawInput.summary);
+
+  // Check duplicate by content hash
+  const hashDuplicate = await prisma.newsArticle.findFirst({
+    where: {
+      contentHash,
+      NOT: { canonicalUrl },
+    },
+  });
+
+  if (hashDuplicate) {
+    const dup = await prisma.newsArticle.upsert({
+      where: { canonicalUrl },
+      create: {
+        title: rawInput.title,
+        slug,
+        summary: rawInput.summary ?? null,
+        canonicalUrl,
+        contentHash,
+        imageUrl: rawInput.imageUrl ?? null,
+        sourceId: rawInput.sourceId ?? null,
+        sourceName: rawInput.sourceName,
+        sourceUrl: rawInput.sourceUrl,
+        author: rawInput.author ?? null,
+        publishedAt: rawInput.publishedAt ? new Date(rawInput.publishedAt) : null,
+        collectedAt: new Date(rawInput.collectedAt),
+        language: rawInput.language ?? 'en',
+        tags: rawInput.tags ?? [],
+        status: 'DUPLICATE',
+        relevanceScore: rawInput.relevanceScore ?? null,
+        confidenceScore: rawInput.confidenceScore ?? null,
+        duplicateOfId: hashDuplicate.id,
+      },
+      update: {
+        status: 'DUPLICATE',
+        duplicateOfId: hashDuplicate.id,
+      },
+    });
+    return { article: dup, outcome: 'duplicate', duplicateOfId: hashDuplicate.id };
+  }
+
+  // Determine status
+  const isConfidenceLow = rawInput.confidenceScore !== undefined && rawInput.confidenceScore < 0.75;
+  const isRelevanceLow = rawInput.relevanceScore !== undefined && rawInput.relevanceScore < 0.70;
+  let isUrlInvalid = false;
+  try {
+    new URL(rawInput.sourceUrl);
+  } catch {
+    isUrlInvalid = true;
+  }
+  const status = (isConfidenceLow || isRelevanceLow || isUrlInvalid) ? 'REVIEW_REQUIRED' : 'PUBLISHED';
+
+  const existing = await prisma.newsArticle.findUnique({
+    where: { canonicalUrl },
+  });
+
+  const article = await prisma.$transaction(async (tx) => {
+    const upserted = await tx.newsArticle.upsert({
+      where: { canonicalUrl },
+      create: {
+        title: rawInput.title,
+        slug,
+        summary: rawInput.summary ?? null,
+        canonicalUrl,
+        contentHash,
+        imageUrl: rawInput.imageUrl ?? null,
+        sourceId: rawInput.sourceId ?? null,
+        sourceName: rawInput.sourceName,
+        sourceUrl: rawInput.sourceUrl,
+        author: rawInput.author ?? null,
+        publishedAt: rawInput.publishedAt ? new Date(rawInput.publishedAt) : null,
+        collectedAt: new Date(rawInput.collectedAt),
+        language: rawInput.language ?? 'en',
+        tags: rawInput.tags ?? [],
+        status,
+        relevanceScore: rawInput.relevanceScore ?? null,
+        confidenceScore: rawInput.confidenceScore ?? null,
+      },
+      update: {
+        title: rawInput.title,
+        summary: rawInput.summary ?? null,
+        contentHash,
+        imageUrl: rawInput.imageUrl ?? null,
+        sourceId: rawInput.sourceId ?? null,
+        author: rawInput.author ?? null,
+        publishedAt: rawInput.publishedAt ? new Date(rawInput.publishedAt) : null,
+        tags: rawInput.tags ?? [],
+        relevanceScore: rawInput.relevanceScore ?? null,
+        confidenceScore: rawInput.confidenceScore ?? null,
+      },
+    });
+
+    if (rawInput.relatedEntities) {
+      await tx.newsEntityLink.deleteMany({
+        where: { articleId: upserted.id },
+      });
+      if (rawInput.relatedEntities.length > 0) {
+        await tx.newsEntityLink.createMany({
+          data: rawInput.relatedEntities.map((e) => ({
+            articleId: upserted.id,
+            entityType: e.entityType,
+            entityId: e.entityId ?? null,
+            entityName: e.entityName,
+          })),
+        });
+      }
+    }
+
+    return upserted;
+  });
+
+  return {
+    article,
+    outcome: existing ? 'updated' : 'created',
+  };
+}
+
+/**
+ * Resolves an entity name and type to a database UUID.
+ */
+export async function resolveEntityId(
+  prisma: PrismaClient,
+  entityName: string,
+  entityType: string
+): Promise<string | null> {
+  const normalizedType = entityType.toUpperCase();
+  const prismaAny = prisma as any;
+
+  const typeToModelMap: Record<string, string> = {
+    STARTUP: 'startup',
+    FOUNDER: 'founder',
+    INVESTOR: 'investor',
+    PRODUCT: 'product',
+    FOUNDING_ROUND: 'fundingRound',
+    JOB: 'job',
+    RESEARCH_REPORT: 'researchReport',
+  };
+
+  const modelName = typeToModelMap[normalizedType];
+  if (modelName && prismaAny[modelName]) {
+    try {
+      const record = await prismaAny[modelName].findFirst({
+        where: {
+          name: { equals: entityName, mode: 'insensitive' },
+        },
+      });
+      if (record) return record.id;
+    } catch {
+      // Ignore dynamic query failure
+    }
+  }
+
+  // Fallback to NewsEntityLink lookup
+  try {
+    const link = await prismaAny.newsEntityLink.findFirst({
+      where: {
+        entityName: { equals: entityName, mode: 'insensitive' },
+        entityType: normalizedType,
+        entityId: { not: null },
+      },
+    });
+    if (link) return link.entityId;
+  } catch {
+    // Ignore fallback failure
+  }
+
+  return null;
+}
+
+/**
+ * Resolves an incoming source name to a database record.
+ */
+async function resolveOrCreateSource(
+  prisma: PrismaClient,
+  sourcePayload: { name: string; url: string; credibilityScore?: number }
+) {
+  let dbSource = await prisma.source.findUnique({
+    where: { name: sourcePayload.name },
+  });
+
+  if (!dbSource) {
+    dbSource = await prisma.source.create({
+      data: {
+        name: sourcePayload.name,
+        sourceType: 'news',
+        rootUrl: sourcePayload.url,
+        credibilityScore: sourcePayload.credibilityScore !== undefined ? sourcePayload.credibilityScore * 100 : 80.0,
+        robotsPolicy: 'allowed',
+        refreshFrequency: 'daily',
+        isActive: true,
+      },
+    });
+  }
+  return dbSource;
+}
+
+// Controller Hono Handlers
+
+export async function getSourcesHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const query = c.req.query();
+  const filters: any = {};
+  if (query.source_type !== undefined) filters.source_type = query.source_type;
+  if (query.is_active !== undefined) filters.is_active = query.is_active === 'true';
+  if (query.refresh_frequency !== undefined) filters.refresh_frequency = query.refresh_frequency;
+  if (query.credibility_min !== undefined) filters.credibility_min = parseFloat(query.credibility_min);
+  if (query.cursor !== undefined) filters.cursor = query.cursor;
+  if (query.limit !== undefined) filters.limit = parseInt(query.limit, 10);
+
+  const result = await ingestionService.getSources(prisma, filters);
+  return c.json(result, 200);
+}
+
+export async function getSourceByIdHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const id = c.req.param('id') as string;
+  try {
+    const result = await ingestionService.getSourceById(prisma, id);
+    return c.json(result, 200);
+  } catch (err: any) {
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function createSourceHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  try {
+    const body = await c.req.json();
+    const parsed = RegisterSourceSchema.parse(body);
+    const result = await ingestionService.createSource(prisma, parsed);
+    return c.json(result, 201);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function updateSourceHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const id = c.req.param('id') as string;
+  try {
+    const body = await c.req.json();
+    const parsed = UpdateSourceSchema.parse(body);
+    const result = await ingestionService.updateSource(prisma, id, parsed);
+    return c.json(result, 200);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function getRunsHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const query = c.req.query();
+  const filters: any = {};
+  if (query.source_id !== undefined) filters.source_id = query.source_id;
+  if (query.status !== undefined) filters.status = query.status;
+  if (query.run_type !== undefined) filters.run_type = query.run_type;
+  if (query.from_date !== undefined) filters.from_date = query.from_date;
+  if (query.to_date !== undefined) filters.to_date = query.to_date;
+  if (query.cursor !== undefined) filters.cursor = query.cursor;
+  if (query.limit !== undefined) filters.limit = parseInt(query.limit, 10);
+
+  const result = await ingestionService.getRuns(prisma, filters);
+  return c.json(result, 200);
+}
+
+export async function getRunByIdHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const id = c.req.param('id') as string;
+  try {
+    const result = await ingestionService.getRunById(prisma, id);
+    return c.json(result, 200);
+  } catch (err: any) {
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function createRunHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  try {
+    const body = await c.req.json();
+    const parsed = CreateRunSchema.parse(body);
+    const result = await ingestionService.createRun(prisma, parsed);
+    return c.json(result, 201);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function completeRunHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const id = c.req.param('id') as string;
+  try {
+    const body = await c.req.json();
+    const parsed = CompleteRunSchema.parse(body);
+    const result = await ingestionService.completeRun(prisma, id, parsed);
+    return c.json(result, 200);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function submitClaimsHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  try {
+    const body = await c.req.json();
+    const parsed = SubmitClaimsSchema.parse(body);
+    const result = await claimsService.submitClaims(prisma, parsed.run_id, parsed.claims);
+    return c.json(result, 200);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json({ error: err.code, message: err.message }, err.statusCode as any);
+    }
+    throw err;
+  }
+}
+
+export async function getClaimsHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const query = c.req.query();
+  const filters: any = {};
+  if (query.entity_type !== undefined) filters.entity_type = query.entity_type;
+  if (query.entity_id !== undefined) filters.entity_id = query.entity_id;
+  if (query.field_name !== undefined) filters.field_name = query.field_name;
+  if (query.source_id !== undefined) filters.source_id = query.source_id;
+  if (query.review_status !== undefined) filters.review_status = query.review_status;
+  if (query.confidence_min !== undefined) filters.confidence_min = parseFloat(query.confidence_min);
+  if (query.confidence_max !== undefined) filters.confidence_max = parseFloat(query.confidence_max);
+  if (query.cursor !== undefined) filters.cursor = query.cursor;
+  if (query.limit !== undefined) filters.limit = parseInt(query.limit, 10);
+
+  const result = await claimsService.getClaims(prisma, filters);
+  return c.json(result, 200);
+}
+
+export async function getPipelineStatsHandler(c: HonoContext) {
+  const prisma = c.var.prisma;
+  const result = await statsService.getPipelineStats(prisma);
+  return c.json(result, 200);
+}
+
+export async function submitCrawlerRecordHandler(
+  c: HonoContext,
+  newsPort?: NewsIngestionPort,
+  claimsPort?: SourceClaimPort
+) {
+  const prisma = c.var.prisma;
+  try {
+    const body = await c.req.json();
+    const envelope = CrawlerEnvelopeSchema.parse(body);
+    const { recordType, source, relatedEntities = [], extractedClaims = [], collectedAt } = envelope;
+
+    // 1. Resolve or register source
+    const sourceParam: { name: string; url: string; credibilityScore?: number } = {
+      name: source.name,
+      url: source.url,
+    };
+    if (source.credibilityScore !== undefined) {
+      sourceParam.credibilityScore = source.credibilityScore;
+    }
+    const dbSource = await resolveOrCreateSource(prisma, sourceParam);
+
+    // 2. Resolve related entity names to database IDs
+    const resolvedEntities: Array<{ entityType: any; entityName: string; entityId?: string }> = [];
+    for (const entity of relatedEntities) {
+      const resolvedId = await resolveEntityId(prisma, entity.entityName, entity.entityType);
+      const resItem: { entityType: any; entityName: string; entityId?: string } = {
+        entityType: entity.entityType,
+        entityName: entity.entityName,
+      };
+      if (resolvedId !== null) {
+        resItem.entityId = resolvedId;
+      }
+      resolvedEntities.push(resItem);
+    }
+
+    // Default implementations bound to the request's Prisma client
+    const activeNewsPort = newsPort || {
+      upsertNewsArticle: async (input: NewsUpsertInput) => {
+        return upsertNewsArticleLocal(prisma, input);
+      },
+    };
+
+    const activeClaimsPort = claimsPort || {
+      createSourceClaim: async (input: ResolvedSourceClaimInput) => {
+        const confidenceScore100 = input.confidenceScore * 100;
+        
+        const claim = await prisma.sourceClaim.create({
+          data: {
+            sourceId: input.sourceId,
+            entityType: input.entityType.toLowerCase(),
+            entityId: input.entityId || null,
+            fieldName: input.fieldName,
+            rawValue: typeof input.rawValue === 'string' ? input.rawValue : JSON.stringify(input.rawValue),
+            normalizedValue: input.normalizedValue !== undefined ? String(input.normalizedValue) : null,
+            confidenceScore: confidenceScore100,
+            extractedAt: new Date(input.extractedAt),
+            reviewStatus: 'pending',
+          },
+        });
+
+        const existingApproved = await prisma.sourceClaim.findFirst({
+          where: {
+            entityId: input.entityId || null,
+            fieldName: input.fieldName,
+            reviewStatus: 'approved',
+          },
+        });
+
+        if (existingApproved && claimsService.checkValuesConflict(
+          {
+            normalized_value: input.normalizedValue,
+            raw_value: input.rawValue,
+          },
+          existingApproved
+        )) {
+          await prisma.adminReviewItem.create({
+            data: {
+              entityId: input.entityId,
+              entityType: input.entityType.toLowerCase(),
+              fieldName: input.fieldName,
+              issueType: 'conflict',
+              sourceClaimId: claim.id,
+              existingClaimId: existingApproved.id,
+              notes: `Conflict detected with approved claim. New: "${input.normalizedValue ?? input.rawValue}", Approved: "${existingApproved.normalizedValue ?? existingApproved.rawValue}"`,
+            },
+          });
+        }
+
+        return claim;
+      },
+    };
+
+    // 3. Handle routing by Record Type
+    if (recordType === 'NEWS_ARTICLE') {
+      const { content } = envelope;
+
+      const newsInput: NewsUpsertInput = {
+        title: content.title,
+        canonicalUrl: content.url,
+        sourceName: dbSource.name,
+        sourceUrl: dbSource.rootUrl || source.url,
+        collectedAt: collectedAt,
+      };
+
+      if (dbSource.id !== undefined) newsInput.sourceId = dbSource.id;
+      if (content.summary !== undefined) newsInput.summary = content.summary;
+      if (content.publishedAt !== undefined) newsInput.publishedAt = content.publishedAt;
+      if (resolvedEntities.length > 0) {
+        newsInput.relatedEntities = resolvedEntities;
+      } else {
+        newsInput.relatedEntities = relatedEntities.map((e: any) => {
+          const item: { entityType: any; entityName: string; entityId?: string } = {
+            entityType: e.entityType,
+            entityName: e.entityName,
+          };
+          return item;
+        });
+      }
+
+      await activeNewsPort.upsertNewsArticle(newsInput);
+    }
+
+    // 4. Resolve and route extracted claims
+    const submittedClaims = [];
+    for (const claim of extractedClaims) {
+      const resolvedEntityId = await resolveEntityId(prisma, claim.entityName, claim.entityType);
+
+      const claimInput: ResolvedSourceClaimInput = {
+        sourceId: dbSource.id,
+        entityType: claim.entityType,
+        entityId: resolvedEntityId ?? '', // Vignesh expects string entityId
+        fieldName: claim.fieldName,
+        rawValue: claim.rawValue,
+        confidenceScore: claim.confidenceScore, // 0-1
+        extractedAt: collectedAt,
+      };
+
+      if (claim.normalizedValue !== undefined) claimInput.normalizedValue = claim.normalizedValue;
+      if (recordType === 'NEWS_ARTICLE') {
+        claimInput.sourceUrl = envelope.content.url;
+      } else if (source.url !== undefined) {
+        claimInput.sourceUrl = source.url;
+      }
+
+      const dbClaim = await activeClaimsPort.createSourceClaim(claimInput);
+      submittedClaims.push(dbClaim);
+    }
+
+    return c.json({
+      success: true,
+      record_type: recordType,
+      source_id: dbSource.id,
+      claims_count: submittedClaims.length,
+    }, 200);
+  } catch (err: any) {
+    if (err instanceof ZodError) {
+      return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    throw err;
+  }
+}

@@ -1,15 +1,26 @@
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
 import type { PrismaClient } from '@prisma/client'
+import { startupRoutes } from './modules/startups/startup.routes.js' // 1. IMPORT YOUR ROUTES
 
 type Variables = {
   prisma: PrismaClient
+}
+
+if (!('toJSON' in BigInt.prototype)) {
+  Object.defineProperty(BigInt.prototype, 'toJSON', {
+    value: function () { return this.toString(); },
+    configurable: true,
+    writable: true
+  });
 }
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 // Attach prisma client to every request
 app.use('*', prismaMiddleware)
+
+app.route('/', startupRoutes)  //startup routes
 
 // Routes
 app.get('/', (c) => {

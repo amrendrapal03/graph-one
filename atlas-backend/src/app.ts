@@ -1,12 +1,13 @@
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
+import { startupRoutes } from './modules/startups/startup.routes.js'
 import type { PrismaClient } from '@prisma/client'
-import { startupRoutes } from './modules/startups/startup.routes.js' // 1. IMPORT YOUR ROUTES
 
 type Variables = {
   prisma: PrismaClient
 }
 
+// Global patch to handle serialization of BigInt data types from Prisma
 if (!('toJSON' in BigInt.prototype)) {
   Object.defineProperty(BigInt.prototype, 'toJSON', {
     value: function () { return this.toString(); },
@@ -17,24 +18,22 @@ if (!('toJSON' in BigInt.prototype)) {
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>()
 
-// Attach prisma client to every request
+// Attach prisma client context middleware to every request
 app.use('*', prismaMiddleware)
 
-app.route('/', startupRoutes)  //startup routes
+// Mount Startup Feature Routes
+app.route('/', startupRoutes)  
 
-// Routes
+// Base Root Route
 app.get('/', (c) => {
   return c.json({ hello: 'world' })
 })
 
-// app.get('/health', (c) => {
-//   return c.json({ status: 'OK' })
-// })
-
+// Database-backed Health Check Route
 app.get('/health', async (c) => {
   try {
     const prisma = c.var.prisma
-    // Lightweight query to verify DB connectivity
+    // Lightweight query to verify active DB connectivity
     await prisma.$queryRaw`SELECT 1`
 
     return c.json({

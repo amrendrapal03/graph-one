@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
 import type { PrismaClient } from '@prisma/client'
+import { newsRoutes } from './modules/news/index.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -43,5 +44,8 @@ app.get('/health', async (c) => {
     )
   }
 })
+
+// Module routes
+app.route('/api/v1/news', newsRoutes)
 
 export { app }

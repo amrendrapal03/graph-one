@@ -7,3 +7,68 @@ generator client {
     provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
 }
+
+enum NewsArticleStatus {
+  INGESTED
+  REVIEW_REQUIRED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+  DUPLICATE
+}
+
+enum EntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+model NewsArticle {
+  id              String              @id @default(uuid()) @db.Uuid
+  title           String
+  slug            String              @unique
+  summary         String?
+  canonicalUrl    String              @unique
+  imageUrl        String?
+  sourceName      String
+  sourceUrl       String
+  author          String?
+  publishedAt     DateTime?
+  collectedAt     DateTime
+  language        String?             @default("en")
+  tags            String[]            @default([])
+  status          NewsArticleStatus   @default(INGESTED)
+  relevanceScore  Float?
+  confidenceScore Float?
+  contentHash     String
+  duplicateOfId   String?             @db.Uuid
+  duplicateOf     NewsArticle?        @relation("DuplicateArticles", fields: [duplicateOfId], references: [id])
+  duplicates      NewsArticle[]       @relation("DuplicateArticles")
+  entityLinks     NewsEntityLink[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([status])
+  @@index([contentHash])
+  @@index([publishedAt])
+  @@index([slug])
+  @@map("news_articles")
+}
+
+model NewsEntityLink {
+  id         String     @id @default(uuid()) @db.Uuid
+  articleId  String     @db.Uuid
+  article    NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  entityType EntityType
+  entityId   String?
+  entityName String
+  createdAt  DateTime   @default(now())
+
+  @@unique([articleId, entityType, entityName])
+  @@index([entityType, entityId])
+  @@map("news_entity_links")
+}

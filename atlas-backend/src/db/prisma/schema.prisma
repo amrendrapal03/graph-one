@@ -1,9 +1,170 @@
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
-    provider        = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
+}
+
+// Admin Review and Source Claims
+
+enum EntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+enum ClaimReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum ReviewStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum ReviewSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewIssueType {
+  LOW_CONFIDENCE
+  CONFLICT
+  POSSIBLE_DUPLICATE
+  MISSING_SOURCE
+  UNRESOLVED_ENTITY
+  MANUAL_REVIEW
+}
+
+enum ReviewAction {
+  CREATED
+  ASSIGNED
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Source {
+  id               String        @id @default(cuid())
+  name             String
+  sourceType       String
+  rootUrl          String?
+  credibilityScore Decimal       @default(0.5) @db.Decimal(4, 3)
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  claims           SourceClaim[]
+
+  @@index([sourceType, isActive])
+}
+
+model SourceClaim {
+  id              String            @id @default(cuid())
+  sourceId        String
+  entityType      EntityType
+  entityId        String?
+  entityName      String
+  fieldName       String
+  rawValue        Json
+  normalizedValue Json?
+  confidenceScore Decimal           @default(0.5) @db.Decimal(4, 3)
+  sourceUrl       String?
+  extractedAt     DateTime
+  reviewStatus    ClaimReviewStatus @default(PENDING)
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  source          Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  reviewItems     AdminReviewItem[]
+
+  @@index([entityType, entityId, fieldName])
+  @@index([entityType, entityName, fieldName])
+  @@index([sourceId, extractedAt])
+  @@index([reviewStatus, createdAt])
+}
+
+model AdminReviewItem {
+  id                  String           @id @default(cuid())
+  sourceClaimId       String?
+  entityType          EntityType
+  entityId            String?
+  entityName          String
+  issueType           ReviewIssueType
+  severity            ReviewSeverity
+  currentValue        Json?
+  proposedValue       Json?
+  status              ReviewStatus     @default(PENDING)
+  assignedTo          String?
+  assignedAt          DateTime?
+  resolutionNotes     String?
+  mergeTargetEntityId String?
+  resolvedBy          String?
+  resolvedAt          DateTime?
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  sourceClaim         SourceClaim?     @relation(fields: [sourceClaimId], references: [id], onDelete: SetNull)
+  auditLogs           ReviewAuditLog[]
+
+  @@index([status, severity, createdAt])
+  @@index([entityType, entityId])
+  @@index([entityType, entityName])
+  @@index([assignedTo, status])
+}
+
+model ReviewAuditLog {
+  id           String          @id @default(cuid())
+  reviewItemId String
+  action       ReviewAction
+  actorId      String
+  fromStatus   ReviewStatus?
+  toStatus     ReviewStatus
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+  reviewItem   AdminReviewItem @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model EntityChangeOutbox {
+  id          String       @id @default(cuid())
+  eventType   String
+  entityType  EntityType
+  entityId    String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now())
+  processedAt DateTime?
+  lastError   String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, availableAt])
+  @@index([entityType, entityId])
 }

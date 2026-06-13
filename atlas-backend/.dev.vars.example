@@ -1,0 +1,2 @@
+DATABASE_URL="postgresql://user:pass@your-neon-host-pooler/dbname?sslmode=require"
+NODE_ENV="development"

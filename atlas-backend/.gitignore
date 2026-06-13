@@ -100,3 +100,5 @@ public
 Thumbs.db
 
 /src/generated/prisma
+
+.dev.vars

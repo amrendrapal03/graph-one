@@ -1,17 +1,47 @@
+import { Hono } from 'hono'
+import { prismaMiddleware, type Env } from './config/db.js'
+import type { PrismaClient } from '@prisma/client'
 
-import Fastify, { type FastifyInstance } from 'fastify'
+type Variables = {
+  prisma: PrismaClient
+}
 
-const app: FastifyInstance = Fastify({
-  logger: true
+const app = new Hono<{ Bindings: Env; Variables: Variables }>()
+
+// Attach prisma client to every request
+app.use('*', prismaMiddleware)
+
+// Routes
+app.get('/', (c) => {
+  return c.json({ hello: 'world' })
 })
 
-// Define your routes
-app.get('/', async (request, reply) => {
-  return { hello: 'world' }
-})
+// app.get('/health', (c) => {
+//   return c.json({ status: 'OK' })
+// })
 
-app.get('/health', async (request, reply) => {
-  return { status: 'OK' }
+app.get('/health', async (c) => {
+  try {
+    const prisma = c.var.prisma
+    // Lightweight query to verify DB connectivity
+    await prisma.$queryRaw`SELECT 1`
+
+    return c.json({
+      status: 'OK',
+      database: 'connected',
+    })
+  } catch (error) {
+    console.error('❌ [Database]: Health check failed:', error)
+
+    return c.json(
+      {
+        status: 'ERROR',
+        database: 'disconnected',
+        error: error instanceof Error ? error.message : 'Unknown error',
+      },
+      503
+    )
+  }
 })
 
 export { app }

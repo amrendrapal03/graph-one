@@ -1,43 +1,50 @@
-
 import { PrismaClient } from '@prisma/client'
+import { PrismaNeon } from '@prisma/adapter-neon'
 
-// 1. Prevent multiple instances of Prisma Client in development (due to hot-reloads)
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
+// Type for the env bindings Hono passes from wrangler.toml / Cloudflare dashboard
+export type Env = {
+  DATABASE_URL: string
+  NODE_ENV?: string
 }
 
-// 2. Configure production vs development logging
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+/**
+ * Creates a new Prisma Client instance bound to the request's environment.
+ *
+ * NOTE: Unlike Node, Workers don't allow long-lived global state to be shared
+ * safely across requests/isolates, so we can't use the globalForPrisma
+ * singleton pattern. Instead, we create a lightweight client per-request.
+ * The Neon serverless driver uses HTTP/WebSocket under the hood, so this
+ * is cheap compared to a traditional TCP connection.
+ */
+export const getPrisma = (env: Env): PrismaClient => {
+  const adapter = new PrismaNeon({ connectionString: env.DATABASE_URL })
+
+  const prisma = new PrismaClient({
+    adapter,
     log:
-      process.env.NODE_ENV === 'development'
-        ? ['query', 'info', 'warn', 'error'] // Verbose logs for local dev debugging
-        : ['error', 'warn'],                 // Clean logs for production performance
+      env.NODE_ENV === 'development'
+        ? ['query', 'info', 'warn', 'error']
+        : ['error', 'warn'],
   })
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma
+  return prisma
 }
 
-// 3. Centralized Database Connection Helper
-export const connectDB = async (): Promise<void> => {
-  try {
-    await prisma.$connect()
-    prisma.$on('info' as any, () => {}) // Trigger internal initialization
-    console.log('🔌 [Database]: PostgreSQL connected successfully via Prisma.')
-  } catch (error) {
-    console.error('❌ [Database]: Connection failed!', error)
-    process.exit(1) // Kill the process if the core database is unreachable
-  }
-}
+/**
+ * Optional: Hono middleware to attach `prisma` to context (c.var.prisma)
+ * so you don't have to call getPrisma(c.env) in every route.
+ */
+import { createMiddleware } from 'hono/factory'
 
-// 4. Graceful Shutdown Handler
-export const disconnectDB = async (): Promise<void> => {
-  try {
-    await prisma.$disconnect()
-    console.log('🔌 [Database]: Connection closed cleanly.')
-  } catch (error) {
-    console.error('❌ [Database]: Error during disconnection:', error)
-  }
-}
+export const prismaMiddleware = createMiddleware<{
+  Bindings: Env
+  Variables: { prisma: PrismaClient }
+}>(async (c, next) => {
+  const prisma = getPrisma(c.env)
+  c.set('prisma', prisma)
+
+  await next()
+
+  // Clean up the connection after the request completes
+  await prisma.$disconnect()
+})

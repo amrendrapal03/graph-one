@@ -36,6 +36,8 @@
     "vitest": "^4.1.8"
   },
   "prisma": {
-    "schema": "src/db/prisma/schema.prisma"
+    "schema": "src/db/prisma/schema.prisma",
+    "seed": "tsx src/db/seed/startup.seed.ts"
+    
   }
 }

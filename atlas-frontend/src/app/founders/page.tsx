@@ -414,10 +414,17 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <style>{`
+        @media (min-width: 1024px) {
+          .layout-offset-container {
+            padding-left: 250px !important;
+          }
+        }
+      `}</style>
       <Sidebar />
       <TopBar />
 
-      <div className="lg:pl-[250px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <div className="layout-offset-container pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
         {/* Main Layout Area */}
         <main style={{ flex: 1, padding: '40px', maxWidth: '1400px', width: '100%', margin: '0 auto' }}>
         <div className="content-container" style={{ padding: 0 }}>

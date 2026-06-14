@@ -6,6 +6,8 @@ import { createMiddleware } from 'hono/factory'
 export type Env = {
   DATABASE_URL: string
   NODE_ENV?: string
+  ADMIN_TOKEN?: string
+  INGESTION_TOKEN?: string
 }
 
 /**

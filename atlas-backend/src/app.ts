@@ -1,50 +1,86 @@
+import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
-import type { PrismaClient } from '@prisma/client'
+import { ModuleError } from './modules/admin-review/errors.js'
+import { buildAdminReviewModule } from './modules/admin-review/index.js'
+import { searchRouter } from './modules/search/search.routes.js'
+import { startupRoutes } from './modules/startups/startup.routes.js'
+import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 
 type Variables = {
   prisma: PrismaClient
 }
 
-const app = new Hono<{ Bindings: Env; Variables: Variables }>()
+export type AppEnv = {
+  Bindings: Env
+  Variables: Variables
+}
 
-// Attach prisma client to every request
+// Prisma can return BigInt values that JSON.stringify cannot serialize natively.
+if (!('toJSON' in BigInt.prototype)) {
+  Object.defineProperty(BigInt.prototype, 'toJSON', {
+    value() {
+      return this.toString()
+    },
+    configurable: true,
+    writable: true,
+  })
+}
+
+const app = new Hono<AppEnv>()
+
 app.use('*', prismaMiddleware)
 
-import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
-app.route('/api/v1/ingestion', ingestionRoutes)
+app.onError((error, c) => {
+  if (error instanceof ModuleError) {
+    return c.json(
+      {
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        },
+      },
+      error.statusCode as any,
+    )
+  }
 
-// Routes
+  console.error('Unhandled error:', error)
+  return c.json(
+    {
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'An unexpected error occurred.',
+      },
+    },
+    500,
+  )
+})
+
 app.get('/', (c) => {
   return c.json({ hello: 'world' })
 })
 
-// app.get('/health', (c) => {
-//   return c.json({ status: 'OK' })
-// })
-
 app.get('/health', async (c) => {
   try {
-    const prisma = c.var.prisma
-    // Lightweight query to verify DB connectivity
-    await prisma.$queryRaw`SELECT 1`
-
-    return c.json({
-      status: 'OK',
-      database: 'connected',
-    })
+    await c.var.prisma.$queryRaw`SELECT 1`
+    return c.json({ status: 'OK', database: 'connected' })
   } catch (error) {
-    console.error('❌ [Database]: Health check failed:', error)
-
+    console.error('[Database] Health check failed:', error)
     return c.json(
       {
         status: 'ERROR',
         database: 'disconnected',
         error: error instanceof Error ? error.message : 'Unknown error',
       },
-      503
+      503,
     )
   }
 })
+
+app.route('/api/startups', startupRoutes)
+app.route('/api/search', searchRouter)
+app.route('/api', buildAdminReviewModule())
+app.route('/api/v1/ingestion', ingestionRoutes)
 
 export { app }

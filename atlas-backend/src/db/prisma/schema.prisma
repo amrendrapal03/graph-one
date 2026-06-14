@@ -1,148 +1,301 @@
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
-    provider        = "prisma-client-js"
-    previewFeatures = ["driverAdapters"]
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 enum NewsArticleStatus {
-    INGESTED
-    DUPLICATE
-    REVIEW_REQUIRED
-    PUBLISHED
-    REJECTED
-    ARCHIVED
+  INGESTED
+  DUPLICATE
+  REVIEW_REQUIRED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
 }
 
 enum NewsEntityType {
-    STARTUP
-    FOUNDER
-    INVESTOR
-    PRODUCT
-    FUNDING_ROUND
-    JOB
-    RESEARCH_REPORT
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+enum EntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+enum ClaimReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum ReviewStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum ReviewSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewIssueType {
+  LOW_CONFIDENCE
+  CONFLICT
+  POSSIBLE_DUPLICATE
+  MISSING_SOURCE
+  UNRESOLVED_ENTITY
+  MANUAL_REVIEW
+}
+
+enum ReviewAction {
+  CREATED
+  ASSIGNED
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
 }
 
 model NewsArticle {
-    id              String            @id @default(cuid())
-    title           String
-    slug            String            @unique
-    summary         String?
-    canonicalUrl    String            @unique
-    contentHash     String
-    imageUrl        String?
-    sourceId        String?
-    sourceName      String
-    sourceUrl       String
-    author          String?
-    publishedAt     DateTime?
-    collectedAt     DateTime
-    language        String?           @default("en")
-    tags            String[]          @default([])
-    status          NewsArticleStatus @default(INGESTED)
-    relevanceScore  Float?
-    confidenceScore Float?
-    duplicateOfId   String?
-    createdAt       DateTime          @default(now())
-    updatedAt       DateTime          @updatedAt
+  id              String            @id @default(cuid())
+  title           String
+  slug            String            @unique
+  summary         String?
+  canonicalUrl    String            @unique
+  contentHash     String
+  imageUrl        String?
+  sourceId        String?
+  sourceName      String
+  sourceUrl       String
+  author          String?
+  publishedAt     DateTime?
+  collectedAt     DateTime
+  language        String?           @default("en")
+  tags            String[]          @default([])
+  status          NewsArticleStatus @default(INGESTED)
+  relevanceScore  Float?
+  confidenceScore Float?
+  duplicateOfId   String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
-    entityLinks NewsEntityLink[]
+  entityLinks NewsEntityLink[]
 
-    @@index([status])
-    @@index([publishedAt])
-    @@index([contentHash])
-    @@map("news_articles")
+  @@index([status])
+  @@index([publishedAt])
+  @@index([contentHash])
+  @@map("news_articles")
 }
 
 model NewsEntityLink {
-    id         String         @id @default(cuid())
-    articleId  String
-    entityType NewsEntityType
-    entityId   String?
-    entityName String
-    createdAt  DateTime       @default(now())
+  id         String         @id @default(cuid())
+  articleId  String
+  entityType NewsEntityType
+  entityId   String?
+  entityName String
+  createdAt  DateTime       @default(now())
 
-    article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
-    @@unique([articleId, entityType, entityId])
-    @@index([entityType, entityId])
-    @@map("news_entity_links")
+  @@unique([articleId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@map("news_entity_links")
+}
+
+model Startup {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  name                String
+  legalName           String?
+  websiteUrl          String?   @unique
+  logoUrl             String?
+  shortDescription    String?
+  longDescription     String?
+  foundedYear         Int?
+  companyStage        String?
+  employeeRange       String?
+  totalFundingUsd     Float?
+  latestValuationUsd  Float?
+  hqLocationId        String?
+  primaryCategoryId   String?
+  status              String?
+  dataQualityScore    Float?
+  profileCompleteness Float?
+  lastVerifiedAt      DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([primaryCategoryId])
+  @@index([hqLocationId])
+}
+
+model SearchDocument {
+  id               String   @id @default(cuid())
+  entity_type      String
+  entity_id        String
+  title            String
+  subtitle         String?
+  body             String
+  keywords_json    Json?
+  facets_json      Json?
+  popularity_score Float
+  last_indexed_at  DateTime
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@map("search_documents")
 }
 
 model Source {
-    id               String         @id @default(uuid())
-    name             String         @unique
-    sourceType       String         @map("source_type") // "website" | "api" | "csv" | "manual" | "news" | "official_filing"
-    rootUrl          String?        @map("root_url")
-    credibilityScore Float          @map("credibility_score") // 0-100
-    robotsPolicy     String         @map("robots_policy") // "allowed" | "disallowed" | "unknown"
-    refreshFrequency String         @map("refresh_frequency") // "daily" | "weekly" | "monthly" | "manual"
-    ownerTeam        String?        @map("owner_team")
-    isActive         Boolean        @default(true) @map("is_active")
-    createdAt        DateTime       @default(now()) @map("created_at")
-    updatedAt        DateTime       @updatedAt @map("updated_at")
+  id               String         @id @default(cuid())
+  name             String         @unique
+  sourceType       String
+  rootUrl          String?
+  credibilityScore Decimal        @default(0.5) @db.Decimal(4, 3)
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  claims           SourceClaim[]
+  runs             IngestionRun[]
 
-    runs             IngestionRun[]
-    claims           SourceClaim[]
-
-    @@map("sources")
+  @@index([sourceType, isActive])
 }
 
 model IngestionRun {
-    id          String    @id @default(uuid())
-    sourceId    String    @map("source_id")
-    runType     String    @map("run_type") // "full" | "incremental" | "manual" | "enrichment"
-    status      String    @default("pending") @map("status") // "pending" | "running" | "completed" | "failed" | "partial"
-    startedAt   DateTime? @map("started_at")
-    finishedAt  DateTime? @map("finished_at")
-    rowsSeen    Int       @default(0) @map("rows_seen")
-    rowsCreated Int       @default(0) @map("rows_created")
-    rowsUpdated Int       @default(0) @map("rows_updated")
-    errorsJson  Json      @default("[]") @map("errors_json")
-    costUsd     Float?    @map("cost_usd")
-    triggeredBy String    @map("triggered_by") // "scheduler" | "admin" | "webhook"
-    createdAt   DateTime  @default(now()) @map("created_at")
+  id          String        @id @default(cuid())
+  sourceId    String        @map("source_id")
+  runType     String        @map("run_type") // "full" | "incremental" | "manual" | "enrichment"
+  status      String        @default("pending") @map("status") // "pending" | "running" | "completed" | "failed" | "partial"
+  startedAt   DateTime?     @map("started_at")
+  finishedAt  DateTime?     @map("finished_at")
+  rowsSeen    Int           @default(0) @map("rows_seen")
+  rowsCreated Int           @default(0) @map("rows_created")
+  rowsUpdated Int           @default(0) @map("rows_updated")
+  errorsJson  Json          @default("[]") @map("errors_json")
+  costUsd     Float?        @map("cost_usd")
+  triggeredBy String        @map("triggered_by") // "scheduler" | "admin" | "webhook"
+  createdAt   DateTime      @default(now()) @map("created_at")
+  source      Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  claims      SourceClaim[]
 
-    source      Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-    claims      SourceClaim[]
-
-    @@map("ingestion_runs")
+  @@map("ingestion_runs")
 }
 
 model SourceClaim {
-    id              String    @id @default(uuid())
-    sourceId        String    @map("source_id")
-    ingestionRunId  String?   @map("ingestion_run_id")
-    entityType      String    @map("entity_type") // "startup" | "founder" | "investor" | "product" | "funding_round" | "job" | "research_report"
-    entityId        String?   @map("entity_id")
-    fieldName       String    @map("field_name")
-    rawValue        String    @map("raw_value")
-    normalizedValue String?   @map("normalized_value")
-    confidenceScore Float     @map("confidence_score") // 0-100
-    extractedAt     DateTime  @default(now()) @map("extracted_at")
-    reviewedBy      String?   @map("reviewed_by")
-    reviewStatus    String    @default("pending") @map("review_status") // "pending" | "approved" | "rejected" | "needs_review"
+  id              String            @id @default(cuid())
+  sourceId        String
+  entityType      EntityType
+  entityId        String?
+  entityName      String
+  fieldName       String
+  rawValue        Json
+  normalizedValue Json?
+  confidenceScore Decimal           @default(0.5) @db.Decimal(4, 3)
+  sourceUrl       String?
+  extractedAt     DateTime
+  reviewStatus    ClaimReviewStatus @default(PENDING)
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  source          Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  reviewItems     AdminReviewItem[]
+  ingestionRunId  String?           @map("ingestion_run_id")
+  ingestionRun    IngestionRun?     @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
 
-    source       Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-    ingestionRun IngestionRun? @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
-
-    @@map("source_claims")
+  @@index([entityType, entityId, fieldName])
+  @@index([entityType, entityName, fieldName])
+  @@index([sourceId, extractedAt])
+  @@index([reviewStatus, createdAt])
 }
 
 model AdminReviewItem {
-    id              String   @id @default(uuid())
-    entityId        String   @map("entity_id")
-    entityType      String   @map("entity_type")
-    fieldName       String   @map("field_name")
-    issueType       String   @default("conflict") @map("issue_type")
-    sourceClaimId   String   @map("source_claim_id")
-    existingClaimId String?  @map("existing_claim_id")
-    notes           String?
-    createdAt       DateTime @default(now()) @map("created_at")
+  id                  String           @id @default(cuid())
+  sourceClaimId       String?
+  entityType          EntityType
+  entityId            String?
+  entityName          String
+  issueType           ReviewIssueType
+  severity            ReviewSeverity
+  currentValue        Json?
+  proposedValue       Json?
+  status              ReviewStatus     @default(PENDING)
+  assignedTo          String?
+  assignedAt          DateTime?
+  resolutionNotes     String?
+  mergeTargetEntityId String?
+  resolvedBy          String?
+  resolvedAt          DateTime?
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  sourceClaim         SourceClaim?     @relation(fields: [sourceClaimId], references: [id], onDelete: SetNull)
+  auditLogs           ReviewAuditLog[]
 
-    @@map("admin_review_items")
+  @@index([status, severity, createdAt])
+  @@index([entityType, entityId])
+  @@index([entityType, entityName])
+  @@index([assignedTo, status])
+}
+
+model ReviewAuditLog {
+  id           String          @id @default(cuid())
+  reviewItemId String
+  action       ReviewAction
+  actorId      String
+  fromStatus   ReviewStatus?
+  toStatus     ReviewStatus
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+  reviewItem   AdminReviewItem @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model EntityChangeOutbox {
+  id          String       @id @default(cuid())
+  eventType   String
+  entityType  EntityType
+  entityId    String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now())
+  processedAt DateTime?
+  lastError   String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, availableAt])
+  @@index([entityType, entityId])
 }

@@ -1,11 +1,13 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaNeon } from '@prisma/adapter-neon'
+import { createMiddleware } from 'hono/factory'
 
 // Type for the env bindings Hono passes from wrangler.toml / Cloudflare dashboard
 export type Env = {
   DATABASE_URL: string
   NODE_ENV?: string
   ADMIN_TOKEN?: string
+  INGESTION_TOKEN?: string
 }
 
 /**
@@ -32,11 +34,9 @@ export const getPrisma = (env: Env): PrismaClient => {
 }
 
 /**
- * Optional: Hono middleware to attach `prisma` to context (c.var.prisma)
+ * Hono middleware to attach `prisma` to context (c.var.prisma)
  * so you don't have to call getPrisma(c.env) in every route.
  */
-import { createMiddleware } from 'hono/factory'
-
 export const prismaMiddleware = createMiddleware<{
   Bindings: Env
   Variables: { prisma: PrismaClient }

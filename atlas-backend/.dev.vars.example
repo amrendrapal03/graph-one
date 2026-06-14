@@ -1,0 +1,4 @@
+DATABASE_URL="postgresql://user:pass@your-neon-host-pooler/dbname?sslmode=require"
+NODE_ENV="development"
+ADMIN_TOKEN="replace-with-a-long-random-admin-token"
+INGESTION_TOKEN="replace-with-a-long-random-ingestion-token"

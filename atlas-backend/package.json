@@ -35,6 +35,7 @@
     "typescript": "^6.0.3"
   },
   "prisma": {
-    "schema": "src/db/prisma/schema.prisma"
+    "schema": "src/db/prisma/schema.prisma",
+    "seed_search": "tsx src/db/seed/search.seed.ts"
   }
 }

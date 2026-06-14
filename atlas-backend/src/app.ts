@@ -3,6 +3,8 @@ import { prismaMiddleware, type Env } from './config/db.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 import type { PrismaClient } from '@prisma/client'
 
+import { searchRouter } from './modules/search/search.routes.js'
+
 type Variables = {
   prisma: PrismaClient
 }
@@ -21,10 +23,6 @@ const app = new Hono<{ Bindings: Env; Variables: Variables }>()
 // Attach prisma client context middleware to every request
 app.use('*', prismaMiddleware)
 
-// Mount Startup Feature Routes
-app.route('/', startupRoutes)  
-
-// Base Root Route
 app.get('/', (c) => {
   return c.json({ hello: 'world' })
 })
@@ -33,16 +31,10 @@ app.get('/', (c) => {
 app.get('/health', async (c) => {
   try {
     const prisma = c.var.prisma
-    // Lightweight query to verify active DB connectivity
     await prisma.$queryRaw`SELECT 1`
-
-    return c.json({
-      status: 'OK',
-      database: 'connected',
-    })
+    return c.json({ status: 'OK', database: 'connected' })
   } catch (error) {
     console.error('❌ [Database]: Health check failed:', error)
-
     return c.json(
       {
         status: 'ERROR',
@@ -53,5 +45,10 @@ app.get('/health', async (c) => {
     )
   }
 })
+
+// ── Feature routes ────────────────────────────────────────────────────────────
+app.route('/', startupRoutes)  
+
+app.route('/api/search', searchRouter)
 
 export { app }

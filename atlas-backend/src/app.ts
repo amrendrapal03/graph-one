@@ -47,7 +47,7 @@ app.get('/health', async (c) => {
 })
 
 // ── Feature routes ────────────────────────────────────────────────────────────
-app.route('/', startupRoutes)  
+app.route('/api/startups', startupRoutes)  
 
 app.route('/api/search', searchRouter)
 

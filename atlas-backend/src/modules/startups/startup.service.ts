@@ -1,4 +1,5 @@
 import type { Startup } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
 
 type StartupFilters = {
   category?: string | undefined
@@ -8,7 +9,7 @@ type StartupFilters = {
   employee_range?: string | undefined
 }
 
-export const getAllStartups = async (prisma: any, filters: StartupFilters) => {
+export const getAllStartups = async (prisma: PrismaClient, filters: StartupFilters) => {
   const where: any = {}
 
   // FIXED: Changed from snake_case to camelCase properties

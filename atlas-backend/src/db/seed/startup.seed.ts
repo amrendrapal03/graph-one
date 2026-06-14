@@ -1,5 +1,5 @@
 declare const process: { env: { DATABASE_URL?: string } };
-import { getPrisma } from '../config/db.js'
+import { getPrisma } from '../../config/db.js'
 
 const prisma = getPrisma({
   DATABASE_URL: process.env.DATABASE_URL || "", 

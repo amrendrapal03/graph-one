@@ -1,48 +1,79 @@
+import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
-import { startupRoutes } from './modules/startups/startup.routes.js'
-import type { PrismaClient } from '@prisma/client'
+import { ModuleError } from './modules/admin-review/errors.js'
+import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { newsRoutes } from './modules/news/index.js'
-
 import { searchRouter } from './modules/search/search.routes.js'
+import { startupRoutes } from './modules/startups/startup.routes.js'
 
 type Variables = {
   prisma: PrismaClient
 }
 
-// Global patch to handle serialization of BigInt data types from Prisma
-if (!('toJSON' in BigInt.prototype)) {
-  Object.defineProperty(BigInt.prototype, 'toJSON', {
-    value: function () { return this.toString(); },
-    configurable: true,
-    writable: true
-  });
+export type AppEnv = {
+  Bindings: Env
+  Variables: Variables
 }
 
-const app = new Hono<{ Bindings: Env; Variables: Variables }>()
+// Prisma can return BigInt values that JSON.stringify cannot serialize natively.
+if (!('toJSON' in BigInt.prototype)) {
+  Object.defineProperty(BigInt.prototype, 'toJSON', {
+    value() {
+      return this.toString()
+    },
+    configurable: true,
+    writable: true,
+  })
+}
 
-// Attach prisma client context middleware to every request
+const app = new Hono<AppEnv>()
+
 app.use('*', prismaMiddleware)
+
+app.onError((error, c) => {
+  if (error instanceof ModuleError) {
+    return c.json(
+      {
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        },
+      },
+      error.statusCode as any,
+    )
+  }
+
+  console.error('Unhandled error:', error)
+  return c.json(
+    {
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'An unexpected error occurred.',
+      },
+    },
+    500,
+  )
+})
 
 app.get('/', (c) => {
   return c.json({ hello: 'world' })
 })
 
-// Database-backed Health Check Route
 app.get('/health', async (c) => {
   try {
-    const prisma = c.var.prisma
-    await prisma.$queryRaw`SELECT 1`
+    await c.var.prisma.$queryRaw`SELECT 1`
     return c.json({ status: 'OK', database: 'connected' })
   } catch (error) {
-    console.error('❌ [Database]: Health check failed:', error)
+    console.error('[Database] Health check failed:', error)
     return c.json(
       {
         status: 'ERROR',
         database: 'disconnected',
         error: error instanceof Error ? error.message : 'Unknown error',
       },
-      503
+      503,
     )
   }
 })
@@ -51,5 +82,6 @@ app.get('/health', async (c) => {
 app.route('/api/v1/news', newsRoutes)
 app.route('/api/startups', startupRoutes)
 app.route('/api/search', searchRouter)
+app.route('/api', buildAdminReviewModule())
 
 export { app }

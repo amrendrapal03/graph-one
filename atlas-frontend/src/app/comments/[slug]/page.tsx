@@ -1,4 +1,5 @@
 "use client";
+export const runtime = 'edge';
 
 import { use, useState } from "react";
 import LeftSidebar from "@/components/layout/Sidebar"; // Main left navigation sidebar

@@ -15,6 +15,7 @@ import {
 import type { NewsIngestionPort, SourceClaimPort, NewsUpsertInput, ResolvedSourceClaimInput } from './ingestion.types.js';
 import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
+import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -189,7 +190,7 @@ export async function resolveEntityId(
     FOUNDER: 'founder',
     INVESTOR: 'investor',
     PRODUCT: 'product',
-    FOUNDING_ROUND: 'fundingRound',
+    FUNDING_ROUND: 'fundingRound',
     JOB: 'job',
     RESEARCH_REPORT: 'researchReport',
   };
@@ -473,51 +474,46 @@ export async function submitCrawlerRecordHandler(
 
     const activeClaimsPort = claimsPort || {
       createSourceClaim: async (input: ResolvedSourceClaimInput) => {
-        const confidenceScore100 = input.confidenceScore * 100;
-        
-        const claim = await prisma.sourceClaim.create({
-          data: {
-            sourceId: input.sourceId,
-            entityType: input.entityType.toLowerCase(),
-            entityId: input.entityId || null,
-            fieldName: input.fieldName,
-            rawValue: typeof input.rawValue === 'string' ? input.rawValue : JSON.stringify(input.rawValue),
-            normalizedValue: input.normalizedValue !== undefined ? String(input.normalizedValue) : null,
-            confidenceScore: confidenceScore100,
-            extractedAt: new Date(input.extractedAt),
-            reviewStatus: 'pending',
-          },
-        });
+        const adminReviewService = new AdminReviewService(new PrismaAdminReviewRepository(prisma));
 
-        const existingApproved = await prisma.sourceClaim.findFirst({
-          where: {
-            entityId: input.entityId || null,
-            fieldName: input.fieldName,
-            reviewStatus: 'approved',
-          },
-        });
+        const createClaimInput: any = {
+          sourceId: input.sourceId,
+          entityType: input.entityType,
+          entityName: input.entityName,
+          fieldName: input.fieldName,
+          rawValue: input.rawValue,
+          confidenceScore: input.confidenceScore,
+          extractedAt: input.extractedAt,
+        };
 
-        if (existingApproved && claimsService.checkValuesConflict(
-          {
-            normalized_value: input.normalizedValue,
-            raw_value: input.rawValue,
-          },
-          existingApproved
-        )) {
-          await prisma.adminReviewItem.create({
-            data: {
-              entityId: input.entityId,
-              entityType: input.entityType.toLowerCase(),
-              fieldName: input.fieldName,
-              issueType: 'conflict',
-              sourceClaimId: claim.id,
-              existingClaimId: existingApproved.id,
-              notes: `Conflict detected with approved claim. New: "${input.normalizedValue ?? input.rawValue}", Approved: "${existingApproved.normalizedValue ?? existingApproved.rawValue}"`,
-            },
-          });
+        if (input.entityId) {
+          createClaimInput.entityId = input.entityId;
+        }
+        if (input.normalizedValue !== undefined) {
+          createClaimInput.normalizedValue = input.normalizedValue;
+        }
+        if (input.sourceUrl) {
+          createClaimInput.sourceUrl = input.sourceUrl;
+        }
+        if (input.forceReview !== undefined) {
+          createClaimInput.forceReview = input.forceReview;
         }
 
-        return claim;
+        if (input.entityId) {
+          const existingApproved = await prisma.sourceClaim.findFirst({
+            where: {
+              entityId: input.entityId,
+              fieldName: input.fieldName,
+              reviewStatus: 'APPROVED',
+            },
+          });
+          if (existingApproved) {
+            createClaimInput.currentValue = existingApproved.normalizedValue ?? existingApproved.rawValue;
+          }
+        }
+
+        const result = await adminReviewService.createSourceClaim(createClaimInput, "system");
+        return result.claim;
       },
     };
 
@@ -559,14 +555,20 @@ export async function submitCrawlerRecordHandler(
       const claimInput: ResolvedSourceClaimInput = {
         sourceId: dbSource.id,
         entityType: claim.entityType,
-        entityId: resolvedEntityId ?? '', // Vignesh expects string entityId
+        entityName: claim.entityName,
         fieldName: claim.fieldName,
         rawValue: claim.rawValue,
-        confidenceScore: claim.confidenceScore, // 0-1
+        confidenceScore: claim.confidenceScore,
         extractedAt: collectedAt,
       };
 
-      if (claim.normalizedValue !== undefined) claimInput.normalizedValue = claim.normalizedValue;
+      if (resolvedEntityId) {
+        claimInput.entityId = resolvedEntityId;
+      }
+      if (claim.normalizedValue !== undefined) {
+        claimInput.normalizedValue = claim.normalizedValue;
+      }
+
       if (recordType === 'NEWS_ARTICLE') {
         claimInput.sourceUrl = envelope.content.url;
       } else if (source.url !== undefined) {

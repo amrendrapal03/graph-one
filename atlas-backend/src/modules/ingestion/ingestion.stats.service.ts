@@ -76,10 +76,10 @@ export async function getPipelineStats(prisma: PrismaClient) {
   };
 
   for (const group of claimsGroup) {
-    if (group.reviewStatus === 'pending') {
+    if (group.reviewStatus === 'PENDING') {
       claimsStats.pending_review = group._count.id;
     } else {
-      claimsStats[group.reviewStatus] = group._count.id;
+      claimsStats[group.reviewStatus.toLowerCase()] = group._count.id;
     }
   }
 
@@ -90,7 +90,8 @@ export async function getPipelineStats(prisma: PrismaClient) {
   });
 
   const rawAvg = confidenceAggregate._avg.confidenceScore;
-  claimsStats.avg_confidence = rawAvg !== null ? Math.round(rawAvg * 10) / 10 : 0.0;
+  const avgNum = rawAvg !== null ? Number(rawAvg) * 100 : 0.0;
+  claimsStats.avg_confidence = Math.round(avgNum * 10) / 10;
 
   // 4. Freshness & Overdue calculation
   // Fetch active sources that require recurring refreshes with their single latest completed run.

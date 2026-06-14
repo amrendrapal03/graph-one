@@ -36,7 +36,8 @@ export interface NewsIngestionPort {
 export interface ResolvedSourceClaimInput {
   sourceId: string;
   entityType: EntityType;
-  entityId: string;
+  entityId?: string;
+  entityName: string;
   fieldName: string;
   rawValue: unknown;
   normalizedValue?: unknown;

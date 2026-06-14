@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { requireAdmin } from '../auth/admin.middleware.js';
+import { requireAdmin, requireIngestionToken } from '../auth/admin.middleware.js';
 import {
   getSourcesHandler,
   getSourceByIdHandler,
@@ -29,17 +29,18 @@ ingestionRoutes.post('/sources', requireAdmin, createSourceHandler);
 ingestionRoutes.patch('/sources/:id', requireAdmin, updateSourceHandler);
 
 // Ingestion Runs
-ingestionRoutes.get('/runs', getRunsHandler);
-ingestionRoutes.get('/runs/:id', getRunByIdHandler);
+ingestionRoutes.get('/runs', requireAdmin, getRunsHandler);
+ingestionRoutes.get('/runs/:id', requireAdmin, getRunByIdHandler);
 ingestionRoutes.post('/runs', requireAdmin, createRunHandler);
 ingestionRoutes.patch('/runs/:id/complete', requireAdmin, completeRunHandler);
 
 // Source Claims
-ingestionRoutes.get('/claims', getClaimsHandler);
+ingestionRoutes.get('/claims', requireAdmin, getClaimsHandler);
 ingestionRoutes.post('/claims', requireAdmin, submitClaimsHandler);
 
 // Pipeline Dashboard Stats
-ingestionRoutes.get('/stats', getPipelineStatsHandler);
+ingestionRoutes.get('/stats', requireAdmin, getPipelineStatsHandler);
 
 // Crawler submission entry point
-ingestionRoutes.post('/submit', requireAdmin, (c) => submitCrawlerRecordHandler(c));
+ingestionRoutes.post('/submit', requireIngestionToken, (c) => submitCrawlerRecordHandler(c));
+

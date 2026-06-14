@@ -53,6 +53,29 @@ export function checkValuesConflict(newClaim: any, existingClaim: any): boolean 
  * @param input Claims payload
  * @throws {IngestionError} if run does not exist
  */
+async function getEntityName(prisma: PrismaClient, entityId: string, entityType: string): Promise<string> {
+  const normalizedType = entityType.toUpperCase();
+  const prismaAny = prisma as any;
+  if (normalizedType === 'STARTUP' && prismaAny.startup) {
+    const startup = await prismaAny.startup.findUnique({
+      where: { id: entityId },
+      select: { name: true },
+    });
+    if (startup) return startup.name;
+  }
+  return `${entityType} (${entityId})`;
+}
+
+/**
+ * Submits a batch of source claims under an ingestion run.
+ * Executes conflict detection against existing approved claims and
+ * creates review items inside a database transaction.
+ * 
+ * @param prisma PrismaClient instance
+ * @param runId The ingestion run UUID
+ * @param input Claims payload
+ * @throws {IngestionError} if run does not exist
+ */
 export async function submitClaims(prisma: PrismaClient, runId: string, input: SubmitClaimsInput['claims']) {
   // Verify run exists
   const run = await prisma.ingestionRun.findUnique({
@@ -63,17 +86,31 @@ export async function submitClaims(prisma: PrismaClient, runId: string, input: S
     throw new IngestionError('RUN_NOT_FOUND', `Ingestion run with ID "${runId}" was not found`, 404);
   }
 
+  // Resolve all entity names
+  const claimsWithNames: any[] = [];
+  for (const claim of input) {
+    const entityName = claim.entity_id
+      ? await getEntityName(prisma, claim.entity_id, claim.entity_type)
+      : 'Unknown Entity';
+    claimsWithNames.push({
+      ...claim,
+      entityName,
+    });
+  }
+
   // Group incoming claims by entityId and fieldName to fetch potential approved conflicts efficiently
-  const entityIds = input.map((c: any) => c.entity_id);
+  const entityIds = input.map((c: any) => c.entity_id).filter(Boolean);
   const fieldNames = input.map((c: any) => c.field_name);
 
-  const existingApproved = await prisma.sourceClaim.findMany({
-    where: {
-      entityId: { in: entityIds },
-      fieldName: { in: fieldNames },
-      reviewStatus: 'approved',
-    },
-  });
+  const existingApproved = entityIds.length > 0
+    ? await prisma.sourceClaim.findMany({
+        where: {
+          entityId: { in: entityIds },
+          fieldName: { in: fieldNames },
+          reviewStatus: 'APPROVED',
+        },
+      })
+    : [];
 
   // Execute in a transaction
   const result = await prisma.$transaction(async (tx) => {
@@ -81,43 +118,48 @@ export async function submitClaims(prisma: PrismaClient, runId: string, input: S
     const claimsToCreate = [];
     const reviewItemsToCreate = [];
 
-    for (const claim of input) {
+    for (const claim of claimsWithNames) {
       const claimId = randomUUID();
-
-      // Normalize entity type to lowercase for storage
-      const dbEntityType = claim.entity_type.toLowerCase();
+      const dbEntityType = claim.entity_type.toUpperCase() as any;
 
       claimsToCreate.push({
         id: claimId,
         sourceId: claim.source_id,
         ingestionRunId: runId,
         entityType: dbEntityType,
-        entityId: claim.entity_id,
+        entityId: claim.entity_id || null,
+        entityName: claim.entityName,
         fieldName: claim.field_name,
-        rawValue: String(claim.raw_value),
-        normalizedValue: claim.normalized_value !== undefined ? String(claim.normalized_value) : null,
-        confidenceScore: claim.confidence_score,
-        reviewStatus: 'pending',
+        rawValue: claim.raw_value,
+        normalizedValue: claim.normalized_value !== undefined ? claim.normalized_value : null,
+        confidenceScore: claim.confidence_score / 100,
+        extractedAt: new Date(),
+        reviewStatus: 'PENDING' as any,
       });
 
       // Find any conflicting approved claim
-      const match = existingApproved.find(
-        (ex) =>
-          ex.entityId === claim.entity_id &&
-          ex.fieldName === claim.field_name
-      );
+      const match = claim.entity_id
+        ? existingApproved.find(
+            (ex) =>
+              ex.entityId === claim.entity_id &&
+              ex.fieldName === claim.field_name
+          )
+        : undefined;
 
       if (match && checkValuesConflict(claim, match)) {
         conflictsFlagged++;
         reviewItemsToCreate.push({
           id: randomUUID(),
-          entityId: claim.entity_id,
-          entityType: dbEntityType,
-          fieldName: claim.field_name,
-          issueType: 'conflict',
           sourceClaimId: claimId,
-          existingClaimId: match.id,
-          notes: `Conflict detected with approved claim. New: "${claim.normalized_value ?? claim.raw_value}", Approved: "${match.normalizedValue ?? match.rawValue}"`,
+          entityType: dbEntityType,
+          entityId: claim.entity_id || null,
+          entityName: claim.entityName,
+          issueType: 'CONFLICT' as any,
+          severity: 'HIGH' as any,
+          currentValue: (match.normalizedValue ?? match.rawValue) as any,
+          proposedValue: (claim.normalized_value ?? claim.raw_value) as any,
+          status: 'PENDING' as any,
+          version: 1,
         });
       }
     }
@@ -165,7 +207,7 @@ export async function getClaims(prisma: PrismaClient, filters: ClaimFilters = {}
   const where: Record<string, any> = {};
 
   if (entity_type) {
-    where.entityType = entity_type.toLowerCase();
+    where.entityType = entity_type.toUpperCase();
   }
   if (entity_id) {
     where.entityId = entity_id;
@@ -177,7 +219,7 @@ export async function getClaims(prisma: PrismaClient, filters: ClaimFilters = {}
     where.sourceId = source_id;
   }
   if (review_status) {
-    where.reviewStatus = review_status;
+    where.reviewStatus = review_status.toUpperCase();
   }
 
   if (confidence_min !== undefined || confidence_max !== undefined) {
@@ -211,10 +253,10 @@ export async function getClaims(prisma: PrismaClient, filters: ClaimFilters = {}
     field_name: c.fieldName,
     raw_value: c.rawValue,
     normalized_value: c.normalizedValue,
-    confidence_score: c.confidenceScore,
+    confidence_score: Number(c.confidenceScore) * 100, // map back to 0-100 range for Hono API compatibility
     extracted_at: c.extractedAt.toISOString(),
     reviewed_by: c.reviewedBy,
-    review_status: c.reviewStatus,
+    review_status: c.reviewStatus.toLowerCase(),
   }));
 
   return { claims };

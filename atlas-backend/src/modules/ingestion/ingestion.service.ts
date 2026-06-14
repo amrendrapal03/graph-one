@@ -152,7 +152,14 @@ export async function getSourceById(prisma: PrismaClient, id: string) {
   const errorRate = totalRuns > 0 ? failedRuns / totalRuns : 0;
 
   // Aggregate claims by review status
-  const statuses = ['pending', 'approved', 'rejected', 'needs_review'];
+  const claimsByStatus: Record<string, number> = {
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    needs_review: 0,
+    superseded: 0,
+  };
+
   const statusClaims = await prisma.sourceClaim.groupBy({
     by: ['reviewStatus'],
     where: { sourceId: id },
@@ -161,13 +168,9 @@ export async function getSourceById(prisma: PrismaClient, id: string) {
     },
   });
 
-  const claimsByStatus = statuses.reduce<Record<string, number>>((acc, s) => {
-    acc[s] = 0;
-    return acc;
-  }, {});
-
   for (const group of statusClaims) {
-    claimsByStatus[group.reviewStatus] = group._count.id;
+    const statusKey = group.reviewStatus.toLowerCase();
+    claimsByStatus[statusKey] = group._count.id;
   }
 
   const mappedRuns = source.runs.map((r) => ({

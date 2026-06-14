@@ -5,8 +5,6 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "npx wrangler dev",
-    "build": "wrangler build",
-    "start": "wrangler deploy",
     "build": "tsc",
     "start": "node dist/server.js",
     "type-check": "tsc --noEmit",
@@ -37,6 +35,6 @@
   },
   "prisma": {
     "schema": "src/db/prisma/schema.prisma",
-    "seed": "tsx src/db/seed/search.seed.ts"
+    "seed_search": "tsx src/db/seed/search.seed.ts"
   }
 }

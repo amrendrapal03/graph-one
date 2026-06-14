@@ -74,7 +74,8 @@ export class SearchService {
       this.prisma.searchDocument.count({ where }),
     ])
 
-    const nextCursor = rows.length === limit ? rows[rows.length - 1].id : null
+    const lastRow = rows[rows.length - 1]
+    const nextCursor = (rows.length === limit && lastRow) ? lastRow.id : null
 
     return {
       results: rows.map(this.toResultItem),

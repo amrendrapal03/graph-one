@@ -7,3 +7,20 @@ generator client {
     provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
 }
+
+model SearchDocument {
+  id               String   @id @default(cuid())
+  entity_type      String
+  entity_id        String
+  title            String
+  subtitle         String?
+  body             String
+  keywords_json    Json?
+  facets_json      Json?
+  popularity_score Float
+  last_indexed_at  DateTime
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@map("search_documents")
+}

@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 type PageProps = { params: Promise<{ slug: string }> };
 
 export default async function CompanyPage({ params }: PageProps) {

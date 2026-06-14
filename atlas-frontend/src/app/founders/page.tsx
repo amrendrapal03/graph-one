@@ -412,8 +412,7 @@ export default function HomePage() {
 
   return (
     <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-app)' }}>
-      {/* Premium Navigation Header */}
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '16px 40px', borderBottom: '1px solid var(--border-color)', background: '#fff', sticky: 'top', zIndex: 10 }}>
+      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '16px 40px', borderBottom: '1px solid var(--border-color)', background: '#fff', position: 'sticky', top: 0, zIndex: 10 }}>
         <div>
           <button 
             onClick={() => { setSelectedFounder(null); showToast("Back to Founder Directory"); }} 
@@ -937,7 +936,7 @@ export default function HomePage() {
 
                       {/* Central Founder Avatar Node */}
                       <div style={{ position: 'absolute', top: '46%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 4 }}>
-                        <div style={{ position: 'relative', width: '96px', height: '96px', borderRadius: '50%', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.12)', padding: '3px', background: 'linear-gradient(white, white) padding-box, linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%) border-box', border: '2px solid transparent' }}>
+                        <div style={{ position: 'relative', width: '96px', height: '96px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.12)', padding: '3px', background: 'linear-gradient(white, white) padding-box, linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%) border-box', border: '2px solid transparent' }}>
                           <div style={{ width: '88px', height: '88px', borderRadius: '50%', overflow: 'hidden', border: '2.5px solid #f2135d' }}>
                             <img src={selectedFounder.image} alt={selectedFounder.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>

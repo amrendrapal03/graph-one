@@ -415,6 +415,13 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <style>{`
+      :root {
+          --border-color: #f1f5f9;
+          --text-main: #0f172a;
+          --text-muted: #4b5563;
+          --text-light: #9ca3af;
+          --primary: #f2135d;
+        }
         @media (min-width: 1024px) {
           .layout-offset-container {
             padding-left: 250px !important;

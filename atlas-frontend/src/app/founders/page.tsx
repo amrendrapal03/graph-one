@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Sidebar from "@/components/layout/Sidebar";
+import TopBar from "@/components/layout/TopBar";
 import { FOUNDERS_DETAILS, FounderDetails, ALL_FOUNDERS_LIST } from "./founderData";
 
 function getKeyIcon(label: string) {
@@ -411,20 +413,20 @@ export default function HomePage() {
   };
 
   return (
-    <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-app)' }}>
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '16px 40px', borderBottom: '1px solid var(--border-color)', background: '#fff', position: 'sticky', top: 0, zIndex: 10 }}>
-        <div>
-          <button 
-            onClick={() => { setSelectedFounder(null); showToast("Back to Founder Directory"); }} 
-            style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid var(--border-color)', background: '#fff', fontSize: '13px', fontWeight: '600', color: 'var(--text-main)', cursor: 'pointer' }}
-          >
-            Founder Directory
-          </button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <style>{`
+        @media (min-width: 1024px) {
+          .layout-offset-container {
+            padding-left: 250px !important;
+          }
+        }
+      `}</style>
+      <Sidebar />
+      <TopBar />
 
-      {/* Main Layout Area */}
-      <main style={{ flex: 1, padding: '40px', maxWidth: '1400px', width: '100%', margin: '0 auto' }}>
+      <div className="layout-offset-container pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+        {/* Main Layout Area */}
+        <main style={{ flex: 1, padding: '40px', maxWidth: '1400px', width: '100%', margin: '0 auto' }}>
         <div className="content-container" style={{ padding: 0 }}>
           {selectedFounder ? (
             <div className="founder-profile-detail-container" style={{ padding: '24px 0', background: 'transparent' }}>
@@ -1238,13 +1240,7 @@ export default function HomePage() {
           )}
         </div>
       </main>
-
-      {/* Footer */}
-      <footer style={{ borderTop: '1px solid var(--border-color)', padding: '24px 40px', background: '#fff', textAlign: 'center' }}>
-        <p style={{ fontSize: '12.5px', color: 'var(--text-light)', margin: 0 }}>
-          &copy; {new Date().getFullYear()} Atlas Intelligence. All rights reserved.
-        </p>
-      </footer>
+      </div>
 
       {/* Toast Notification */}
       {toast.show && (

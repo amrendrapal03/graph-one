@@ -14,6 +14,25 @@ import type { AdminReviewRepository, ReviewDraft } from "./repository.js";
 const AUTO_APPROVE_CONFIDENCE = 0.9;
 const HIGH_SEVERITY_CONFIDENCE = 0.4;
 
+function stableJsonStringify(value: JsonValue): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJsonStringify).join(",")}]`;
+  }
+
+  if (value !== null && typeof value === "object") {
+    const entries = Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJsonStringify(value[key]!)}`);
+    return `{${entries.join(",")}}`;
+  }
+
+  return JSON.stringify(value);
+}
+
+function jsonValuesEqual(left: JsonValue, right: JsonValue): boolean {
+  return stableJsonStringify(left) === stableJsonStringify(right);
+}
+
 export class AdminReviewService {
   constructor(private readonly repository: AdminReviewRepository) {}
 
@@ -72,13 +91,13 @@ export class AdminReviewService {
     const sourceUrl = input.sourceUrl as string | undefined;
     const forceReview = input.forceReview as boolean;
     const rawValue = input.rawValue as JsonValue;
+    const proposedValue = normalizedValue ?? rawValue;
 
     const unresolvedEntity = input.entityId === undefined;
     const hasConflict =
       !unresolvedEntity &&
       currentValue !== undefined &&
-      normalizedValue !== undefined &&
-      JSON.stringify(currentValue) !== JSON.stringify(normalizedValue);
+      !jsonValuesEqual(currentValue, proposedValue);
 
     const missingSource = sourceUrl === undefined;
     const needsReview =
@@ -113,7 +132,7 @@ export class AdminReviewService {
       issueType,
       severity,
       ...(currentValue === undefined ? {} : { currentValue }),
-      proposedValue: normalizedValue ?? rawValue,
+      proposedValue,
     };
   }
 

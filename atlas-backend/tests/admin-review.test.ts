@@ -178,6 +178,120 @@ describe("admin review and source claims module (Hono)", () => {
     expect(body.data.reviewItem.status).toBe("PENDING");
   });
 
+  it("detects a conflict from rawValue when normalizedValue is omitted", async () => {
+    const repo = mockRepository();
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/source-claims", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingestion-token",
+        "Content-Type": "application/json",
+        "x-actor-id": "enrichment-worker",
+      },
+      body: JSON.stringify({
+        sourceId: "source-1",
+        entityType: "STARTUP",
+        entityId: "startup-1",
+        entityName: "Example AI",
+        fieldName: "employeeCount",
+        rawValue: 120,
+        currentValue: 80,
+        confidenceScore: 0.95,
+        sourceUrl: "https://example.com/startup",
+        extractedAt: now.toISOString(),
+      }),
+    });
+
+    const review = vi.mocked(repo.createClaimWithReview).mock.calls[0]?.[1];
+    expect(response.status).toBe(201);
+    expect(review).toMatchObject({
+      issueType: "CONFLICT",
+      severity: "HIGH",
+      currentValue: 80,
+      proposedValue: 120,
+    });
+  });
+
+  it("treats nested objects with different key order as equal", async () => {
+    const repo = mockRepository();
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/source-claims", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingestion-token",
+        "Content-Type": "application/json",
+        "x-actor-id": "enrichment-worker",
+      },
+      body: JSON.stringify({
+        sourceId: "source-1",
+        entityType: "STARTUP",
+        entityId: "startup-1",
+        entityName: "Example AI",
+        fieldName: "profile",
+        rawValue: {
+          location: { country: "India", city: "Chennai" },
+          tags: ["AI", "Data"],
+        },
+        normalizedValue: {
+          tags: ["AI", "Data"],
+          location: { city: "Chennai", country: "India" },
+        },
+        currentValue: {
+          location: { country: "India", city: "Chennai" },
+          tags: ["AI", "Data"],
+        },
+        confidenceScore: 0.95,
+        sourceUrl: "https://example.com/startup",
+        extractedAt: now.toISOString(),
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(vi.mocked(repo.createClaimWithReview).mock.calls[0]?.[1]).toBeUndefined();
+  });
+
+  it("detects a genuine difference inside nested objects", async () => {
+    const repo = mockRepository();
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/source-claims", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingestion-token",
+        "Content-Type": "application/json",
+        "x-actor-id": "enrichment-worker",
+      },
+      body: JSON.stringify({
+        sourceId: "source-1",
+        entityType: "STARTUP",
+        entityId: "startup-1",
+        entityName: "Example AI",
+        fieldName: "profile",
+        rawValue: {
+          location: { country: "India", city: "Bengaluru" },
+          tags: ["AI", "Data"],
+        },
+        normalizedValue: {
+          tags: ["AI", "Data"],
+          location: { city: "Bengaluru", country: "India" },
+        },
+        currentValue: {
+          location: { country: "India", city: "Chennai" },
+          tags: ["AI", "Data"],
+        },
+        confidenceScore: 0.95,
+        sourceUrl: "https://example.com/startup",
+        extractedAt: now.toISOString(),
+      }),
+    });
+
+    const review = vi.mocked(repo.createClaimWithReview).mock.calls[0]?.[1];
+    expect(response.status).toBe(201);
+    expect(review).toMatchObject({ issueType: "CONFLICT", severity: "HIGH" });
+  });
+
   it("protects the admin review queue", async () => {
     const repo = mockRepository();
     const app = buildTestApp(repo);

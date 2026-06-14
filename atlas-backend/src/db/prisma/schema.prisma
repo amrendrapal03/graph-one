@@ -1,11 +1,40 @@
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
-    provider        = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
+}
+
+
+model Startup {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  name                String
+  legalName           String?
+  websiteUrl          String?   @unique
+  logoUrl             String?
+  shortDescription    String?
+  longDescription     String?
+  foundedYear         Int?
+  companyStage        String?
+  employeeRange       String?
+  totalFundingUsd     Float?
+  latestValuationUsd  Float?
+  hqLocationId        String?
+  primaryCategoryId   String?
+  status              String?
+  dataQualityScore    Float?
+  profileCompleteness Float?
+  lastVerifiedAt      DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([primaryCategoryId])
+  @@index([hqLocationId])
 }
 
 model SearchDocument {

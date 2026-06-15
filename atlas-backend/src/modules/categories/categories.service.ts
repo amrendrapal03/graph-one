@@ -1,12 +1,16 @@
-import type { PrismaClient } from '@prisma/client'
+import { PrismaClient, JobStatus } from '@prisma/client'
 
 export class CategoriesService {
-  static async getAll(prisma: PrismaClient) {
+  static async getAll(prisma: PrismaClient, limit?: number) {
     return prisma.category.findMany({
+      ...(limit !== undefined ? { take: limit } : {}),
       orderBy: { name: 'asc' },
       include: {
         _count: {
-          select: { jobs: true, startups: true }
+          select: { 
+            startups: true, 
+            jobs: { where: { status: JobStatus.ACTIVE } } 
+          }
         }
       }
     })
@@ -16,10 +20,36 @@ export class CategoriesService {
     return prisma.category.findUnique({
       where: { slug },
       include: {
+        // Market Intelligence: Top startups by funding
+        startups: {
+          take: 12,
+          orderBy: { fundingAmount: 'desc' },
+          select: {
+            id: true, name: true, slug: true, logoUrl: true, 
+            fundingStage: true, employeeCount: true, country: true
+          }
+        },
+        // Fresh Jobs specific to this category
         jobs: {
-          where: { status: 'PUBLISHED' },
-          include: { startup: true },
-          take: 10
+          where: { 
+            status: JobStatus.ACTIVE,
+            OR: [
+              { expiresAt: { gt: new Date() } },
+              { expiresAt: null }
+            ]
+          },
+          take: 10,
+          orderBy: { postedAt: 'desc' },
+          select: {
+            id: true, title: true, roleFamily: true, seniority: true,
+            salaryMinUsd: true, salaryMaxUsd: true, isRemote: true,
+            sourceUrl: true, postedAt: true,
+            startup: { select: { name: true, logoUrl: true, slug: true } },
+            location: { select: { name: true, slug: true } }
+          }
+        },
+        _count: {
+          select: { startups: true, jobs: true }
         }
       }
     })

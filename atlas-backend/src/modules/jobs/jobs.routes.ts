@@ -1,26 +1,34 @@
 import { Hono } from 'hono'
-import type { PrismaClient, FundingStage } from '@prisma/client'
-import { JobsService } from './jobs.service.js'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+import { cache } from 'hono/cache'
+import { JobsController } from './jobs.controller.js'
 import type { Env } from '../../config/db.js'
+import type { PrismaClient } from '@prisma/client'
 
 export const jobsApp = new Hono<{ 
   Bindings: Env
   Variables: { prisma: PrismaClient } 
 }>()
 
-jobsApp.get('/', async (c) => {
-  const prisma = c.var.prisma
-  
-  const filters = {
-    search: c.req.query('search'),
-    categorySlug: c.req.query('category'),
-    country: c.req.query('country'),
-    fundingStage: c.req.query('fundingStage') as FundingStage | undefined,
-    isRemote: c.req.query('isRemote'),
-    minEmployees: c.req.query('minEmployees')
-  }
-
-  const jobs = await JobsService.searchJobs(prisma, filters)
-  
-  return c.json({ data: jobs }, 200)
+const jobQuerySchema = z.object({
+  keyword: z.string().optional(), // Used for the search bar
+  role_family: z.string().optional(),
+  location: z.string().optional(),
+  remote: z.enum(['true', 'false']).optional(),
+  startup: z.string().optional(), 
+  salary_min: z.coerce.number().optional(),
+  cursor: z.string().optional(), // Used for infinite scroll
+  limit: z.coerce.number().default(20)
 })
+
+jobsApp.get(
+  '/', 
+  cache({
+    cacheName: 'atlas-jobs-list',
+    cacheControl: 'max-age=60', // Cache jobs for 1 minute at the edge
+  }),
+  // @ts-ignore: Bypassing Hono/Zod version mismatch type collapse
+  zValidator('query', jobQuerySchema),
+  JobsController.getJobs
+)

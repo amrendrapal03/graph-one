@@ -1,29 +1,38 @@
 import { Hono } from 'hono'
-import type { PrismaClient } from '@prisma/client'
-import { CategoriesService } from './categories.service.js'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+import { cache } from 'hono/cache'
+import { CategoriesController } from './categories.controller.js'
 import type { Env } from '../../config/db.js'
+import type { PrismaClient } from '@prisma/client'
 
-// Define the router with the injected Prisma variable
 export const categoriesApp = new Hono<{ 
   Bindings: Env
   Variables: { prisma: PrismaClient } 
 }>()
 
-categoriesApp.get('/', async (c) => {
-  const prisma = c.var.prisma
-  const categories = await CategoriesService.getAll(prisma)
-  return c.json({ data: categories }, 200)
+const categoryParamSchema = z.object({
+  slug: z.string().min(1)
 })
 
-categoriesApp.get('/:slug', async (c) => {
-  const prisma = c.var.prisma
-  const slug = c.req.param('slug')
-  
-  const category = await CategoriesService.getBySlug(prisma, slug)
-  
-  if (!category) {
-    return c.json({ error: 'Category not found' }, 404)
-  }
-  
-  return c.json({ data: category }, 200)
+const categoryQuerySchema = z.object({
+  limit: z.coerce.number().default(50).optional(),
 })
+
+categoriesApp.get(
+  '/', 
+  // @ts-ignore
+  zValidator('query', categoryQuerySchema), 
+  CategoriesController.getAllCategories
+)
+
+categoriesApp.get(
+  '/:slug', 
+  cache({
+    cacheName: 'atlas-category-profile',
+    cacheControl: 'max-age=300', // Cache Category Market Maps for 5 minutes
+  }),
+  // @ts-ignore
+  zValidator('param', categoryParamSchema), 
+  CategoriesController.getCategoryBySlug
+)

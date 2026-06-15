@@ -1,101 +1,133 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, JobStatus, FundingStage } from '@prisma/client'
 import { config } from 'dotenv'
 
-// 1. Explicitly load the Cloudflare local secrets into Node.js
+// Explicitly load the Cloudflare local secrets into Node.js
 config({ path: '.dev.vars' })
 
-// 2. Initialize Prisma (Because we don't pass an adapter here, 
-// Prisma will safely fall back to a standard Node TCP connection just for this script)
 const prisma = new PrismaClient()
 
 async function main() {
-  console.log('🌱 Starting mock data seeding...')
+  console.log('🌱 Starting full mock data seeding for Atlas Intelligence...')
 
-  // 1. Create Categories
-  const agentsCategory = await prisma.category.upsert({
-    where: { slug: 'ai-agents' },
+  // 1. Create Normalized Locations
+  const sf = await prisma.location.upsert({
+    where: { slug: 'san-francisco-ca' },
     update: {},
-    create: {
-      name: 'AI Agents',
-      slug: 'ai-agents',
-      description: 'Startups building autonomous systems.',
-      metaTitle: 'Top AI Agent Startups & Jobs | Atlas Intelligence',
-    }
+    create: { name: 'San Francisco, CA', slug: 'san-francisco-ca', type: 'City', countryCode: 'US' }
   })
 
-  const genAiCategory = await prisma.category.upsert({
-    where: { slug: 'generative-ai' },
+  const london = await prisma.location.upsert({
+    where: { slug: 'london-uk' },
     update: {},
-    create: {
-      name: 'Generative AI',
-      slug: 'generative-ai',
-      description: 'Companies developing foundation models.',
-      metaTitle: 'Generative AI Startups, Funding & Jobs | Atlas',
-    }
+    create: { name: 'London, UK', slug: 'london-uk', type: 'City', countryCode: 'UK' }
   })
 
-  // 2. Create Startups
+  const remote = await prisma.location.upsert({
+    where: { slug: 'remote-global' },
+    update: {},
+    create: { name: 'Remote (Global)', slug: 'remote-global', type: 'Global' }
+  })
+
+  // 2. Create Categories
+  const agents = await prisma.category.upsert({
+    where: { slug: 'ai-agents' }, update: {},
+    create: { name: 'AI Agents', slug: 'ai-agents' }
+  })
+
+  const genAi = await prisma.category.upsert({
+    where: { slug: 'generative-ai' }, update: {},
+    create: { name: 'Generative AI', slug: 'generative-ai' }
+  })
+
+  const coding = await prisma.category.upsert({
+    where: { slug: 'ai-coding' }, update: {},
+    create: { name: 'AI Coding', slug: 'ai-coding' }
+  })
+
+  // 3. Create Startups (Using strict FundingStage Enums)
   const openai = await prisma.startup.upsert({
-    where: { slug: 'openai' },
-    update: {},
+    where: { slug: 'openai' }, update: {},
     create: {
-      name: 'OpenAI',
-      slug: 'openai',
-      logoUrl: 'https://logo.clearbit.com/openai.com',
-      fundingStage: 'SERIES_C_PLUS',
-      country: 'USA',
-      employeeCount: 1500,
-      categories: { connect: [{ id: genAiCategory.id }, { id: agentsCategory.id }] }
+      name: 'OpenAI', slug: 'openai', logoUrl: 'https://logo.clearbit.com/openai.com',
+      fundingStage: FundingStage.SERIES_C_PLUS, fundingAmount: 13000000000n, employeeCount: 1500,
+      categories: { connect: [{ id: genAi.id }, { id: agents.id }] }
     }
   })
 
-  const midjourney = await prisma.startup.upsert({
-    where: { slug: 'midjourney' },
-    update: {},
+  const anthropic = await prisma.startup.upsert({
+    where: { slug: 'anthropic' }, update: {},
     create: {
-      name: 'Midjourney',
-      slug: 'midjourney',
-      logoUrl: 'https://logo.clearbit.com/midjourney.com',
-      fundingStage: 'BOOTSTRAPPED',
-      country: 'USA',
-      employeeCount: 40,
-      categories: { connect: [{ id: genAiCategory.id }] }
+      name: 'Anthropic', slug: 'anthropic', logoUrl: 'https://logo.clearbit.com/anthropic.com',
+      fundingStage: FundingStage.SERIES_C_PLUS, fundingAmount: 7000000000n, employeeCount: 500,
+      categories: { connect: [{ id: genAi.id }] }
     }
   })
 
-  // 3. Create Jobs
+  const cursor = await prisma.startup.upsert({
+    where: { slug: 'cursor' }, update: {},
+    create: {
+      name: 'Cursor', slug: 'cursor', logoUrl: 'https://logo.clearbit.com/cursor.sh',
+      fundingStage: FundingStage.SERIES_A, fundingAmount: 60000000n, employeeCount: 40,
+      categories: { connect: [{ id: coding.id }] }
+    }
+  })
+
+  // 4. Create Jobs (Mix of Active, Expired, Remote, and High Salary)
+  const futureDate = new Date(); futureDate.setDate(futureDate.getDate() + 30)
+  const pastDate = new Date(); pastDate.setDate(pastDate.getDate() - 5)
+
+  const activeJobsData = [
+    {
+      id: 'job-openai-1', title: 'Senior AI Agent Developer', roleFamily: 'AI Engineering',
+      salaryMinUsd: 180000, salaryMaxUsd: 250000, isRemote: false, locationId: sf.id,
+      startupId: openai.id, categoryId: agents.id, status: JobStatus.ACTIVE, expiresAt: futureDate,
+      sourceUrl: 'https://openai.com/careers/1'
+    },
+    {
+      id: 'job-anthropic-1', title: 'Alignment Researcher - LLMs', roleFamily: 'Research',
+      salaryMinUsd: 200000, salaryMaxUsd: 350000, isRemote: false, locationId: london.id,
+      startupId: anthropic.id, categoryId: genAi.id, status: JobStatus.ACTIVE, expiresAt: futureDate,
+      sourceUrl: 'https://anthropic.com/careers/1'
+    },
+    {
+      id: 'job-cursor-1', title: 'Staff TypeScript Engineer', roleFamily: 'Software Engineering',
+      salaryMinUsd: 150000, salaryMaxUsd: 200000, isRemote: true, locationId: remote.id,
+      startupId: cursor.id, categoryId: coding.id, status: JobStatus.ACTIVE, expiresAt: futureDate,
+      sourceUrl: 'https://cursor.sh/careers/1'
+    }
+  ]
+
+  for (const job of activeJobsData) {
+    await prisma.job.upsert({ where: { id: job.id }, update: {}, create: job })
+  }
+
+  // ❌ Create an EXPIRED job (This should NOT show up in your API!)
   await prisma.job.upsert({
-    where: { slug: 'openai-senior-ai-agent-developer' },
-    update: {},
+    where: { id: 'job-expired-1' }, update: {},
     create: {
-      title: 'Senior AI Agent Developer',
-      slug: 'openai-senior-ai-agent-developer',
-      salaryMin: 180000,
-      salaryMax: 250000,
-      location: 'San Francisco, CA',
-      isRemote: true,
-      applyUrl: 'https://openai.com/careers/ai-agent',
-      experienceRequired: '5+ years',
-      startupId: openai.id,
-      categoryId: agentsCategory.id,
+      id: 'job-expired-1', title: 'Legacy NLP Engineer', roleFamily: 'AI Engineering',
+      salaryMinUsd: 100000, isRemote: true, locationId: remote.id, startupId: openai.id, 
+      status: JobStatus.EXPIRED, expiresAt: pastDate, sourceUrl: 'https://openai.com/expired'
     }
   })
 
+  // ⚠️ Create a PENDING review job (Trust Layer hold - should NOT show up in your API!)
   await prisma.job.upsert({
-    where: { slug: 'midjourney-ml-engineer-vision' },
-    update: {},
+    where: { id: 'job-pending-1' }, update: {},
     create: {
-      title: 'Machine Learning Engineer - Computer Vision',
-      slug: 'midjourney-ml-engineer-vision',
-      salaryMin: 150000,
-      salaryMax: 210000,
-      location: 'Global',
-      isRemote: true,
-      applyUrl: 'https://midjourney.com/jobs',
-      experienceRequired: '3+ years',
-      startupId: midjourney.id,
-      categoryId: genAiCategory.id,
+      id: 'job-pending-1', title: 'Scraped Engineer Role', roleFamily: 'Software Engineering',
+      isRemote: true, locationId: remote.id, startupId: cursor.id, 
+      status: JobStatus.PENDING_REVIEW, expiresAt: futureDate, sourceUrl: 'https://cursor.sh/careers/scraped'
     }
+  })
+
+  // 5. Create Source Claims (Data Provenance)
+  await prisma.sourceClaim.createMany({
+    skipDuplicates: true,
+    data: [
+      { id: 'claim-1', sourceId: 'greenhouse-crawler', entityType: 'JOB', entityId: 'job-openai-1', fieldName: 'job_posting', rawValue: 'https://openai.com/careers/1', confidenceScore: 0.95, reviewStatus: 'AUTO_APPROVED' },
+      { id: 'claim-2', sourceId: 'lever-crawler', entityType: 'JOB', entityId: 'job-anthropic-1', fieldName: 'job_posting', rawValue: 'https://anthropic.com/careers/1', confidenceScore: 0.98, reviewStatus: 'AUTO_APPROVED' }
+    ]
   })
 
   console.log('✅ Mock data successfully seeded!')

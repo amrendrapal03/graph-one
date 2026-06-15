@@ -8,10 +8,16 @@ generator client {
   previewFeatures = ["driverAdapters"]
 }
 
+// ---------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------
+
+// UPDATED: Added EXPIRED and PENDING_REVIEW for deduplication/cron workflows
 enum JobStatus {
-  DRAFT
-  PUBLISHED
-  CLOSED
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  PENDING_REVIEW
 }
 
 enum FundingStage {
@@ -24,6 +30,10 @@ enum FundingStage {
   PUBLIC
 }
 
+// ---------------------------------------------------------
+// CORE GRAPH ENTITIES
+// ---------------------------------------------------------
+
 model Category {
   id              String    @id @default(uuid())
   name            String    @unique
@@ -32,7 +42,6 @@ model Category {
   metaTitle       String?
   metaDescription String?
   
-  // Relations
   jobs            Job[]
   startups        Startup[]
 
@@ -40,6 +49,19 @@ model Category {
   updatedAt       DateTime  @updatedAt
 
   @@index([slug])
+}
+
+// NEW: Normalized Location table as defined in the PRD
+model Location {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  type        String   // e.g., "Country", "State", "City"
+  countryCode String?
+  
+  jobs        Job[]
+  
+  createdAt   DateTime @default(now())
 }
 
 model Startup {
@@ -52,7 +74,6 @@ model Startup {
   employeeCount Int?          @default(1)
   fundingAmount BigInt?       @default(0)
 
-  // Relations
   jobs          Job[]
   categories    Category[]
 
@@ -62,23 +83,29 @@ model Startup {
   @@index([slug])
 }
 
+// UPDATED: Aligned with the PRD "jobs" table specification
 model Job {
   id                 String    @id @default(uuid())
   title              String
-  slug               String    @unique
-  status             JobStatus @default(PUBLISHED)
-  salaryMin          Int?      
-  salaryMax          Int?
-  currency           String    @default("USD")
-  location           String?   
+  roleFamily         String?   // Added: Crucial for "AI Engineering" vs "Research" filtering
+  seniority          String?   // Added: e.g., "Senior", "Lead"
+  status             JobStatus @default(ACTIVE)
+  
+  salaryMinUsd       Int?      // Standardized to USD per PRD
+  salaryMaxUsd       Int?
+  
   isRemote           Boolean   @default(false)
-  applyUrl           String
-  experienceRequired String?   
-  description        String?   @db.Text
+  sourceUrl          String    // Replaces applyUrl to act as the source of truth
+  
+  postedAt           DateTime  @default(now())
+  expiresAt          DateTime? // Added: Required for the Job Freshness Cron job
 
   // Foreign keys
   startupId          String
   startup            Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  
+  locationId         String?   // Changed to relation instead of raw string
+  location           Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   
   categoryId         String?
   category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -87,7 +114,45 @@ model Job {
   updatedAt          DateTime  @updatedAt
 
   @@index([startupId])
-  @@index([categoryId])
+  @@index([roleFamily])        // Added index for fast job filtering
   @@index([isRemote])
   @@index([status])
+  @@index([postedAt])          // Added index for cron job freshness checks
+}
+
+// ---------------------------------------------------------
+// TRUST LAYER & DATA OPS (Atlas Specific)
+// ---------------------------------------------------------
+
+// NEW: Separates facts from where they came from
+model SourceClaim {
+  id              String   @id @default(cuid())
+  sourceId        String   // Would link to a 'Source' table
+  entityType      String   // e.g., "JOB", "STARTUP"
+  entityId        String   // The ID of the Job or Startup
+  fieldName       String   // e.g., "job_posting", "funding_amount"
+  rawValue        String   // e.g., The raw URL or extracted text
+  normalizedValue String?
+  confidenceScore Float    // 0.0 to 1.0
+  reviewStatus    String   @default("PENDING") // PENDING, AUTO_APPROVED, MANUAL_APPROVED
+  extractedAt     DateTime @default(now())
+
+  // Polymorphic index
+  @@index([entityType, entityId])
+}
+
+// NEW: Prevents duplicate jobs/startups from polluting the public graph
+model DuplicateCandidate {
+  id             String    @id @default(cuid())
+  entityType     String    // e.g., "JOB"
+  entityIdA      String    // Existing active job ID
+  entityIdB      String    // New incoming job ID
+  matchScore     Float     // e.g., 0.95
+  matchingFields Json      // e.g., { "title": "AI Engineer", "startupId": "123" }
+  status         String    @default("PENDING") // PENDING, RESOLVED_MERGE, RESOLVED_IGNORE
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([entityType, status])
 }

@@ -1,9 +1,93 @@
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
-    provider        = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum FundingStage {
+  BOOTSTRAPPED
+  PRE_SEED
+  SEED
+  SERIES_A
+  SERIES_B
+  SERIES_C_PLUS
+  PUBLIC
+}
+
+model Category {
+  id              String    @id @default(uuid())
+  name            String    @unique
+  slug            String    @unique
+  description     String?   @db.Text
+  metaTitle       String?
+  metaDescription String?
+  
+  // Relations
+  jobs            Job[]
+  startups        Startup[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([slug])
+}
+
+model Startup {
+  id            String        @id @default(uuid())
+  name          String        @unique
+  slug          String        @unique
+  logoUrl       String?
+  country       String?
+  fundingStage  FundingStage? @default(BOOTSTRAPPED)
+  employeeCount Int?          @default(1)
+  fundingAmount BigInt?       @default(0)
+
+  // Relations
+  jobs          Job[]
+  categories    Category[]
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([slug])
+}
+
+model Job {
+  id                 String    @id @default(uuid())
+  title              String
+  slug               String    @unique
+  status             JobStatus @default(PUBLISHED)
+  salaryMin          Int?      
+  salaryMax          Int?
+  currency           String    @default("USD")
+  location           String?   
+  isRemote           Boolean   @default(false)
+  applyUrl           String
+  experienceRequired String?   
+  description        String?   @db.Text
+
+  // Foreign keys
+  startupId          String
+  startup            Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  
+  categoryId         String?
+  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([startupId])
+  @@index([categoryId])
+  @@index([isRemote])
+  @@index([status])
 }

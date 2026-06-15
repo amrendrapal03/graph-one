@@ -13,63 +13,90 @@ interface JobFilters {
 
 export class JobsService {
   static async searchJobs(prisma: PrismaClient, filters: JobFilters) {
-    const { keyword, role_family, location, remote, startup, salary_min, limit, cursor } = filters
+    const { keyword, role_family, location, remote, startup, salary_min, limit = 20, cursor } = filters
 
-    // Core requirement: Only show active jobs that have not expired
-    const where: Prisma.JobWhereInput = { 
-      status: JobStatus.ACTIVE,
-      AND: [
-        {
-          OR: [
-            { expiresAt: { gt: new Date() } },
-            { expiresAt: null }
-          ]
-        }
-      ]
-    }
+    const andFilters: Prisma.JobWhereInput[] = [
+      {
+        OR: [
+          { expiresAt: { gt: new Date() } },
+          { expiresAt: null }
+        ]
+      }
+    ]
 
-    // Keyword Search (Search Bar)
     if (keyword) {
-      // @ts-ignore - Safely push to AND array
-      where.AND.push({
+      andFilters.push({
         OR: [
           { title: { contains: keyword, mode: 'insensitive' } },
-          { roleFamily: { contains: keyword, mode: 'insensitive' } }
+          { roleFamily: { contains: keyword, mode: 'insensitive' } },
+          { startup: { name: { contains: keyword, mode: 'insensitive' } } },
+          { location: { name: { contains: keyword, mode: 'insensitive' } } },
+          { category: { name: { contains: keyword, mode: 'insensitive' } } }
         ]
       })
     }
 
-    // Standard Filters
-    if (role_family) where.roleFamily = { equals: role_family, mode: 'insensitive' }
-    if (remote === 'true') where.isRemote = true
-    if (salary_min) where.salaryMinUsd = { gte: salary_min }
-    if (location) where.location = { slug: location }
-    if (startup) where.startup = { slug: startup }
+    if (role_family) {
+      andFilters.push({ roleFamily: { equals: role_family, mode: 'insensitive' } })
+    }
+
+    if (remote === 'true') {
+      andFilters.push({ isRemote: true })
+    }
+
+    if (salary_min !== undefined) {
+      andFilters.push({ salaryMinUsd: { gte: salary_min } })
+    }
+
+    if (location) {
+      andFilters.push({ location: { slug: location } })
+    }
+
+    if (startup) {
+      andFilters.push({ startup: { slug: startup } })
+    }
+
+    const where: Prisma.JobWhereInput = {
+      status: JobStatus.ACTIVE,
+      AND: andFilters
+    }
 
     return prisma.job.findMany({
       where,
-      
-      // Strict TypeScript conditional spread for 'take'
-      ...(limit !== undefined ? { take: limit } : {}),
-      
-      // Cursor pagination for Infinite Scroll
-      ...(cursor ? { 
-        skip: 1, 
-        cursor: { id: cursor } 
-      } : {}),
-
+      take: limit,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: { postedAt: 'desc' },
       include: {
         startup: {
-          select: { name: true, logoUrl: true, slug: true, fundingStage: true }
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            logoUrl: true,
+            websiteUrl: true,
+            totalFundingUsd: true,
+            companyStage: true,
+            employeeRange: true,
+            status: true
+          }
         },
         location: {
-          select: { name: true, slug: true, countryCode: true }
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            type: true,
+            countryCode: true
+          }
         },
         category: {
-          select: { name: true, slug: true }
+          select: {
+            id: true,
+            name: true,
+            slug: true
+          }
         }
-      },
-      orderBy: { postedAt: 'desc' }
+      }
     })
   }
 }

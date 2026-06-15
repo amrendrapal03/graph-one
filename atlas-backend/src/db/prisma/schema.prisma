@@ -8,11 +8,81 @@ generator client {
   previewFeatures = ["driverAdapters"]
 }
 
-// ---------------------------------------------------------
-// ENUMS
-// ---------------------------------------------------------
+enum NewsArticleStatus {
+  INGESTED
+  DUPLICATE
+  REVIEW_REQUIRED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
 
-// UPDATED: Added EXPIRED and PENDING_REVIEW for deduplication/cron workflows
+enum NewsEntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+enum EntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
+}
+
+enum ClaimReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
+enum ReviewStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum ReviewSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewIssueType {
+  LOW_CONFIDENCE
+  CONFLICT
+  POSSIBLE_DUPLICATE
+  MISSING_SOURCE
+  UNRESOLVED_ENTITY
+  MANUAL_REVIEW
+}
+
+enum ReviewAction {
+  CREATED
+  ASSIGNED
+  APPROVED
+  REJECTED
+  MERGED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 enum JobStatus {
   ACTIVE
   INACTIVE
@@ -30,129 +100,305 @@ enum FundingStage {
   PUBLIC
 }
 
-// ---------------------------------------------------------
-// CORE GRAPH ENTITIES
-// ---------------------------------------------------------
-
 model Category {
-  id              String    @id @default(uuid())
-  name            String    @unique
-  slug            String    @unique
-  description     String?   @db.Text
+  id              String  @id @default(uuid())
+  name            String  @unique
+  slug            String  @unique
+  description     String? @db.Text
   metaTitle       String?
   metaDescription String?
-  
-  jobs            Job[]
-  startups        Startup[]
 
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  jobs     Job[]
+  startups Startup[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([slug])
 }
 
-// NEW: Normalized Location table as defined in the PRD
 model Location {
-  id          String   @id @default(uuid())
-  slug        String   @unique
+  id          String  @id @default(uuid())
+  slug        String  @unique
   name        String
-  type        String   // e.g., "Country", "State", "City"
+  type        String // e.g., "Country", "State", "City"
   countryCode String?
-  
-  jobs        Job[]
-  
-  createdAt   DateTime @default(now())
+
+  jobs Job[]
+
+  createdAt DateTime @default(now())
 }
 
-model Startup {
-  id            String        @id @default(uuid())
-  name          String        @unique
-  slug          String        @unique
-  logoUrl       String?
-  country       String?
-  fundingStage  FundingStage? @default(BOOTSTRAPPED)
-  employeeCount Int?          @default(1)
-  fundingAmount BigInt?       @default(0)
-
-  jobs          Job[]
-  categories    Category[]
-
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-
-  @@index([slug])
-}
-
-// UPDATED: Aligned with the PRD "jobs" table specification
 model Job {
-  id                 String    @id @default(uuid())
-  title              String
-  roleFamily         String?   // Added: Crucial for "AI Engineering" vs "Research" filtering
-  seniority          String?   // Added: e.g., "Senior", "Lead"
-  status             JobStatus @default(ACTIVE)
-  
-  salaryMinUsd       Int?      // Standardized to USD per PRD
-  salaryMaxUsd       Int?
-  
-  isRemote           Boolean   @default(false)
-  sourceUrl          String    // Replaces applyUrl to act as the source of truth
-  
-  postedAt           DateTime  @default(now())
-  expiresAt          DateTime? // Added: Required for the Job Freshness Cron job
+  id         String    @id @default(uuid())
+  title      String
+  roleFamily String? // Added: Crucial for "AI Engineering" vs "Research" filtering
+  seniority  String? // Added: e.g., "Senior", "Lead"
+  status     JobStatus @default(ACTIVE)
+
+  salaryMinUsd Int? // Standardized to USD per PRD
+  salaryMaxUsd Int?
+
+  isRemote  Boolean @default(false)
+  sourceUrl String // Replaces applyUrl to act as the source of truth
+
+  postedAt  DateTime  @default(now())
+  expiresAt DateTime? // Added: Required for the Job Freshness Cron job
 
   // Foreign keys
-  startupId          String
-  startup            Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
-  
-  locationId         String?   // Changed to relation instead of raw string
-  location           Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  
-  categoryId         String?
-  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  startupId String
+  startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
 
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  locationId String? // Changed to relation instead of raw string
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([startupId])
-  @@index([roleFamily])        // Added index for fast job filtering
+  @@index([roleFamily]) // Added index for fast job filtering
   @@index([isRemote])
   @@index([status])
-  @@index([postedAt])          // Added index for cron job freshness checks
+  @@index([postedAt]) // Added index for cron job freshness checks
 }
 
-// ---------------------------------------------------------
-// TRUST LAYER & DATA OPS (Atlas Specific)
-// ---------------------------------------------------------
-
-// NEW: Separates facts from where they came from
-model SourceClaim {
-  id              String   @id @default(cuid())
-  sourceId        String   // Would link to a 'Source' table
-  entityType      String   // e.g., "JOB", "STARTUP"
-  entityId        String   // The ID of the Job or Startup
-  fieldName       String   // e.g., "job_posting", "funding_amount"
-  rawValue        String   // e.g., The raw URL or extracted text
-  normalizedValue String?
-  confidenceScore Float    // 0.0 to 1.0
-  reviewStatus    String   @default("PENDING") // PENDING, AUTO_APPROVED, MANUAL_APPROVED
-  extractedAt     DateTime @default(now())
-
-  // Polymorphic index
-  @@index([entityType, entityId])
-}
-
-// NEW: Prevents duplicate jobs/startups from polluting the public graph
 model DuplicateCandidate {
   id             String    @id @default(cuid())
-  entityType     String    // e.g., "JOB"
-  entityIdA      String    // Existing active job ID
-  entityIdB      String    // New incoming job ID
-  matchScore     Float     // e.g., 0.95
-  matchingFields Json      // e.g., { "title": "AI Engineer", "startupId": "123" }
+  entityType     String // e.g., "JOB"
+  entityIdA      String // Existing active job ID
+  entityIdB      String // New incoming job ID
+  matchScore     Float // e.g., 0.95
+  matchingFields Json // e.g., { "title": "AI Engineer", "startupId": "123" }
   status         String    @default("PENDING") // PENDING, RESOLVED_MERGE, RESOLVED_IGNORE
   resolvedBy     String?
   resolvedAt     DateTime?
   createdAt      DateTime  @default(now())
 
   @@index([entityType, status])
+}
+
+model NewsArticle {
+  id              String            @id @default(cuid())
+  title           String
+  slug            String            @unique
+  summary         String?
+  canonicalUrl    String            @unique
+  contentHash     String
+  imageUrl        String?
+  sourceId        String?
+  sourceName      String
+  sourceUrl       String
+  author          String?
+  publishedAt     DateTime?
+  collectedAt     DateTime
+  language        String?           @default("en")
+  tags            String[]          @default([])
+  status          NewsArticleStatus @default(INGESTED)
+  relevanceScore  Float?
+  confidenceScore Float?
+  duplicateOfId   String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  entityLinks NewsEntityLink[]
+
+  @@index([status])
+  @@index([publishedAt])
+  @@index([contentHash])
+  @@map("news_articles")
+}
+
+model NewsEntityLink {
+  id         String         @id @default(cuid())
+  articleId  String
+  entityType NewsEntityType
+  entityId   String?
+  entityName String
+  createdAt  DateTime       @default(now())
+
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@map("news_entity_links")
+}
+
+model Startup {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  name                String
+  legalName           String?
+  websiteUrl          String?   @unique
+  logoUrl             String?
+  shortDescription    String?
+  longDescription     String?
+  foundedYear         Int?
+  companyStage        String?
+  employeeRange       String?
+  totalFundingUsd     Float?
+  latestValuationUsd  Float?
+  hqLocationId        String?
+  primaryCategoryId   String?
+  status              String?
+  dataQualityScore    Float?
+  profileCompleteness Float?
+  lastVerifiedAt      DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  categories Category[]
+  jobs       Job[]
+
+  @@index([primaryCategoryId])
+  @@index([hqLocationId])
+}
+
+model SearchDocument {
+  id               String   @id @default(cuid())
+  entity_type      String
+  entity_id        String
+  title            String
+  subtitle         String?
+  body             String
+  keywords_json    Json?
+  facets_json      Json?
+  popularity_score Float
+  last_indexed_at  DateTime
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@map("search_documents")
+}
+
+model Source {
+  id               String         @id @default(cuid())
+  name             String         @unique
+  sourceType       String
+  rootUrl          String?
+  credibilityScore Decimal        @default(0.5) @db.Decimal(4, 3)
+  robotsPolicy     String         @default("unknown")
+  refreshFrequency String         @default("manual")
+  ownerTeam        String?
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  claims           SourceClaim[]
+  runs             IngestionRun[]
+
+  @@index([sourceType, isActive])
+}
+
+model IngestionRun {
+  id          String        @id @default(cuid())
+  sourceId    String        @map("source_id")
+  runType     String        @map("run_type") // "full" | "incremental" | "manual" | "enrichment"
+  status      String        @default("pending") @map("status") // "pending" | "running" | "completed" | "failed" | "partial"
+  startedAt   DateTime?     @map("started_at")
+  finishedAt  DateTime?     @map("finished_at")
+  rowsSeen    Int           @default(0) @map("rows_seen")
+  rowsCreated Int           @default(0) @map("rows_created")
+  rowsUpdated Int           @default(0) @map("rows_updated")
+  errorsJson  Json          @default("[]") @map("errors_json")
+  costUsd     Float?        @map("cost_usd")
+  triggeredBy String        @map("triggered_by") // "scheduler" | "admin" | "webhook"
+  createdAt   DateTime      @default(now()) @map("created_at")
+  source      Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  claims      SourceClaim[]
+
+  @@map("ingestion_runs")
+}
+
+model SourceClaim {
+  id              String            @id @default(cuid())
+  sourceId        String
+  entityType      EntityType
+  entityId        String?
+  entityName      String
+  fieldName       String
+  rawValue        Json
+  normalizedValue Json?
+  confidenceScore Decimal           @default(0.5) @db.Decimal(4, 3)
+  sourceUrl       String?
+  extractedAt     DateTime
+  reviewStatus    ClaimReviewStatus @default(PENDING)
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  source          Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  reviewItems     AdminReviewItem[]
+  ingestionRunId  String?           @map("ingestion_run_id")
+  ingestionRun    IngestionRun?     @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, fieldName])
+  @@index([entityType, entityName, fieldName])
+  @@index([sourceId, extractedAt])
+  @@index([reviewStatus, createdAt])
+}
+
+model AdminReviewItem {
+  id                  String           @id @default(cuid())
+  sourceClaimId       String?
+  entityType          EntityType
+  entityId            String?
+  entityName          String
+  issueType           ReviewIssueType
+  severity            ReviewSeverity
+  currentValue        Json?
+  proposedValue       Json?
+  status              ReviewStatus     @default(PENDING)
+  assignedTo          String?
+  assignedAt          DateTime?
+  resolutionNotes     String?
+  mergeTargetEntityId String?
+  resolvedBy          String?
+  resolvedAt          DateTime?
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  sourceClaim         SourceClaim?     @relation(fields: [sourceClaimId], references: [id], onDelete: SetNull)
+  auditLogs           ReviewAuditLog[]
+
+  @@index([status, severity, createdAt])
+  @@index([entityType, entityId])
+  @@index([entityType, entityName])
+  @@index([assignedTo, status])
+}
+
+model ReviewAuditLog {
+  id           String          @id @default(cuid())
+  reviewItemId String
+  action       ReviewAction
+  actorId      String
+  fromStatus   ReviewStatus?
+  toStatus     ReviewStatus
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+  reviewItem   AdminReviewItem @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@index([reviewItemId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model EntityChangeOutbox {
+  id          String       @id @default(cuid())
+  eventType   String
+  entityType  EntityType
+  entityId    String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now())
+  processedAt DateTime?
+  lastError   String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, availableAt])
+  @@index([entityType, entityId])
 }

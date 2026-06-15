@@ -125,8 +125,30 @@ async function main() {
   await prisma.sourceClaim.createMany({
     skipDuplicates: true,
     data: [
-      { id: 'claim-1', sourceId: 'greenhouse-crawler', entityType: 'JOB', entityId: 'job-openai-1', fieldName: 'job_posting', rawValue: 'https://openai.com/careers/1', confidenceScore: 0.95, reviewStatus: 'AUTO_APPROVED' },
-      { id: 'claim-2', sourceId: 'lever-crawler', entityType: 'JOB', entityId: 'job-anthropic-1', fieldName: 'job_posting', rawValue: 'https://anthropic.com/careers/1', confidenceScore: 0.98, reviewStatus: 'AUTO_APPROVED' }
+      {
+        id: 'claim-1',
+        sourceId: 'greenhouse-crawler',
+        entityType: 'JOB',
+        entityId: 'job-openai-1',
+        entityName: 'OpenAI Job Posting',
+        fieldName: 'job_posting',
+        rawValue: 'https://openai.com/careers/1',
+        confidenceScore: 0.95,
+        reviewStatus: 'APPROVED',
+        extractedAt: new Date(),
+      },
+      {
+        id: 'claim-2',
+        sourceId: 'lever-crawler',
+        entityType: 'JOB',
+        entityId: 'job-anthropic-1',
+        entityName: 'Anthropic Job Posting',
+        fieldName: 'job_posting',
+        rawValue: 'https://anthropic.com/careers/1',
+        confidenceScore: 0.98,
+        reviewStatus: 'APPROVED',
+        extractedAt: new Date(),
+      }
     ]
   })
 

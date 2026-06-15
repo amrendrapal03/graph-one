@@ -23,10 +23,16 @@ export class CategoriesService {
         // Market Intelligence: Top startups by funding
         startups: {
           take: 12,
-          orderBy: { fundingAmount: 'desc' },
+          orderBy: { totalFundingUsd: 'desc' },
           select: {
-            id: true, name: true, slug: true, logoUrl: true, 
-            fundingStage: true, employeeCount: true, country: true
+            id: true,
+            name: true,
+            slug: true,
+            logoUrl: true,
+            totalFundingUsd: true,
+            companyStage: true,
+            employeeRange: true,
+            websiteUrl: true,
           }
         },
         // Fresh Jobs specific to this category

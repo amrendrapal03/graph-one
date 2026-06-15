@@ -1,0 +1,553 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ZodError } from 'zod';
+
+const {
+  mockSource,
+  mockIngestionRun,
+  mockSourceClaim,
+  mockAdminReviewItem,
+  mockPrisma,
+} = vi.hoisted(() => {
+  const mockSource = {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    count: vi.fn(),
+    groupBy: vi.fn(),
+  };
+
+  const mockIngestionRun = {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    count: vi.fn(),
+    groupBy: vi.fn(),
+  };
+
+  const mockSourceClaim = {
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    create: vi.fn(),
+    createMany: vi.fn(),
+    groupBy: vi.fn(),
+    count: vi.fn(),
+    aggregate: vi.fn(),
+  };
+
+  const mockAdminReviewItem = {
+    create: vi.fn(),
+    createMany: vi.fn(),
+  };
+
+  const mockPrisma = {
+    source: mockSource,
+    ingestionRun: mockIngestionRun,
+    sourceClaim: mockSourceClaim,
+    adminReviewItem: mockAdminReviewItem,
+    $transaction: vi.fn(),
+  };
+
+  return {
+    mockSource,
+    mockIngestionRun,
+    mockSourceClaim,
+    mockAdminReviewItem,
+    mockPrisma,
+  };
+});
+
+vi.mock('#src/config/db.js', () => ({ prisma: mockPrisma }));
+
+import {
+  checkValuesConflict,
+  submitClaims,
+  getClaims,
+} from '../ingestion.claims.service.js';
+import {
+  createSource,
+  updateSource,
+  getSources,
+  getSourceById,
+  createRun,
+  completeRun,
+  getRuns,
+  getRunById,
+} from '../ingestion.service.js';
+import { getPipelineStats } from '../ingestion.stats.service.js';
+import {
+  submitCrawlerRecordHandler,
+  resolveEntityId,
+} from '../ingestion.controller.js';
+import {
+  RegisterSourceSchema,
+  SubmitClaimsSchema,
+} from '../ingestion.schema.js';
+
+describe('Ingestion Schemas - score contracts', () => {
+  it('accepts decimal scores between zero and one', () => {
+    expect(() =>
+      RegisterSourceSchema.parse({
+        name: 'Source 1',
+        source_type: 'api',
+        credibility_score: 0.9,
+        robots_policy: 'allowed',
+        refresh_frequency: 'daily',
+      })
+    ).not.toThrow();
+
+    expect(() =>
+      SubmitClaimsSchema.parse({
+        run_id: '11111111-1111-4111-8111-111111111111',
+        claims: [
+          {
+            source_id: '22222222-2222-4222-8222-222222222222',
+            entity_type: 'STARTUP',
+            entity_id: '33333333-3333-4333-8333-333333333333',
+            field_name: 'funding',
+            raw_value: '100',
+            confidence_score: 0.95,
+          },
+        ],
+      })
+    ).not.toThrow();
+  });
+
+  it('rejects legacy percentage scores above one', () => {
+    expect(() =>
+      RegisterSourceSchema.parse({
+        name: 'Source 1',
+        source_type: 'api',
+        credibility_score: 90,
+        robots_policy: 'allowed',
+        refresh_frequency: 'daily',
+      })
+    ).toThrow(ZodError);
+
+    expect(() =>
+      SubmitClaimsSchema.parse({
+        run_id: '11111111-1111-4111-8111-111111111111',
+        claims: [
+          {
+            source_id: '22222222-2222-4222-8222-222222222222',
+            entity_type: 'STARTUP',
+            entity_id: '33333333-3333-4333-8333-333333333333',
+            field_name: 'funding',
+            raw_value: '100',
+            confidence_score: 95,
+          },
+        ],
+      })
+    ).toThrow(ZodError);
+  });
+});
+
+describe('Ingestion Claims Service - checkValuesConflict', () => {
+  it('identifies conflicts in numeric values when difference is > 5%', () => {
+    // 100 vs 106 is 6% diff
+    expect(checkValuesConflict({ raw_value: '106' }, { rawValue: '100' })).toBe(true);
+    // 100 vs 104 is 4% diff
+    expect(checkValuesConflict({ raw_value: '104' }, { rawValue: '100' })).toBe(false);
+  });
+
+  it('identifies conflicts in text values on string mismatch', () => {
+    expect(checkValuesConflict({ raw_value: 'OpenAI' }, { rawValue: 'Anthropic' })).toBe(true);
+    expect(checkValuesConflict({ raw_value: 'OpenAI' }, { rawValue: 'OpenAI' })).toBe(false);
+  });
+
+  it('ignores conflict checks if either value is missing', () => {
+    expect(checkValuesConflict({ raw_value: null }, { rawValue: 'Value' })).toBe(false);
+    expect(checkValuesConflict({ raw_value: 'Value' }, { rawValue: null })).toBe(false);
+  });
+});
+
+describe('Ingestion Service - sources and runs CRUD', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('createSource', () => {
+    it('successfully creates a source if name is unique', async () => {
+      mockSource.findUnique.mockResolvedValue(null);
+      mockSource.create.mockResolvedValue({ id: 's-1', name: 'Source 1' });
+
+      const res = await createSource(mockPrisma as any, {
+        name: 'Source 1',
+        source_type: 'api',
+        credibility_score: 0.9,
+        robots_policy: 'allowed',
+        refresh_frequency: 'daily',
+      });
+
+      expect(res.name).toBe('Source 1');
+      expect(mockSource.create).toHaveBeenCalledOnce();
+      expect(mockSource.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          credibilityScore: 0.9,
+          robotsPolicy: 'allowed',
+          refreshFrequency: 'daily',
+        }),
+      });
+    });
+
+    it('throws error if source name is already taken', async () => {
+      mockSource.findUnique.mockResolvedValue({ id: 's-1', name: 'Source 1' });
+
+      await expect(
+        createSource(mockPrisma as any, {
+          name: 'Source 1',
+          source_type: 'api',
+          credibility_score: 0.9,
+          robots_policy: 'allowed',
+          refresh_frequency: 'daily',
+        })
+      ).rejects.toThrow('Source with name "Source 1" already exists');
+    });
+  });
+
+  describe('completeRun State Machine', () => {
+    it('allows transition from pending to running', async () => {
+      mockIngestionRun.findUnique.mockResolvedValue({
+        id: 'run-1',
+        status: 'pending',
+      });
+      mockIngestionRun.update.mockResolvedValue({
+        id: 'run-1',
+        status: 'running',
+      });
+
+      const res = await completeRun(mockPrisma as any, 'run-1', { status: 'running' });
+      expect(res.status).toBe('running');
+    });
+
+    it('allows transition from running to completed', async () => {
+      mockIngestionRun.findUnique.mockResolvedValue({
+        id: 'run-1',
+        status: 'running',
+      });
+      mockIngestionRun.update.mockResolvedValue({
+        id: 'run-1',
+        status: 'completed',
+      });
+
+      const res = await completeRun(mockPrisma as any, 'run-1', { status: 'completed' });
+      expect(res.status).toBe('completed');
+    });
+
+    it('denies illegal transition from pending to completed', async () => {
+      mockIngestionRun.findUnique.mockResolvedValue({
+        id: 'run-1',
+        status: 'pending',
+      });
+
+      await expect(completeRun(mockPrisma as any, 'run-1', { status: 'completed' })).rejects.toThrow(
+        'Cannot transition ingestion run from "pending" to "completed"'
+      );
+    });
+  });
+});
+
+describe('Ingestion Service - score filters', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('passes source credibility filters using the shared decimal scale', async () => {
+    mockSource.findMany.mockResolvedValue([]);
+
+    await getSources(mockPrisma as any, { credibility_min: 0.8 });
+
+    expect(mockSource.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          credibilityScore: { gte: 0.8 },
+        }),
+      }),
+    );
+  });
+
+  it('passes claim confidence filters using the shared decimal scale', async () => {
+    mockSourceClaim.findMany.mockResolvedValue([]);
+
+    await getClaims(mockPrisma as any, {
+      confidence_min: 0.8,
+      confidence_max: 0.95,
+    });
+
+    expect(mockSourceClaim.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          confidenceScore: { gte: 0.8, lte: 0.95 },
+        }),
+      }),
+    );
+  });
+});
+
+describe('Ingestion Claims Service - submitClaims', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
+  });
+
+  it('performs batch claims insert and registers conflict when approved value differs', async () => {
+    mockIngestionRun.findUnique.mockResolvedValue({ id: 'run-1' });
+    mockSourceClaim.findMany.mockResolvedValue([
+      {
+        id: 'claim-approved',
+        entityId: 'e-1',
+        fieldName: 'funding',
+        rawValue: '100',
+        normalizedValue: '100',
+        reviewStatus: 'approved',
+      },
+    ]);
+
+    mockSourceClaim.createMany.mockResolvedValue({ count: 1 });
+    mockAdminReviewItem.createMany.mockResolvedValue({ count: 1 });
+
+    const res = await submitClaims(mockPrisma as any, 'run-1', [
+      {
+        source_id: 's-1',
+        entity_type: 'STARTUP',
+        entity_id: 'e-1',
+        field_name: 'funding',
+        raw_value: '120',
+        normalized_value: '120',
+        confidence_score: 0.95,
+      },
+    ]);
+
+    expect(res.inserted).toBe(1);
+    expect(res.conflicts_flagged).toBe(1);
+    expect(mockAdminReviewItem.createMany).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Ingestion Stats Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('aggregates correctly and calculates overdue sources and oldest run age', async () => {
+    mockSource.count.mockImplementation(async (opts: any) => {
+      if (opts?.where?.isActive) return 3;
+      return 4;
+    });
+
+    mockSource.groupBy.mockResolvedValue([
+      { sourceType: 'website', _count: { id: 2 } },
+      { sourceType: 'api', _count: { id: 2 } },
+    ]);
+
+    mockIngestionRun.count.mockResolvedValue(5);
+    mockIngestionRun.groupBy.mockResolvedValue([
+      { status: 'completed', _count: { id: 4 } },
+      { status: 'failed', _count: { id: 1 } },
+    ]);
+
+    mockSourceClaim.count.mockResolvedValue(10);
+    mockSourceClaim.groupBy.mockResolvedValue([
+      { reviewStatus: 'APPROVED', _count: { id: 8 } },
+      { reviewStatus: 'PENDING', _count: { id: 2 } },
+    ]);
+    mockSourceClaim.aggregate.mockResolvedValue({ _avg: { confidenceScore: 0.855 } });
+
+    const now = new Date();
+    const tenHoursAgo = new Date(now.getTime() - 10 * 60 * 60 * 1000);
+    const thirtyHoursAgo = new Date(now.getTime() - 30 * 60 * 60 * 1000);
+    const nineDaysAgo = new Date(now.getTime() - 9 * 24 * 60 * 60 * 1000);
+
+    mockSource.findMany.mockResolvedValue([
+      { id: '1', refreshFrequency: 'daily', runs: [{ finishedAt: tenHoursAgo }] },
+      { id: '2', refreshFrequency: 'daily', runs: [{ finishedAt: thirtyHoursAgo }] },
+      { id: '3', refreshFrequency: 'weekly', runs: [{ finishedAt: nineDaysAgo }] },
+    ]);
+
+    const stats = await getPipelineStats(mockPrisma as any);
+
+    expect(stats.sources.total).toBe(4);
+    expect(stats.sources.active).toBe(3);
+    expect(stats.claims.approved).toBe(8);
+    expect(stats.claims.pending_review).toBe(2);
+    expect(stats.claims.avg_confidence).toBe(0.855);
+    expect(stats.freshness.sources_overdue).toBe(2);
+    expect(stats.freshness.oldest_run_hours).toBe(9 * 24); // oldest finished is nineDaysAgo
+  });
+});
+
+describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('validates a NEWS_ARTICLE payload and routes to News and Claim ports', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'NEWS_ARTICLE',
+      source: {
+        name: 'TechCrunch',
+        url: 'https://techcrunch.com',
+        credibilityScore: 0.85,
+      },
+      content: {
+        title: 'OpenAI releases new search engine',
+        url: 'https://techcrunch.com/openai-search',
+        summary: 'Search engine summary',
+        publishedAt: '2026-06-12T10:00:00Z',
+      },
+      relatedEntities: [
+        {
+          entityType: 'STARTUP',
+          entityName: 'OpenAI',
+        },
+      ],
+      extractedClaims: [
+        {
+          entityType: 'PRODUCT',
+          entityName: 'SearchGPT',
+          fieldName: 'releaseDate',
+          rawValue: 'June 12, 2026',
+          normalizedValue: '2026-06-12',
+          confidenceScore: 0.9,
+        },
+      ],
+      collectedAt: '2026-06-12T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'tc-source-id',
+      name: 'TechCrunch',
+      rootUrl: 'https://techcrunch.com',
+    });
+
+    const mockNewsPort = {
+      upsertNewsArticle: vi.fn().mockResolvedValue({ id: 'a-1' }),
+    };
+
+    const mockClaimsPort = {
+      createSourceClaim: vi.fn().mockResolvedValue({ id: 'c-1' }),
+    };
+
+    const mockRequest = {
+      json: vi.fn().mockResolvedValue(payload),
+    };
+
+    const mockReply = {
+      json: vi.fn().mockImplementation((data, status) => {
+        mockReply.statusCode = status;
+        mockReply.body = data;
+        return { data, status };
+      }),
+      statusCode: 200,
+      body: null as any,
+    };
+
+    const mockContext = {
+      req: mockRequest,
+      var: { prisma: mockPrisma },
+      json: mockReply.json,
+    } as any;
+
+    await submitCrawlerRecordHandler(mockContext, mockNewsPort as any, mockClaimsPort as any);
+
+    expect(mockNewsPort.upsertNewsArticle).toHaveBeenCalledOnce();
+    expect(mockClaimsPort.createSourceClaim).toHaveBeenCalledOnce();
+    expect(mockReply.statusCode).toBe(200);
+    expect(mockReply.body).toEqual(
+      expect.objectContaining({
+        success: true,
+        record_type: 'NEWS_ARTICLE',
+        claims_count: 1,
+      })
+    );
+  });
+
+  it('returns 400 validation error on invalid crawler envelope schema', async () => {
+    const invalidPayload = {
+      schemaVersion: '1.0',
+      recordType: 'NEWS_ARTICLE',
+      source: {
+        name: '', // should fail validation (min length 1)
+        url: 'bad-url',
+      },
+      collectedAt: 'not-a-date',
+    };
+
+    const mockRequest = {
+      json: vi.fn().mockResolvedValue(invalidPayload),
+    };
+
+    const mockReply = {
+      json: vi.fn().mockImplementation((data, status) => {
+        mockReply.statusCode = status;
+        mockReply.body = data;
+        return { data, status };
+      }),
+      statusCode: 200,
+      body: null as any,
+    };
+
+    const mockContext = {
+      req: mockRequest,
+      var: { prisma: mockPrisma },
+      json: mockReply.json,
+    } as any;
+
+    await submitCrawlerRecordHandler(mockContext);
+
+    expect(mockReply.statusCode).toBe(400);
+    expect(mockReply.body.error).toBe('VALIDATION_ERROR');
+    expect(mockReply.body.details).toBeInstanceOf(Array);
+  });
+
+  it('stores crawler credibility scores using the database decimal scale', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'ENTITY_PROFILE',
+      source: {
+        name: 'Official Registry',
+        url: 'https://registry.example.com',
+        credibilityScore: 0.85,
+      },
+      content: {
+        entityName: 'Example AI',
+        entityType: 'STARTUP',
+      },
+      collectedAt: '2026-06-12T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue(null);
+    mockSource.create.mockResolvedValue({
+      id: 'registry-source-id',
+      name: 'Official Registry',
+      rootUrl: 'https://registry.example.com',
+    });
+
+    const mockRequest = {
+      json: vi.fn().mockResolvedValue(payload),
+    };
+    const mockReply = {
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    };
+    const mockContext = {
+      req: mockRequest,
+      var: { prisma: mockPrisma },
+      json: mockReply.json,
+    } as any;
+
+    await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+    );
+
+    expect(mockSource.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        credibilityScore: 0.85,
+      }),
+    });
+  });
+});

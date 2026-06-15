@@ -6,6 +6,7 @@ import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { newsRoutes } from './modules/news/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
+import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -78,10 +79,11 @@ app.get('/health', async (c) => {
   }
 })
 
-// ── Feature routes ────────────────────────────────────────────────────────────
+// Feature routes
 app.route('/api/v1/news', newsRoutes)
 app.route('/api/startups', startupRoutes)
 app.route('/api/search', searchRouter)
 app.route('/api', buildAdminReviewModule())
+app.route('/api/v1/ingestion', ingestionRoutes)
 
 export { app }

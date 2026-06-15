@@ -174,16 +174,14 @@ describe('newsListQuerySchema', () => {
     expect(invalid.success).toBe(false);
   });
 
-  it('validates entityId as UUID', () => {
-    const valid = newsListQuerySchema.safeParse({
-      entityId: '550e8400-e29b-41d4-a716-446655440000',
-    });
-    expect(valid.success).toBe(true);
+  it('accepts non-empty project entity IDs', () => {
+    expect(newsListQuerySchema.safeParse({
+      entityId: 'cm123projectentity',
+    }).success).toBe(true);
 
-    const invalid = newsListQuerySchema.safeParse({
-      entityId: 'not-a-uuid',
-    });
-    expect(invalid.success).toBe(false);
+    expect(newsListQuerySchema.safeParse({
+      entityId: '',
+    }).success).toBe(false);
   });
 
   it('accepts source and tag as strings', () => {

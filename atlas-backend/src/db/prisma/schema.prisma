@@ -10,11 +10,21 @@ generator client {
 
 enum NewsArticleStatus {
   INGESTED
+  DUPLICATE
   REVIEW_REQUIRED
   PUBLISHED
   REJECTED
   ARCHIVED
-  DUPLICATE
+}
+
+enum NewsEntityType {
+  STARTUP
+  FOUNDER
+  INVESTOR
+  PRODUCT
+  FUNDING_ROUND
+  JOB
+  RESEARCH_REPORT
 }
 
 enum EntityType {
@@ -74,47 +84,47 @@ enum OutboxStatus {
 }
 
 model NewsArticle {
-  id              String              @id @default(uuid()) @db.Uuid
+  id              String            @id @default(cuid())
   title           String
-  slug            String              @unique
+  slug            String            @unique
   summary         String?
-  canonicalUrl    String              @unique
+  canonicalUrl    String            @unique
+  contentHash     String
   imageUrl        String?
+  sourceId        String?
   sourceName      String
   sourceUrl       String
   author          String?
   publishedAt     DateTime?
   collectedAt     DateTime
-  language        String?             @default("en")
-  tags            String[]            @default([])
-  status          NewsArticleStatus   @default(INGESTED)
+  language        String?           @default("en")
+  tags            String[]          @default([])
+  status          NewsArticleStatus @default(INGESTED)
   relevanceScore  Float?
   confidenceScore Float?
-  contentHash     String
-  duplicateOfId   String?             @db.Uuid
-  duplicateOf     NewsArticle?        @relation("DuplicateArticles", fields: [duplicateOfId], references: [id])
-  duplicates      NewsArticle[]       @relation("DuplicateArticles")
-  entityLinks     NewsEntityLink[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  duplicateOfId   String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  entityLinks NewsEntityLink[]
 
   @@index([status])
-  @@index([contentHash])
   @@index([publishedAt])
-  @@index([slug])
+  @@index([contentHash])
   @@map("news_articles")
 }
 
 model NewsEntityLink {
-  id         String     @id @default(uuid()) @db.Uuid
-  articleId  String     @db.Uuid
-  article    NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  entityType EntityType
+  id         String         @id @default(cuid())
+  articleId  String
+  entityType NewsEntityType
   entityId   String?
   entityName String
-  createdAt  DateTime   @default(now())
+  createdAt  DateTime       @default(now())
 
-  @@unique([articleId, entityType, entityName])
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, entityType, entityId])
   @@index([entityType, entityId])
   @@map("news_entity_links")
 }
@@ -165,17 +175,41 @@ model SearchDocument {
 }
 
 model Source {
-  id               String        @id @default(cuid())
-  name             String
+  id               String         @id @default(cuid())
+  name             String         @unique
   sourceType       String
   rootUrl          String?
-  credibilityScore Decimal       @default(0.5) @db.Decimal(4, 3)
-  isActive         Boolean       @default(true)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  credibilityScore Decimal        @default(0.5) @db.Decimal(4, 3)
+  robotsPolicy     String         @default("unknown")
+  refreshFrequency String         @default("manual")
+  ownerTeam        String?
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
   claims           SourceClaim[]
+  runs             IngestionRun[]
 
   @@index([sourceType, isActive])
+}
+
+model IngestionRun {
+  id          String        @id @default(cuid())
+  sourceId    String        @map("source_id")
+  runType     String        @map("run_type") // "full" | "incremental" | "manual" | "enrichment"
+  status      String        @default("pending") @map("status") // "pending" | "running" | "completed" | "failed" | "partial"
+  startedAt   DateTime?     @map("started_at")
+  finishedAt  DateTime?     @map("finished_at")
+  rowsSeen    Int           @default(0) @map("rows_seen")
+  rowsCreated Int           @default(0) @map("rows_created")
+  rowsUpdated Int           @default(0) @map("rows_updated")
+  errorsJson  Json          @default("[]") @map("errors_json")
+  costUsd     Float?        @map("cost_usd")
+  triggeredBy String        @map("triggered_by") // "scheduler" | "admin" | "webhook"
+  createdAt   DateTime      @default(now()) @map("created_at")
+  source      Source        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  claims      SourceClaim[]
+
+  @@map("ingestion_runs")
 }
 
 model SourceClaim {
@@ -198,6 +232,8 @@ model SourceClaim {
   updatedAt       DateTime          @updatedAt
   source          Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
   reviewItems     AdminReviewItem[]
+  ingestionRunId  String?           @map("ingestion_run_id")
+  ingestionRun    IngestionRun?     @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId, fieldName])
   @@index([entityType, entityName, fieldName])

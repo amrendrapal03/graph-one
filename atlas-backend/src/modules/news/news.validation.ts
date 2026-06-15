@@ -11,7 +11,7 @@ export const newsListQuerySchema = z.object({
   source: z.string().optional(),
   tag: z.string().optional(),
   entityType: entityTypeEnum.optional(),
-  entityId: z.string().uuid().optional(),
+  entityId: z.string().min(1).optional(),
   publishedFrom: z.string().datetime({ offset: true }).optional(),
   publishedTo: z.string().datetime({ offset: true }).optional(),
   sort: z.enum(['latest', 'trending']).optional(),
@@ -35,7 +35,7 @@ export const newsUpsertInputSchema = z.object({
   confidenceScore: z.number().min(0).max(1).optional(),
   relatedEntities: z.array(z.object({
     entityType: entityTypeEnum,
-    entityId: z.string().uuid().optional(),
+    entityId: z.string().min(1).optional(),
     entityName: z.string().min(1),
   })).optional(),
 });

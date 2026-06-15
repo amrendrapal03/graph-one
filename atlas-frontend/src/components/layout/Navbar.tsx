@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const NAV_LINKS = [
+  { href: "/news", label: "AI News" },
   { href: "/startups", label: "Startups" },
   { href: "/founders",     label: "Founders" },
   { href: "/investors",    label: "Investors" },

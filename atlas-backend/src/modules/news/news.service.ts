@@ -64,24 +64,31 @@ export async function upsertNewsArticle(
 
     if (input.relatedEntities?.length) {
       for (const entity of input.relatedEntities) {
-        await prisma.newsEntityLink.upsert({
+        const existingLink = await prisma.newsEntityLink.findFirst({
           where: {
-            articleId_entityType_entityName: {
-              articleId: updated.id,
-              entityType: entity.entityType,
-              entityName: entity.entityName,
-            },
-          },
-          create: {
             articleId: updated.id,
             entityType: entity.entityType,
-            entityId: toNullable(entity.entityId),
             entityName: entity.entityName,
           },
-          update: {
-            entityId: toNullable(entity.entityId),
-          },
         });
+
+        if (existingLink) {
+          await prisma.newsEntityLink.update({
+            where: { id: existingLink.id },
+            data: {
+              entityId: toNullable(entity.entityId),
+            },
+          });
+        } else {
+          await prisma.newsEntityLink.create({
+            data: {
+              articleId: updated.id,
+              entityType: entity.entityType,
+              entityId: toNullable(entity.entityId),
+              entityName: entity.entityName,
+            },
+          });
+        }
       }
     }
 

@@ -19,7 +19,7 @@ export const RegisterSourceSchema = z.object({
   name: z.string().min(1),
   source_type: z.enum(sourceTypes),
   root_url: z.string().url().optional(),
-  credibility_score: z.number().min(0).max(100),
+  credibility_score: z.number().min(0).max(1),
   robots_policy: z.enum(robotsPolicies),
   refresh_frequency: z.enum(refreshFrequencies),
   owner_team: z.string().optional(),
@@ -49,7 +49,7 @@ export const SingleClaimSchema = z.object({
   field_name: z.string().min(1),
   raw_value: z.any(),
   normalized_value: z.any().optional(),
-  confidence_score: z.number().min(0).max(100),
+  confidence_score: z.number().min(0).max(1),
 });
 
 export const SubmitClaimsSchema = z.object({

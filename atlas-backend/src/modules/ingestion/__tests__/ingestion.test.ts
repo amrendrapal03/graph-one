@@ -81,6 +81,68 @@ import {
   submitCrawlerRecordHandler,
   resolveEntityId,
 } from '../ingestion.controller.js';
+import {
+  RegisterSourceSchema,
+  SubmitClaimsSchema,
+} from '../ingestion.schema.js';
+
+describe('Ingestion Schemas - score contracts', () => {
+  it('accepts decimal scores between zero and one', () => {
+    expect(() =>
+      RegisterSourceSchema.parse({
+        name: 'Source 1',
+        source_type: 'api',
+        credibility_score: 0.9,
+        robots_policy: 'allowed',
+        refresh_frequency: 'daily',
+      })
+    ).not.toThrow();
+
+    expect(() =>
+      SubmitClaimsSchema.parse({
+        run_id: '11111111-1111-4111-8111-111111111111',
+        claims: [
+          {
+            source_id: '22222222-2222-4222-8222-222222222222',
+            entity_type: 'STARTUP',
+            entity_id: '33333333-3333-4333-8333-333333333333',
+            field_name: 'funding',
+            raw_value: '100',
+            confidence_score: 0.95,
+          },
+        ],
+      })
+    ).not.toThrow();
+  });
+
+  it('rejects legacy percentage scores above one', () => {
+    expect(() =>
+      RegisterSourceSchema.parse({
+        name: 'Source 1',
+        source_type: 'api',
+        credibility_score: 90,
+        robots_policy: 'allowed',
+        refresh_frequency: 'daily',
+      })
+    ).toThrow(ZodError);
+
+    expect(() =>
+      SubmitClaimsSchema.parse({
+        run_id: '11111111-1111-4111-8111-111111111111',
+        claims: [
+          {
+            source_id: '22222222-2222-4222-8222-222222222222',
+            entity_type: 'STARTUP',
+            entity_id: '33333333-3333-4333-8333-333333333333',
+            field_name: 'funding',
+            raw_value: '100',
+            confidence_score: 95,
+          },
+        ],
+      })
+    ).toThrow(ZodError);
+  });
+});
 
 describe('Ingestion Claims Service - checkValuesConflict', () => {
   it('identifies conflicts in numeric values when difference is > 5%', () => {
@@ -114,13 +176,20 @@ describe('Ingestion Service - sources and runs CRUD', () => {
       const res = await createSource(mockPrisma as any, {
         name: 'Source 1',
         source_type: 'api',
-        credibility_score: 90,
+        credibility_score: 0.9,
         robots_policy: 'allowed',
         refresh_frequency: 'daily',
       });
 
       expect(res.name).toBe('Source 1');
       expect(mockSource.create).toHaveBeenCalledOnce();
+      expect(mockSource.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          credibilityScore: 0.9,
+          robotsPolicy: 'allowed',
+          refreshFrequency: 'daily',
+        }),
+      });
     });
 
     it('throws error if source name is already taken', async () => {
@@ -130,7 +199,7 @@ describe('Ingestion Service - sources and runs CRUD', () => {
         createSource(mockPrisma as any, {
           name: 'Source 1',
           source_type: 'api',
-          credibility_score: 90,
+          credibility_score: 0.9,
           robots_policy: 'allowed',
           refresh_frequency: 'daily',
         })
@@ -180,6 +249,43 @@ describe('Ingestion Service - sources and runs CRUD', () => {
   });
 });
 
+describe('Ingestion Service - score filters', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('passes source credibility filters using the shared decimal scale', async () => {
+    mockSource.findMany.mockResolvedValue([]);
+
+    await getSources(mockPrisma as any, { credibility_min: 0.8 });
+
+    expect(mockSource.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          credibilityScore: { gte: 0.8 },
+        }),
+      }),
+    );
+  });
+
+  it('passes claim confidence filters using the shared decimal scale', async () => {
+    mockSourceClaim.findMany.mockResolvedValue([]);
+
+    await getClaims(mockPrisma as any, {
+      confidence_min: 0.8,
+      confidence_max: 0.95,
+    });
+
+    expect(mockSourceClaim.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          confidenceScore: { gte: 0.8, lte: 0.95 },
+        }),
+      }),
+    );
+  });
+});
+
 describe('Ingestion Claims Service - submitClaims', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -210,7 +316,7 @@ describe('Ingestion Claims Service - submitClaims', () => {
         field_name: 'funding',
         raw_value: '120',
         normalized_value: '120',
-        confidence_score: 95,
+        confidence_score: 0.95,
       },
     ]);
 
@@ -247,7 +353,7 @@ describe('Ingestion Stats Service', () => {
       { reviewStatus: 'approved', _count: { id: 8 } },
       { reviewStatus: 'pending', _count: { id: 2 } },
     ]);
-    mockSourceClaim.aggregate.mockResolvedValue({ _avg: { confidenceScore: 85.5 } });
+    mockSourceClaim.aggregate.mockResolvedValue({ _avg: { confidenceScore: 0.855 } });
 
     const now = new Date();
     const tenHoursAgo = new Date(now.getTime() - 10 * 60 * 60 * 1000);
@@ -264,6 +370,7 @@ describe('Ingestion Stats Service', () => {
 
     expect(stats.sources.total).toBe(4);
     expect(stats.sources.active).toBe(3);
+    expect(stats.claims.avg_confidence).toBe(0.855);
     expect(stats.freshness.sources_overdue).toBe(2);
     expect(stats.freshness.oldest_run_hours).toBe(9 * 24); // oldest finished is nineDaysAgo
   });
@@ -392,5 +499,53 @@ describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
     expect(mockReply.statusCode).toBe(400);
     expect(mockReply.body.error).toBe('VALIDATION_ERROR');
     expect(mockReply.body.details).toBeInstanceOf(Array);
+  });
+
+  it('stores crawler credibility scores using the database decimal scale', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'ENTITY_PROFILE',
+      source: {
+        name: 'Official Registry',
+        url: 'https://registry.example.com',
+        credibilityScore: 0.85,
+      },
+      content: {
+        entityName: 'Example AI',
+        entityType: 'STARTUP',
+      },
+      collectedAt: '2026-06-12T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue(null);
+    mockSource.create.mockResolvedValue({
+      id: 'registry-source-id',
+      name: 'Official Registry',
+      rootUrl: 'https://registry.example.com',
+    });
+
+    const mockRequest = {
+      json: vi.fn().mockResolvedValue(payload),
+    };
+    const mockReply = {
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    };
+    const mockContext = {
+      req: mockRequest,
+      var: { prisma: mockPrisma },
+      json: mockReply.json,
+    } as any;
+
+    await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+    );
+
+    expect(mockSource.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        credibilityScore: 0.85,
+      }),
+    });
   });
 });

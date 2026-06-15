@@ -243,7 +243,7 @@ async function resolveOrCreateSource(
         name: sourcePayload.name,
         sourceType: 'news',
         rootUrl: sourcePayload.url,
-        credibilityScore: sourcePayload.credibilityScore !== undefined ? sourcePayload.credibilityScore * 100 : 80.0,
+        credibilityScore: sourcePayload.credibilityScore ?? 0.8,
         robotsPolicy: 'allowed',
         refreshFrequency: 'daily',
         isActive: true,

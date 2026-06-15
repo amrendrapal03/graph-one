@@ -4,6 +4,7 @@ import { prismaMiddleware, type Env } from './config/db.js'
 import { ModuleError } from './modules/admin-review/errors.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
+import { investorRoutes } from './modules/investor/investor.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 
 type Variables = {
@@ -78,6 +79,7 @@ app.get('/health', async (c) => {
 })
 
 app.route('/api/startups', startupRoutes)
+app.route('/api/investors', investorRoutes)
 app.route('/api/search', searchRouter)
 app.route('/api', buildAdminReviewModule())
 

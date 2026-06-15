@@ -5,6 +5,7 @@ import { ModuleError } from './modules/admin-review/errors.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
+import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -80,5 +81,6 @@ app.get('/health', async (c) => {
 app.route('/api/startups', startupRoutes)
 app.route('/api/search', searchRouter)
 app.route('/api', buildAdminReviewModule())
+app.route('/api/v1/ingestion', ingestionRoutes)
 
 export { app }

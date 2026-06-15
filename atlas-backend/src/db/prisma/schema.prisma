@@ -38,6 +38,7 @@ model Startup {
 
   @@index([primaryCategoryId])
   @@index([hqLocationId])
+}
 enum NewsArticleStatus {
   INGESTED
   DUPLICATE

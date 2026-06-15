@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
 import { ModuleError } from './modules/admin-review/errors.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
+import { newsRoutes } from './modules/news/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
@@ -78,6 +79,8 @@ app.get('/health', async (c) => {
   }
 })
 
+// Feature routes
+app.route('/api/v1/news', newsRoutes)
 app.route('/api/startups', startupRoutes)
 app.route('/api/search', searchRouter)
 app.route('/api', buildAdminReviewModule())

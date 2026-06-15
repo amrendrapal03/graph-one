@@ -350,8 +350,8 @@ describe('Ingestion Stats Service', () => {
 
     mockSourceClaim.count.mockResolvedValue(10);
     mockSourceClaim.groupBy.mockResolvedValue([
-      { reviewStatus: 'approved', _count: { id: 8 } },
-      { reviewStatus: 'pending', _count: { id: 2 } },
+      { reviewStatus: 'APPROVED', _count: { id: 8 } },
+      { reviewStatus: 'PENDING', _count: { id: 2 } },
     ]);
     mockSourceClaim.aggregate.mockResolvedValue({ _avg: { confidenceScore: 0.855 } });
 
@@ -370,6 +370,8 @@ describe('Ingestion Stats Service', () => {
 
     expect(stats.sources.total).toBe(4);
     expect(stats.sources.active).toBe(3);
+    expect(stats.claims.approved).toBe(8);
+    expect(stats.claims.pending_review).toBe(2);
     expect(stats.claims.avg_confidence).toBe(0.855);
     expect(stats.freshness.sources_overdue).toBe(2);
     expect(stats.freshness.oldest_run_hours).toBe(9 * 24); // oldest finished is nineDaysAgo

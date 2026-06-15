@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "postinstall": "prisma generate",
     "test": "vitest run",
     "dev": "npx wrangler dev",
     "build": "prisma generate && tsc",

@@ -90,8 +90,8 @@ export async function getPipelineStats(prisma: PrismaClient) {
   });
 
   const rawAvg = confidenceAggregate._avg.confidenceScore;
-  const avgNum = rawAvg !== null ? Number(rawAvg) * 100 : 0.0;
-  claimsStats.avg_confidence = Math.round(avgNum * 10) / 10;
+  const avgNum = rawAvg !== null ? Number(rawAvg) : 0.0;
+  claimsStats.avg_confidence = Math.round(avgNum * 1000) / 1000;
 
   // 4. Freshness & Overdue calculation
   // Fetch active sources that require recurring refreshes with their single latest completed run.

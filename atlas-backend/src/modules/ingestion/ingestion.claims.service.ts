@@ -132,7 +132,7 @@ export async function submitClaims(prisma: PrismaClient, runId: string, input: S
         fieldName: claim.field_name,
         rawValue: claim.raw_value,
         normalizedValue: claim.normalized_value !== undefined ? claim.normalized_value : null,
-        confidenceScore: claim.confidence_score / 100,
+        confidenceScore: claim.confidence_score,
         extractedAt: new Date(),
         reviewStatus: 'PENDING' as any,
       });
@@ -253,7 +253,7 @@ export async function getClaims(prisma: PrismaClient, filters: ClaimFilters = {}
     field_name: c.fieldName,
     raw_value: c.rawValue,
     normalized_value: c.normalizedValue,
-    confidence_score: Number(c.confidenceScore) * 100, // map back to 0-100 range for Hono API compatibility
+    confidence_score: Number(c.confidenceScore),
     extracted_at: c.extractedAt.toISOString(),
     reviewed_by: c.reviewedBy,
     review_status: c.reviewStatus.toLowerCase(),

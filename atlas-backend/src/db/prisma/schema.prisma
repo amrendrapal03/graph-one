@@ -180,6 +180,9 @@ model Source {
   sourceType       String
   rootUrl          String?
   credibilityScore Decimal        @default(0.5) @db.Decimal(4, 3)
+  robotsPolicy     String         @default("unknown")
+  refreshFrequency String         @default("manual")
+  ownerTeam        String?
   isActive         Boolean        @default(true)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt

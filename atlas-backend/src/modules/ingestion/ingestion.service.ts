@@ -101,7 +101,7 @@ export async function getSources(prisma: PrismaClient, filters: SourceFilters = 
       name: s.name,
       source_type: s.sourceType,
       root_url: s.rootUrl,
-      credibility_score: s.credibilityScore,
+      credibility_score: Number(s.credibilityScore),
       robots_policy: s.robotsPolicy,
       refresh_frequency: s.refreshFrequency,
       is_active: s.isActive,

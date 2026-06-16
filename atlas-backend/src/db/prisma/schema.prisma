@@ -149,6 +149,94 @@ enum FundingRoundType {
   OTHER
 }
 
+enum JobStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  PENDING_REVIEW
+}
+
+enum FundingStage {
+  BOOTSTRAPPED
+  PRE_SEED
+  SEED
+  SERIES_A
+  SERIES_B
+  SERIES_C_PLUS
+  PUBLIC
+}
+
+model Category {
+  id              String  @id @default(uuid())
+  name            String  @unique
+  slug            String  @unique
+  description     String? @db.Text
+  metaTitle       String?
+  metaDescription String?
+
+  jobs     Job[]
+  startups Startup[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+}
+
+
+
+model Job {
+  id         String    @id @default(uuid())
+  slug       String    @unique
+  title      String
+  roleFamily String? // Added: Crucial for "AI Engineering" vs "Research" filtering
+  seniority  String? // Added: e.g., "Senior", "Lead"
+  status     JobStatus @default(ACTIVE)
+
+  salaryMinUsd Int? // Standardized to USD per PRD
+  salaryMaxUsd Int?
+
+  isRemote  Boolean @default(false)
+  sourceUrl String // Replaces applyUrl to act as the source of truth
+
+  postedAt  DateTime  @default(now())
+  expiresAt DateTime? // Added: Required for the Job Freshness Cron job
+
+  // Foreign keys
+  startupId String
+  startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  locationId String? // Changed to relation instead of raw string
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startupId])
+  @@index([roleFamily]) // Added index for fast job filtering
+  @@index([isRemote])
+  @@index([status])
+  @@index([postedAt]) // Added index for cron job freshness checks
+}
+
+model DuplicateCandidate {
+  id             String    @id @default(cuid())
+  entityType     String // e.g., "JOB"
+  entityIdA      String // Existing active job ID
+  entityIdB      String // New incoming job ID
+  matchScore     Float // e.g., 0.95
+  matchingFields Json // e.g., { "title": "AI Engineer", "startupId": "123" }
+  status         String    @default("PENDING") // PENDING, RESOLVED_MERGE, RESOLVED_IGNORE
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([entityType, status])
+}
+
 model NewsArticle {
   id              String            @id @default(cuid())
   title           String
@@ -352,6 +440,7 @@ model Location {
 
   investors Investor[]
   startups  Startup[]
+  jobs Job[]
 
   @@map("locations")
 }

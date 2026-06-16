@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { LIVE_FUNDING_FEED } from '../data';
-import { LiveFundingFeedItem } from '../types';
+import { LIVE_FUNDING_FEED } from './data';
+import { LiveFundingFeedItem } from './types';
 import { Zap, Activity, Filter, DollarSign } from 'lucide-react';
 
 export default function LiveFundingFeed() {

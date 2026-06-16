@@ -19,8 +19,8 @@ import {
   HelpCircle,
   RefreshCw
 } from 'lucide-react';
-import { INVESTORS, STARTUPS, LIVE_FUNDING_FEED, MARKET_METRICS } from '../data';
-import { Investor, Startup } from '../types';
+import { INVESTORS, STARTUPS, LIVE_FUNDING_FEED, MARKET_METRICS } from './data';
+import { Investor, Startup } from './types';
 import CompanyLogo from './CompanyLogo';
 
 export default function FundingAnalytics() {

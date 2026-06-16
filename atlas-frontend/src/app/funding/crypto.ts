@@ -15,7 +15,7 @@ async function deriveKey(passcode: string, salt: Uint8Array): Promise<CryptoKey>
   return window.crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: salt,
+      salt: salt as any,
       iterations: 40000, // Reduced slightly to balance security and performance for standard UI
       hash: "SHA-256",
     },

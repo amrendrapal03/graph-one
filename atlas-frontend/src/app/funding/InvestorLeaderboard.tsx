@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { INVESTORS } from '../data';
+import { INVESTORS } from './data';
 import { 
   Sparkles, 
   Orbit as OrbitIcon, 

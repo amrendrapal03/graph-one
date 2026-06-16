@@ -9,7 +9,7 @@ import NewsSidebar from "@/components/NewsSidebar"; // Local right sidebar widge
 import Link from "next/link";
 import { useSignals } from "@/context/SignalContext";
 import { ALL_STARTUPS } from "@/data/startups";
-import { Comment } from "@/data/news";
+import { newsItems as initialNewsItems, Comment } from "@/data/news";
 import { notFound } from "next/navigation";
 
 interface PageProps {
@@ -24,9 +24,22 @@ export default function CommentsPage({ params }: PageProps) {
   const [commentText, setCommentText] = useState("");
   const [upvoted, setUpvoted] = useState(false);
 
+  if (news.length === 0) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-xs font-bold text-[#FF385C] animate-pulse">Loading discussion...</div>
+      </div>
+    );
+  }
+
   if (!item) {
     notFound();
   }
+
+  // Fallback to static initialNewsItems comments if state comments are empty but comments_count > 0
+  const displayComments = (item.comments && item.comments.length > 0)
+    ? item.comments
+    : (initialNewsItems.find(x => x.comments_slug === slug)?.comments || []);
 
   const s = ALL_STARTUPS.find((startup) => startup.slug === item.startup_slug);
 
@@ -176,7 +189,7 @@ export default function CommentsPage({ params }: PageProps) {
                 <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#717171] mb-2">
                   {item.comments_count} Discussion Comments
                 </h3>
-                {renderComments(item.comments)}
+                {renderComments(displayComments)}
               </div>
 
             </div>

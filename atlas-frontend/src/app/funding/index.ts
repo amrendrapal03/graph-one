@@ -4,31 +4,23 @@
  */
 
 // Main Component
-export { default as FundingPage } from './components/FundingPage';
+export { default as FundingPage } from './FundingPage';
 
 // Sub-components (if needed separately)
-export { default as FundingAnalytics } from './components/FundingAnalytics';
-export { default as FundingCalendar } from './components/FundingCalendar';
-export { default as FundingForecast } from './components/FundingForecast';
-export { default as FundingOpportunityRadar } from './components/FundingOpportunityRadar';
-export { default as InvestorLeaderboard } from './components/InvestorLeaderboard';
-export { default as LiveFundingFeed } from './components/LiveFundingFeed';
-export { default as MarketSentiment } from './components/MarketSentiment';
-export { default as NetworkGraph } from './components/NetworkGraph';
-export { default as TopStartups } from './components/TopStartups';
-export { default as AIHeatmap } from './components/AIHeatmap';
-export { default as ResearchReports } from './components/ResearchReports';
-export { default as ResearchTerminal } from './components/ResearchTerminal';
-export { default as JobsModule } from './components/JobsModule';
+export { default as FundingAnalytics } from './FundingAnalytics';
+export { default as FundingCalendar } from './FundingCalendar';
+export { default as FundingForecast } from './FundingForecast';
+export { default as FundingOpportunityRadar } from './FundingOpportunityRadar';
+export { default as InvestorLeaderboard } from './InvestorLeaderboard';
+export { default as LiveFundingFeed } from './LiveFundingFeed';
+export { default as MarketSentiment } from './MarketSentiment';
+export { default as NetworkGraph } from './NetworkGraph';
 
 // Data & Types
 export type {
   Startup,
-  Founder,
   Investor,
   LiveFundingFeedItem,
-  Job,
-  ResearchReport,
   MarketMetrics,
   StartupInvestorNode,
   FundingRadarItem,
@@ -39,15 +31,6 @@ export type {
 export {
   MARKET_METRICS,
   STARTUPS,
-  FOUNDERS,
   INVESTORS,
   LIVE_FUNDING_FEED,
-  JOBS,
-  RESEARCH_REPORTS,
-  STARTUP_INVESTOR_NETWORK,
-  FUNDING_RADAR_DATA,
-  FORECAST_DATA,
 } from './data';
-
-// Helper Functions
-export { getStartupRichData } from './App';

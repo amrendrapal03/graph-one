@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FUNDING_RADAR_ITEMS, FORECAST_ITEMS } from '../data';
+import { FUNDING_RADAR_ITEMS, FORECAST_ITEMS } from './data';
 import { Target, Activity, Compass, Milestone, ShieldAlert, Sparkles, AlertCircle } from 'lucide-react';
 
 export default function FundingOpportunityRadar() {

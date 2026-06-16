@@ -1,0 +1,40 @@
+import type { UserPlan, UserRole } from "./contracts.js";
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  passwordHash: string | null;
+  name: string | null;
+  imageUrl: string | null;
+  role: UserRole;
+  plan: UserPlan;
+  createdAt: Date;
+}
+
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+export interface CreateUserData {
+  email: string;
+  passwordHash: string;
+}
+
+export interface CreateSessionData {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export interface AuthRepository {
+  findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserById(id: string): Promise<UserRecord | null>;
+  createUser(data: CreateUserData): Promise<UserRecord>;
+  createSession(data: CreateSessionData): Promise<SessionRecord>;
+  findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
+  deleteSession(id: string): Promise<void>;
+}

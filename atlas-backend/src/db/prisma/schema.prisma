@@ -8,6 +8,37 @@ generator client {
   previewFeatures = ["driverAdapters"]
 }
 
+model Startup {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  name                String
+  legalName           String?
+  websiteUrl          String?   @unique
+  logoUrl             String?
+  shortDescription    String?
+  longDescription     String?
+  foundedYear         Int?
+  companyStage        String?
+  employeeRange       String?
+  totalFundingUsd     Float?
+  latestValuationUsd  Float?
+  hqLocationId        String?
+  primaryCategoryId   String?
+  status              String?
+  dataQualityScore    Float?
+  profileCompleteness Float?
+  lastVerifiedAt      DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
+  portfolioEntries InvestorPortfolio[]
+  fundingRounds    FundingRound[]
+
+  @@index([primaryCategoryId])
+  @@index([hqLocationId])
+}
 enum NewsArticleStatus {
   INGESTED
   DUPLICATE
@@ -83,6 +114,41 @@ enum OutboxStatus {
   FAILED
 }
 
+enum InvestorType {
+  VENTURE_CAPITAL
+  ANGEL
+  CORPORATE_VC
+  HEDGE_FUND
+  FAMILY_OFFICE
+  ACCELERATOR
+  GOVERNMENT
+  OTHER
+}
+
+enum FundingParticipantRole {
+  LEAD
+  PARTICIPANT
+  ANGEL
+  STRATEGIC
+}
+
+enum FundingRoundType {
+  PRE_SEED
+  SEED
+  SERIES_A
+  SERIES_B
+  SERIES_C
+  SERIES_D
+  SERIES_E
+  SERIES_F
+  GROWTH
+  DEBT
+  GRANT
+  ACQUISITION
+  IPO
+  OTHER
+}
+
 enum JobStatus {
   ACTIVE
   INACTIVE
@@ -117,17 +183,7 @@ model Category {
   @@index([slug])
 }
 
-model Location {
-  id          String  @id @default(uuid())
-  slug        String  @unique
-  name        String
-  type        String // e.g., "Country", "State", "City"
-  countryCode String?
 
-  jobs Job[]
-
-  createdAt DateTime @default(now())
-}
 
 model Job {
   id         String    @id @default(uuid())
@@ -225,37 +281,6 @@ model NewsEntityLink {
   @@unique([articleId, entityType, entityId])
   @@index([entityType, entityId])
   @@map("news_entity_links")
-}
-
-model Startup {
-  id                  String    @id @default(cuid())
-  slug                String    @unique
-  name                String
-  legalName           String?
-  websiteUrl          String?   @unique
-  logoUrl             String?
-  shortDescription    String?
-  longDescription     String?
-  foundedYear         Int?
-  companyStage        String?
-  employeeRange       String?
-  totalFundingUsd     Float?
-  latestValuationUsd  Float?
-  hqLocationId        String?
-  primaryCategoryId   String?
-  status              String?
-  dataQualityScore    Float?
-  profileCompleteness Float?
-  lastVerifiedAt      DateTime?
-  publishedAt         DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-
-  categories Category[]
-  jobs       Job[]
-
-  @@index([primaryCategoryId])
-  @@index([hqLocationId])
 }
 
 model SearchDocument {
@@ -402,4 +427,98 @@ model EntityChangeOutbox {
 
   @@index([status, availableAt])
   @@index([entityType, entityId])
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  city      String?
+  region    String?
+  country   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  investors Investor[]
+  startups  Startup[]
+  jobs Job[]
+
+  @@map("locations")
+}
+
+model Investor {
+  id                  String       @id @default(cuid())
+  slug                String       @unique
+  name                String
+  investorType        InvestorType
+  websiteUrl          String?
+  description         String?
+  hqLocationId        String?
+  focusStagesJson     Json?
+  focusCategoriesJson Json?
+  portfolioCount      Int          @default(0)
+  dataQualityScore    Float        @default(0)
+  lastVerifiedAt      DateTime?
+  status              String?
+  publishedAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  hqLocation            Location?            @relation(fields: [hqLocationId], references: [id])
+  portfolioEntries      InvestorPortfolio[]
+  fundingParticipations FundingParticipant[]
+
+  @@index([investorType])
+  @@index([hqLocationId])
+  @@index([dataQualityScore])
+  @@map("investors")
+}
+
+model InvestorPortfolio {
+  id              String    @id @default(cuid())
+  investorId      String
+  startupId       String
+  firstInvestedAt DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  investor Investor @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  startup  Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@unique([investorId, startupId])
+  @@index([investorId])
+  @@index([startupId])
+  @@map("investor_portfolio")
+}
+
+model FundingRound {
+  id          String           @id @default(cuid())
+  startupId   String
+  roundType   FundingRoundType
+  amountUsd   BigInt?
+  announcedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  startup      Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  participants FundingParticipant[]
+
+  @@index([startupId])
+  @@index([announcedAt])
+  @@map("funding_rounds")
+}
+
+model FundingParticipant {
+  id             String                 @id @default(cuid())
+  investorId     String
+  fundingRoundId String
+  role           FundingParticipantRole @default(PARTICIPANT)
+  createdAt      DateTime               @default(now())
+
+  investor     Investor     @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  fundingRound FundingRound @relation(fields: [fundingRoundId], references: [id], onDelete: Cascade)
+
+  @@unique([investorId, fundingRoundId])
+  @@index([investorId])
+  @@index([fundingRoundId])
+  @@map("funding_participants")
 }

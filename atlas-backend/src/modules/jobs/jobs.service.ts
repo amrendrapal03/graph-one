@@ -99,4 +99,41 @@ export class JobsService {
       }
     })
   }
+
+  static async getJobBySlug(prisma: PrismaClient, slug: string) {
+    return prisma.job.findUnique({
+      where: { slug },
+      include: {
+        startup: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            logoUrl: true,
+            websiteUrl: true,
+            totalFundingUsd: true,
+            companyStage: true,
+            employeeRange: true,
+            status: true
+          }
+        },
+        location: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            type: true,
+            countryCode: true
+          }
+        },
+        category: {
+          select: {
+            id: true,
+            name: true,
+            slug: true
+          }
+        }
+      }
+    })
+  }
 }

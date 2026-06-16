@@ -32,3 +32,6 @@ jobsApp.get(
   zValidator('query', jobQuerySchema),
   JobsController.getJobs
 )
+
+// Get a job by its URL-friendly slug
+jobsApp.get('/:slug', JobsController.getJobBySlug)

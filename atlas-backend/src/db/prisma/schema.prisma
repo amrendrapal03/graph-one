@@ -131,6 +131,7 @@ model Location {
 
 model Job {
   id         String    @id @default(uuid())
+  slug       String    @unique
   title      String
   roleFamily String? // Added: Crucial for "AI Engineering" vs "Research" filtering
   seniority  String? // Added: e.g., "Senior", "Lead"

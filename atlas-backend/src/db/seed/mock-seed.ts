@@ -8,6 +8,14 @@ const prisma = new PrismaClient()
 async function main() {
   console.log('🌱 Seeding Jobs & Categories...')
 
+  function slugify(input: string) {
+    return input
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      .replace(/-+/g, '-')
+  }
+
   // ------------------------------------------------------------------
   // SOURCE
   // ------------------------------------------------------------------
@@ -165,6 +173,7 @@ async function main() {
       locationId: sf.id,
       startupId: openai.id,
       categoryId: agents.id,
+      slug: `${openai.slug}-${slugify('Senior AI Agent Developer')}`,
       status: JobStatus.ACTIVE,
       expiresAt: futureDate,
       sourceUrl: 'https://openai.com/careers/1',
@@ -179,6 +188,7 @@ async function main() {
       locationId: london.id,
       startupId: anthropic.id,
       categoryId: genAi.id,
+      slug: `${anthropic.slug}-${slugify('Alignment Researcher - LLMs')}`,
       status: JobStatus.ACTIVE,
       expiresAt: futureDate,
       sourceUrl: 'https://anthropic.com/careers/1',
@@ -193,6 +203,7 @@ async function main() {
       locationId: remote.id,
       startupId: cursor.id,
       categoryId: coding.id,
+      slug: `${cursor.slug}-${slugify('Staff TypeScript Engineer')}`,
       status: JobStatus.ACTIVE,
       expiresAt: futureDate,
       sourceUrl: 'https://cursor.com/careers/1',
@@ -214,6 +225,7 @@ async function main() {
     create: {
       id: 'job-expired-1',
       title: 'Legacy NLP Engineer',
+      slug: `${openai.slug}-${slugify('Legacy NLP Engineer')}`,
       roleFamily: 'AI Engineering',
       salaryMinUsd: 100000,
       isRemote: true,
@@ -232,6 +244,7 @@ async function main() {
     create: {
       id: 'job-pending-1',
       title: 'Scraped Engineer Role',
+      slug: `${cursor.slug}-${slugify('Scraped Engineer Role')}`,
       roleFamily: 'Software Engineering',
       isRemote: true,
       locationId: remote.id,

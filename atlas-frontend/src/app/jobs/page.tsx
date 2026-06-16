@@ -228,6 +228,15 @@ const rowLogos = {
 };
 
 // ─── Directory Detail Page Company Logos (SVG) ───
+const SmartVerifyLogoDetail = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#0f172a] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="m9 11 2 2 4-4" />
+    </svg>
+  </div>
+);
+
 const FutureFitLogo = () => (
   <div className="w-12 h-12 rounded-xl bg-[#eff6ff] flex items-center justify-center flex-shrink-0 border border-[#d0e2ff] shadow-sm select-none">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1111,6 +1120,7 @@ const getCompanyDetails = (companyName: string) => {
 
 const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
   const name = companyName.toLowerCase();
+  if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
   if (name.includes("openai")) return rowLogos.openai;
   if (name.includes("anthropic")) return <AnthropicLogo />;
   if (name.includes("cursor")) return <CursorLogo />;

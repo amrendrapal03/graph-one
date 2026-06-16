@@ -228,6 +228,15 @@ const rowLogos = {
 };
 
 // ─── Directory Detail Page Company Logos (SVG) ───
+const SmartVerifyLogoDetail = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#0f172a] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="m9 11 2 2 4-4" />
+    </svg>
+  </div>
+);
+
 const FutureFitLogo = () => (
   <div className="w-12 h-12 rounded-xl bg-[#eff6ff] flex items-center justify-center flex-shrink-0 border border-[#d0e2ff] shadow-sm select-none">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1111,6 +1120,7 @@ const getCompanyDetails = (companyName: string) => {
 
 const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
   const name = companyName.toLowerCase();
+  if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
   if (name.includes("openai")) return rowLogos.openai;
   if (name.includes("anthropic")) return <AnthropicLogo />;
   if (name.includes("cursor")) return <CursorLogo />;
@@ -1361,7 +1371,7 @@ function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
   return (
     <div className="flex flex-col min-h-screen bg-[#f8f9fb]">
       {/* Header Bar */}
-      <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-0 z-50">
+      <div className="bg-white border-b border-[#eaecf0] py-4 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
         <button 
           onClick={onBack}
           className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] border border-[#eaecf0] rounded-xl hover:bg-[#f9fafb] transition-all cursor-pointer shadow-sm bg-white"
@@ -1377,7 +1387,7 @@ function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
       <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 w-full">
         {/* Top Header Card */}
         <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
-          <div className="flex items-start gap-4.5">
+          <div className="flex items-start gap-4">
             {getCompanyLogo(job.company, job.logo)}
             <div className="flex-1 min-w-0">
               <div className="flex items-center flex-wrap gap-2">
@@ -1426,7 +1436,7 @@ function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
               </div>
               
               {/* Badges Row */}
-              <div className="flex flex-wrap gap-2 mt-4.5">
+              <div className="flex flex-wrap gap-2 mt-4">
                 {details.badges.slice(0, 4).map((b, idx) => (
                   <span key={idx} className="px-2.5 py-1 bg-[#f2f4f7] border border-[#e4e7ec] rounded-lg text-xs font-bold text-[#475467]">
                     {b}
@@ -1994,7 +2004,7 @@ export default function JobsPage() {
         // ─── Wellfound-Style Jobs Directory Page (Category Detail View) ───
         <div className="flex flex-col min-h-screen">
           {/* Header Bar */}
-          <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-0 z-50">
+          <div className="bg-white border-b border-[#eaecf0] py-4 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
             <button 
               onClick={() => {
                 setSelectedCategory(null);
@@ -2405,7 +2415,7 @@ export default function JobsPage() {
                 <h3 className="text-[17px] font-extrabold text-[#101828] leading-tight mb-2.5">
                   Get new jobs in<br/>your inbox
                 </h3>
-                <p className="text-[13px] text-[#475467] leading-relaxed mb-4.5 font-medium">
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
                   Join 50K+ professionals getting AI jobs handpicked daily.
                 </p>
                 
@@ -2441,7 +2451,7 @@ export default function JobsPage() {
 
               {/* Widget 2: Level up your job search */}
               <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
-                <h3 className="text-[16px] font-extrabold text-[#101828] mb-4.5">
+                <h3 className="text-[16px] font-extrabold text-[#101828] mb-4">
                   Level up your job search
                 </h3>
                 <div className="flex flex-col gap-4 mb-5.5">
@@ -2473,7 +2483,7 @@ export default function JobsPage() {
                 <h3 className="text-[16px] font-extrabold text-[#101828] mb-2">
                   Know your worth
                 </h3>
-                <p className="text-[13px] text-[#475467] leading-relaxed mb-4.5 font-medium">
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
                   Know your worth. Filter by industry, job title, location & more.
                 </p>
                 <button 
@@ -2494,7 +2504,7 @@ export default function JobsPage() {
                 <h3 className="text-[16px] font-extrabold text-[#101828] leading-tight mb-2">
                   Never miss the right opportunity
                 </h3>
-                <p className="text-[13px] text-[#475467] leading-relaxed mb-4.5 font-medium">
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
                   Get notified when new AI jobs match your interests and skills.
                 </p>
                 <button className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">

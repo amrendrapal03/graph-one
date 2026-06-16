@@ -1361,7 +1361,7 @@ function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
   return (
     <div className="flex flex-col min-h-screen bg-[#f8f9fb]">
       {/* Header Bar */}
-      <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-0 z-50">
+      <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
         <button 
           onClick={onBack}
           className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] border border-[#eaecf0] rounded-xl hover:bg-[#f9fafb] transition-all cursor-pointer shadow-sm bg-white"
@@ -1994,7 +1994,7 @@ export default function JobsPage() {
         // ─── Wellfound-Style Jobs Directory Page (Category Detail View) ───
         <div className="flex flex-col min-h-screen">
           {/* Header Bar */}
-          <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-0 z-50">
+          <div className="bg-white border-b border-[#eaecf0] py-4.5 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
             <button 
               onClick={() => {
                 setSelectedCategory(null);

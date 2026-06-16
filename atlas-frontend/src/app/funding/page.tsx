@@ -1,7 +1,10 @@
-export default function Page() {
+import React from 'react';
+import FundingAnalytics from './FundingAnalytics';
+
+export default function FundingPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-white text-[#717171] text-sm">
-      Coming soon
+    <div id="funding-platform-page-container" className="w-full space-y-8 animate-[fadeIn_0.2s_ease-out]">
+      <FundingAnalytics />
     </div>
   );
 }

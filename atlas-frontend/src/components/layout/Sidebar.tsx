@@ -171,7 +171,7 @@ export default function Sidebar() {
         {/* Mobile menu trigger button */}
         <button
           onClick={() => setOpen(true)}
-          className="fixed top-3 left-4 z-50 w-9 h-9 bg-white border border-[#EBEBEB] rounded-xl shadow-sm flex flex-col justify-center items-center gap-1.5 cursor-pointer hover:bg-slate-50 transition-all"
+          className="fixed top-2 left-3.5 z-50 w-9 h-9 bg-white border border-[#EBEBEB] rounded-xl shadow-sm flex flex-col justify-center items-center gap-1.5 cursor-pointer hover:bg-slate-50 transition-all"
           aria-label="Open menu"
         >
           <span className="w-[16px] h-[2px] bg-[#484848] rounded-full" />

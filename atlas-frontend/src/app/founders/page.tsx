@@ -505,6 +505,43 @@ export default function HomePage() {
             grid-template-columns: repeat(3, 1fr);
           }
         }
+
+        .people-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        @media (min-width: 480px) {
+          .people-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (min-width: 768px) {
+          .people-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (min-width: 1200px) {
+          .people-grid {
+            grid-template-columns: repeat(5, 1fr);
+          }
+        }
+
+        .media-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 16px;
+        }
+        @media (min-width: 640px) {
+          .media-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (min-width: 1024px) {
+          .media-grid {
+            grid-template-columns: repeat(4, 1fr);
+          }
+        }
       `}</style>
       <Sidebar />
       <TopBar />
@@ -1081,7 +1118,7 @@ export default function HomePage() {
                         <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, fontFamily: 'var(--font-heading)', color: 'var(--text-main)' }}>Media & Appearances</h2>
                         <a href="#" onClick={e => e.preventDefault()} style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>View all</a>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(selectedFounder.mediaAppearances.length, 4)}, 1fr)`, gap: '16px' }}>
+                      <div className="media-grid">
                         {selectedFounder.mediaAppearances.map((media, i) => (
                           <div key={i} style={{ cursor: 'pointer' }} onClick={() => showToast(`Opening: ${media.title} — ${media.source}`)}>
                             <img src={media.image} alt={media.title} style={{ width: '100%', height: '88px', objectFit: 'cover', borderRadius: '8px', marginBottom: '8px', display: 'block' }} />
@@ -1255,7 +1292,7 @@ export default function HomePage() {
                   <h3 style={{ fontSize: '17px', fontWeight: '800', margin: 0, fontFamily: 'var(--font-heading)', color: 'var(--text-main)' }}>People Also Viewed</h3>
                   <a href="#" onClick={e => e.preventDefault()} style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>View all</a>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px' }}>
+                <div className="people-grid">
                   {selectedFounder.peopleAlsoViewed.map((p, i) => {
                     const lf = FOUNDERS_DETAILS[p.name];
                     return (

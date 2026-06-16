@@ -9,7 +9,7 @@ import { ALL_STARTUPS } from "@/data/startups";
 
 export default function NewsSidebar() {
   const router = useRouter();
-  const { setSearchTerm } = useSignals();
+  const { setSearchTerm, setSubCategory } = useSignals();
   const [email, setEmail] = useState("");
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -49,7 +49,10 @@ export default function NewsSidebar() {
         <div className="flex justify-between items-center mb-4">
           <h3 className="font-bold text-[14px] text-[#222222]">Trending Tags</h3>
           <button
-            onClick={() => setSearchTerm("")}
+            onClick={() => {
+              setSearchTerm("");
+              setSubCategory("all");
+            }}
             className="text-[11px] font-bold text-[#FF385C] hover:underline cursor-pointer"
           >
             View all
@@ -59,24 +62,16 @@ export default function NewsSidebar() {
           {trendingTags.map((tag) => (
             <button
               key={tag.label}
-              onClick={() => setSearchTerm(tag.term)}
+              onClick={() => {
+                setSearchTerm(tag.term);
+                setSubCategory("all");
+              }}
               className="flex items-center w-full text-left group transition-colors cursor-pointer"
             >
-              {/* Tag Bullet Icon */}
-              <svg
-                className="w-3.5 h-3.5 mr-2.5 text-[#FF385C] shrink-0 transition-transform group-hover:scale-110"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 003.182 0l4.318-4.318a2.25 2.25 0 000-3.182L11.159 3.659A2.25 2.25 0 009.568 3z"
-                />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 7.5h.008v.008H6V7.5z" />
-              </svg>
+              {/* Tag `#` Sign */}
+              <span className="text-[#FF385C] font-extrabold text-[15px] mr-2 w-3.5 text-left transition-transform group-hover:scale-110 select-none">
+                #
+              </span>
               <span className="text-[12.5px] font-semibold text-[#484848] group-hover:text-[#FF385C] transition-colors leading-tight">
                 {tag.label} <span className="text-[#9CA3AF] font-normal ml-0.5">({tag.count})</span>
               </span>

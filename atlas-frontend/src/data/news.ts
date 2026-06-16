@@ -46,7 +46,29 @@ export const newsItems: NewsItem[] = [
     author: "sama",
     time: "2 hours ago",
     comments_count: 39,
-    comments: []
+    comments: [
+      {
+        user: "tech_guru",
+        points: 42,
+        time: "1 hour ago",
+        text: "This is a massive step forward for human-computer interaction. The latency is almost imperceptible!",
+        replies: []
+      },
+      {
+        user: "safety_first",
+        points: 28,
+        time: "45 mins ago",
+        text: "The voice synthesis sounds incredibly natural, but I wonder about the safety implications of voice cloning.",
+        replies: []
+      },
+      {
+        user: "student_coder",
+        points: 15,
+        time: "30 mins ago",
+        text: "I tested the vision capabilities on some math problems and it got them all right with step-by-step explanations.",
+        replies: []
+      }
+    ]
   },
   {
     id: 2,
@@ -62,7 +84,22 @@ export const newsItems: NewsItem[] = [
     author: "dario",
     time: "3 hours ago",
     comments_count: 18,
-    comments: []
+    comments: [
+      {
+        user: "dev_dan",
+        points: 31,
+        time: "2 hours ago",
+        text: "Anthropic is consistently delivering high-quality reasoning. The artifacts feature is a game-changer.",
+        replies: []
+      },
+      {
+        user: "startup_founder",
+        points: 12,
+        time: "1 hour ago",
+        text: "Does anyone know if the API pricing remains the same?",
+        replies: []
+      }
+    ]
   },
   {
     id: 3,
@@ -78,7 +115,22 @@ export const newsItems: NewsItem[] = [
     author: "demis",
     time: "5 hours ago",
     comments_count: 31,
-    comments: []
+    comments: [
+      {
+        user: "deep_learner",
+        points: 55,
+        time: "4 hours ago",
+        text: "1M token context window is just insane. You can upload entire codebases or research papers.",
+        replies: []
+      },
+      {
+        user: "perf_analyst",
+        points: 24,
+        time: "3 hours ago",
+        text: "How is the retrieval accuracy near the middle of the context? Need to test the needle-in-a-haystack performance.",
+        replies: []
+      }
+    ]
   },
   {
     id: 4,
@@ -94,7 +146,15 @@ export const newsItems: NewsItem[] = [
     author: "zuck",
     time: "19 hours ago",
     comments_count: 27,
-    comments: []
+    comments: [
+      {
+        user: "foss_fanatic",
+        points: 64,
+        time: "18 hours ago",
+        text: "Open source AI wins again. Meta is doing a huge service to the community.",
+        replies: []
+      }
+    ]
   },
   {
     id: 5,
@@ -110,7 +170,15 @@ export const newsItems: NewsItem[] = [
     author: "jensen",
     time: "12 hours ago",
     comments_count: 15,
-    comments: []
+    comments: [
+      {
+        user: "gpu_hoarder",
+        points: 19,
+        time: "10 hours ago",
+        text: "The performance per watt improvements look solid. Real-time inference is getting much cheaper.",
+        replies: []
+      }
+    ]
   },
   {
     id: 6,
@@ -510,6 +578,14 @@ export const newsItems: NewsItem[] = [
     author: "vipul",
     time: "5 days ago",
     comments_count: 12,
-    comments: []
+    comments: [
+      {
+        user: "vc_watcher",
+        points: 22,
+        time: "4 days ago",
+        text: "Democratizing access to large models is key. Together AI is building a great stack.",
+        replies: []
+      }
+    ]
   }
 ];

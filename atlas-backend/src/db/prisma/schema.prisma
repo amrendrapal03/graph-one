@@ -114,7 +114,6 @@ enum OutboxStatus {
   FAILED
 }
 
-<<<<<<< HEAD
 enum InvestorType {
   VENTURE_CAPITAL
   ANGEL
@@ -148,7 +147,8 @@ enum FundingRoundType {
   ACQUISITION
   IPO
   OTHER
-=======
+}
+
 model NewsArticle {
   id              String            @id @default(cuid())
   title           String
@@ -195,34 +195,6 @@ model NewsEntityLink {
   @@map("news_entity_links")
 }
 
-model Startup {
-  id                  String    @id @default(cuid())
-  slug                String    @unique
-  name                String
-  legalName           String?
-  websiteUrl          String?   @unique
-  logoUrl             String?
-  shortDescription    String?
-  longDescription     String?
-  foundedYear         Int?
-  companyStage        String?
-  employeeRange       String?
-  totalFundingUsd     Float?
-  latestValuationUsd  Float?
-  hqLocationId        String?
-  primaryCategoryId   String?
-  status              String?
-  dataQualityScore    Float?
-  profileCompleteness Float?
-  lastVerifiedAt      DateTime?
-  publishedAt         DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-
-  @@index([primaryCategoryId])
-  @@index([hqLocationId])
-}
-
 model SearchDocument {
   id               String   @id @default(cuid())
   entity_type      String
@@ -238,7 +210,6 @@ model SearchDocument {
   updated_at       DateTime @updatedAt
 
   @@map("search_documents")
->>>>>>> f08a3b5a664aa6d8172b73a0d37cfb86b08b9a07
 }
 
 model Source {

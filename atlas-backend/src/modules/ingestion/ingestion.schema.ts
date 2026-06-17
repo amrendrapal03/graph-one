@@ -95,6 +95,18 @@ export const EntityProfileContentSchema = z.object({
   website: z.string().url().optional(),
 });
 
+export const JobContentSchema = z.object({
+  title: z.string().min(1),
+  company: z.string().min(1),
+  source_url: z.string().url(),
+  role_family: z.string().optional(),
+  seniority: z.string().optional(),
+  is_remote: z.boolean().optional(),
+  salary_min_usd: z.number().optional(),
+  salary_max_usd: z.number().optional(),
+  date: z.string().optional(),
+});
+
 export const CrawlerEnvelopeBaseSchema = z.object({
   schemaVersion: z.string().default("1.0"),
   source: CrawlerSourceSchema,
@@ -113,9 +125,15 @@ export const EntityProfileEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
   content: EntityProfileContentSchema,
 });
 
+export const JobEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal("JOB"),
+  content: JobContentSchema,
+});
+
 export const CrawlerEnvelopeSchema = z.discriminatedUnion("recordType", [
   NewsArticleEnvelopeSchema,
   EntityProfileEnvelopeSchema,
+  JobEnvelopeSchema,
 ]);
 
 export type RegisterSourceInput = z.infer<typeof RegisterSourceSchema>;

@@ -313,8 +313,8 @@ export default function NewsPage() {
 
           </div>
         </div>
-        <Footer />
       </div>
+      <Footer plClassName="lg:pl-[250px]" />
     </div>
   );
 }

@@ -81,16 +81,16 @@ export type Product = {
 };
 
 export const TOP_PRODUCTS: Product[] = [
-  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",      companySlug: "openai",      website: "chat.openai.com",  description: "Conversational AI assistant",        category: "Generative AI",   categoryColor: "blue",   logoBg: "#000000", logoColor: "#fff", logoInitial: "C" },
-  { id: "claude",      name: "Claude",          company: "Anthropic",   companySlug: "anthropic",   website: "claude.ai",        description: "AI assistant for complex tasks",     category: "AI Safety",       categoryColor: "coral",  logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C" },
-  { id: "copilot",     name: "GitHub Copilot",  company: "Microsoft",   companySlug: "github",      website: "github.com",       description: "AI pair programmer for devs",        category: "Developer Tools", categoryColor: "gray",   logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" },
-  { id: "gemini",      name: "Gemini 3.1 Pro",  company: "Google",      companySlug: "deepmind",    website: "gemini.google.com",description: "Google's frontier multimodal AI",    category: "Generative AI",   categoryColor: "blue",   logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G" },
-  { id: "cursor-p",    name: "Cursor",          company: "Anysphere",   companySlug: "cursor",      website: "cursor.com",       description: "AI-first code editor",               category: "AI Coding",       categoryColor: "orange", logoBg: "#181818", logoColor: "#fff", logoInitial: "C" },
-  { id: "perplexity-p",name: "Perplexity",      company: "Perplexity",  companySlug: "perplexity",  website: "perplexity.ai",    description: "AI-powered answer engine",           category: "AI Search",       categoryColor: "teal",   logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P" },
-  { id: "midjourney",  name: "Midjourney",      company: "Midjourney",  companySlug: "midjourney",  website: "midjourney.com",   description: "AI image generation for creatives",  category: "Image Gen",       categoryColor: "purple", logoBg: "#0B0B17", logoColor: "#fff", logoInitial: "M" },
-  { id: "runway-gen3", name: "Runway Gen-3",    company: "Runway",      companySlug: "runway",      website: "runwayml.com",     description: "AI next-gen video generation",        category: "Video Gen",       categoryColor: "purple", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R" },
-  { id: "grok",        name: "Grok 4.3",        company: "xAI",         companySlug: "xai",         website: "x.ai",             description: "Real-time AI with X integration",    category: "Generative AI",   categoryColor: "gray",   logoBg: "#000000", logoColor: "#fff", logoInitial: "G" },
-  { id: "devin",       name: "Devin",           company: "Cognition AI", companySlug: "cognition-ai",website: "cognition.ai",    description: "Autonomous AI software engineer",    category: "AI Agents",       categoryColor: "purple", logoBg: "#5F27CD", logoColor: "#fff", logoInitial: "D" },
+  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",       companySlug: "openai",       website: "chat.openai.com",   description: "Advanced reasoning, natural conversations, and real-time information.",  category: "Chat",          categoryColor: "#3B82F6", logoBg: "#000000", logoColor: "#fff", logoInitial: "C" },
+  { id: "claude",      name: "Claude 3.5",     company: "Anthropic",    companySlug: "anthropic",    website: "claude.ai",         description: "State-of-the-art model for complex tasks and long context understanding.", category: "Chat",          categoryColor: "#FF5A5F", logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C" },
+  { id: "midjourney", name: "Midjourney", company: "Midjourney", companySlug: "midjourney", website: "midjourney.com", description: "Create stunning, artistic images from simple text descriptions.", category: "Image", categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "M" },
+  { id: "gemini",      name: "Gemini 1.5 Pro", company: "Google",       companySlug: "deepmind",     website: "gemini.google.com", description: "Multimodal AI for deep reasoning across text, code, image and video.",   category: "Multimodal",    categoryColor: "#4285F4", logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G" },
+  { id: "sora",        name: "Sora",           company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate realistic videos from text with advanced motion understanding.", category: "Video",         categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "S" },
+  { id: "dalle3",      name: "DALL·E 3",       company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate high-quality images with incredible detail and creativity.",     category: "Image",         categoryColor: "#10B981", logoBg: "#000000", logoColor: "#fff", logoInitial: "D" },
+  { id: "copilot2",    name: "GitHub Copilot", company: "GitHub",       companySlug: "github",       website: "github.com",        description: "AI pair programmer that helps you code smarter, not harder.",             category: "Code",          categoryColor: "#22C55E", logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" },
+  { id: "elevenlabs-p",name: "ElevenLabs",     company: "ElevenLabs",   companySlug: "elevenlabs",   website: "elevenlabs.io",     description: "Generate lifelike AI voices for speech, dubbing, and voiceovers.",       category: "Voice",         categoryColor: "#F59E0B", logoBg: "#000000", logoColor: "#fff", logoInitial: "E" },
+  { id: "runway-gen3", name: "Runway Gen-3",   company: "Runway",       companySlug: "runway",       website: "runwayml.com",      description: "Next-gen video generation and editing with powerful AI tools.",           category: "Video",         categoryColor: "#EC4899", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R" },
+  { id: "perplexity-p",name: "Perplexity AI",  company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",     description: "AI-powered search that gives you accurate answers with sources.",         category: "Search",        categoryColor: "#0EA5E9", logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P" },
 ];
 
 // ── Investors ─────────────────────────────────────────────────
@@ -114,6 +114,21 @@ export const TOP_INVESTORS: Investor[] = [
   { id: "tiger",      name: "Tiger Global",                type: "Hedge Fund/VC",   aum: "$58B+", aiInvestments: 145, portfolioCompanies: 145, totalRaised: "$4.2B+",  logoBg: "#F39C12", logoColor: "#fff", logoInitial: "T", website: "tigerglobal.com",     notable: "Databricks, Scale AI, Stripe" },
   { id: "founders-fund", name: "Founders Fund",            type: "Venture Capital", aum: "$12B+", aiInvestments: 55,  portfolioCompanies: 55,  totalRaised: "$700M+",  logoBg: "#1ABC9C", logoColor: "#fff", logoInitial: "F", website: "foundersfund.com",    notable: "Cognition AI, Anduril, Palantir" },
   { id: "nvidia-nv",  name: "NVIDIA Ventures",             type: "Corporate VC",    aum: "$1B+",  aiInvestments: 50,  portfolioCompanies: 50,  totalRaised: "$500M+",  logoBg: "#76B900", logoColor: "#fff", logoInitial: "N", website: "nvidia.com",          notable: "Cohere, CoreWeave, Recursion" },
+];
+
+// ── Trending Investors ────────────────────────────────────────
+export type TrendingInvestor = {
+  id: string; name: string; website: string;
+  logoInitial: string; logoBg: string;
+  growth: string; growthColor: string;
+};
+
+export const TRENDING_INVESTORS: TrendingInvestor[] = [
+  { id: "first-round", name: "First Round",        website: "firstround.com",      logoInitial: "F", logoBg: "#1A1A1A", growth: "24%", growthColor: "#FF5A5F" },
+  { id: "lux",         name: "Lux Capital",         website: "luxcapital.com",       logoInitial: "L", logoBg: "#1A1A1A", growth: "19%", growthColor: "#FF5A5F" },
+  { id: "boldstart",   name: "Boldstart",           website: "boldstart.vc",         logoInitial: "B", logoBg: "#5B21B6", growth: "17%", growthColor: "#FF5A5F" },
+  { id: "concept",     name: "Concept Ventures",    website: "conceptventures.vc",   logoInitial: "C", logoBg: "#047857", growth: "16%", growthColor: "#FF5A5F" },
+  { id: "gcatalyst",   name: "General Catalyst",    website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "15%", growthColor: "#FF5A5F" },
 ];
 
 // ── News ──────────────────────────────────────────────────────

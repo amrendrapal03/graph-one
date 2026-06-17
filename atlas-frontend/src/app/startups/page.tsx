@@ -41,7 +41,7 @@ export default function StartupsPage() {
       <TopBar />
 
       {/* Main content — offset by sidebar on desktop */}
-      <div className="lg:pl-[250px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <div className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
 
         {/* ─── HERO ─────────────────────────────────────────────────── */}
         <section className="relative overflow-hidden px-6 lg:px-10 pt-14 pb-16" style={{ minHeight: 400 }}>
@@ -236,8 +236,9 @@ export default function StartupsPage() {
 
         </div>
 
-        <Footer />
+        
       </div>
+      <Footer />
     </div>
   );
 }

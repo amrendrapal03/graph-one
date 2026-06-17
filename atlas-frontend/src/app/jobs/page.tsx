@@ -1,1395 +1,2589 @@
 "use client";
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
+import TopBar from "@/components/layout/TopBar";
 
-// ── Types ─────────────────────────────────────────────────────────────────
-interface JobRow {
-  id: number;
-  logo: string;
-  logoBg: string;
-  logoColor: string;
-  logoText: string;
-  role: string;
+// ─── Data Types ──────────────────────────────────────────────────────────────
+interface Job {
+  id: string;
+  title: string;
   company: string;
-  location: string;
-  stage: string;
-  category: string;
-  skills: string[];
-  salary: string;
-  equity?: string;
-  postedAgo: string;
-  badge?: "new" | "hot" | "remote";
-  applyUrl: string;
-  perks?: string[];
-}
-
-interface FeaturedJob {
-  id: number;
-  logo: string;
-  logoBg: string;
-  logoColor: string;
-  logoText: string;
-  role: string;
-  company: string;
-  location: string;
-  category: string;
-  skills: string[];
+  logo: React.ReactNode;
   workMode: string;
-  stage: string;
+  location: string;
+  extraLocations?: string;
   salary: string;
   equity?: string;
+  postedTime: string;
+}
+
+interface JobPosition {
+  id: string;
+  title: string;
+  type: string;
+  salary: string;
+  location: string;
+  experience?: string;
+  equity?: string;
+  postedTime: string;
+  category: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
+}
+
+interface CompanyHiring {
+  id: string;
+  name: string;
+  logo: React.ReactNode;
+  tagline: string;
+  size: string;
   badges: string[];
+  jobs: JobPosition[];
 }
 
-// ── Static data ───────────────────────────────────────────────────────────
-const FEATURED_JOBS: FeaturedJob[] = [
-  {
-    id: 1, logo: "https://logo.clearbit.com/openai.com",
-    logoBg: "#DCFCE7", logoColor: "#166534", logoText: "O",
-    role: "Staff Machine Learning Engineer", company: "OpenAI", location: "San Francisco, CA",
-    category: "AI Infrastructure", skills: ["PyTorch", "CUDA", "Distributed ML"],
-    workMode: "Remote OK", stage: "Series D", salary: "$280k–$380k", equity: "+0.1%",
-    badges: ["🔥 Hot", "Equity"],
-  },
-  {
-    id: 2, logo: "https://logo.clearbit.com/anthropic.com",
-    logoBg: "#FEE2E2", logoColor: "#991B1B", logoText: "A",
-    role: "Research Engineer, Alignment", company: "Anthropic", location: "San Francisco, CA",
-    category: "AI Safety", skills: ["RL", "Interpretability", "Python"],
-    workMode: "Hybrid", stage: "Series C", salary: "$240k–$340k",
-    badges: ["✨ New", "Featured"],
-  },
-  {
-    id: 3, logo: "https://logo.clearbit.com/perplexity.ai",
-    logoBg: "#EFF6FF", logoColor: "#1D4ED8", logoText: "P",
-    role: "Senior Product Manager — AI Search", company: "Perplexity AI", location: "Remote",
-    category: "AI Search", skills: ["Product", "Growth"],
-    workMode: "Fully Remote", stage: "Series B", salary: "$180k–$240k",
-    badges: ["🌐 Remote"],
-  },
-  {
-    id: 4, logo: "https://logo.clearbit.com/mistral.ai",
-    logoBg: "#F5F3FF", logoColor: "#5B21B6", logoText: "M",
-    role: "AI Platform Engineer", company: "Mistral AI", location: "Paris, France",
-    category: "LLM", skills: ["Kubernetes", "Go", "Rust"],
-    workMode: "Hybrid", stage: "Series A", salary: "€130k–€180k", equity: "+0.05%",
-    badges: ["Equity", "Urgent"],
-  },
+
+// ─── SVG Icons ───
+const SalaryIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#98a2b3] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const LocationIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#98a2b3] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+  </svg>
+);
+
+const ExperienceIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#98a2b3] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 14.15v4.25c0 .621-.504 1.125-1.125 1.125H4.875c-.621 0-1.125-.504-1.125-1.125v-4.25m16.5 0a2.25 2.25 0 00-1.5-2.136L12 9.375 4.875 12.014a2.25 2.25 0 00-1.5 2.136m16.5 0v-4.667a2.25 2.25 0 00-1.5-2.136L12 4.875 4.875 7.514a2.25 2.25 0 00-1.5 2.136v4.667" />
+  </svg>
+);
+
+const EquityIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#98a2b3] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
+  </svg>
+);
+
+const HeartIcon = () => (
+  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+  </svg>
+);
+
+// ─── Startup Card Logos (64x64) ───
+const OpenAILogo = () => (
+  <div className="w-16 h-16 rounded-[18px] bg-[#000000] flex items-center justify-center shadow-sm flex-shrink-0">
+    <svg viewBox="0 0 24 24" width="34" height="34" fill="white">
+      <path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z" />
+    </svg>
+  </div>
+);
+
+const AnthropicLogo = () => (
+  <div className="w-16 h-16 rounded-[18px] bg-[#f9f6f0] flex items-center justify-center shadow-sm flex-shrink-0">
+    <svg viewBox="0 0 24 24" width="34" height="34" fill="#191919">
+      <path d="M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z" />
+    </svg>
+  </div>
+);
+
+const CursorLogo = () => (
+  <div className="w-16 h-16 rounded-[18px] bg-[#0a0a0a] flex items-center justify-center shadow-sm flex-shrink-0">
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="white">
+      <path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z" />
+    </svg>
+  </div>
+);
+
+const MistralLogo = () => (
+  <div className="w-16 h-16 rounded-[18px] bg-[#fa500f] flex items-center justify-center shadow-sm flex-shrink-0">
+    <svg viewBox="0 0 190.141 135" width="44" height="44" fill="white">
+      <path d="M27.153 0h27.169v27.089H27.153zM135.815 0h27.169v27.089h-27.169z"/>
+      <path d="M27.153 27.091h54.329V54.18H27.153zM108.661 27.091h54.329V54.18h-54.329z"/>
+      <path d="M27.153 54.168h135.819v27.089H27.153z"/>
+      <path d="M27.153 81.259h27.169v27.09H27.153zM81.492 81.259h27.169v27.09H81.492zM135.815 81.259h27.169v27.09h-27.169z"/>
+      <path d="M-.001 108.339h81.489v27.09H-.001zM108.661 108.339h81.498v27.09h-81.498z"/>
+    </svg>
+  </div>
+);
+
+// ─── Job Row Logos (42x42) ───
+const rowLogos = {
+  smartverify: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#0f172a] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="m9 11 2 2 4-4" />
+      </svg>
+    </div>
+  ),
+  lexi: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#4f46e5] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+        <path d="M6 6h10M6 10h10" />
+      </svg>
+    </div>
+  ),
+  generalmedicine: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#14b8a6] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        <path d="M12 5v14M5 12h14" fill="none" />
+      </svg>
+    </div>
+  ),
+  jerry: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#ef4444] flex items-center justify-center flex-shrink-0 select-none">
+      <span className="text-[20px] font-black text-white font-sans lowercase">j</span>
+    </div>
+  ),
+  vidmob: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#10b981] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M23 7a2 2 0 0 0-2.45-1.45L16 7V5a2 2 0 0 0-2-2H2a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2l4.55 1.45A2 2 0 0 0 23 17V7Z" />
+        <polygon points="6 9 11 12 6 15 6 9" fill="white" />
+      </svg>
+    </div>
+  ),
+  crosby: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#1e293b] flex items-center justify-center flex-shrink-0 select-none">
+      <span className="text-[18px] font-extrabold text-white tracking-wide">C</span>
+    </div>
+  ),
+  traba: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#000000] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    </div>
+  ),
+  permitflow: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#2563eb] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+        <polyline points="14 2 14 8 20 8" />
+        <path d="m9 15 2 2 4-4" />
+      </svg>
+    </div>
+  ),
+  sardine: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#e0f2fe] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        <path d="M2 12h20M12 2v20" />
+      </svg>
+    </div>
+  ),
+  skylight: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#0284c7] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </svg>
+    </div>
+  ),
+  corvee: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#ea580c] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </svg>
+    </div>
+  ),
+  workshop: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#059669] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+      </svg>
+    </div>
+  ),
+  kolo: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#ff7a00] flex items-center justify-center flex-shrink-0 select-none">
+      <span className="text-[18px] font-black text-white font-sans uppercase">K</span>
+    </div>
+  ),
+  productai: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-[#f2135d] flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="9" cy="21" r="1" />
+        <circle cx="20" cy="21" r="1" />
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+      </svg>
+    </div>
+  ),
+  openai: (
+    <div className="w-[42px] h-[42px] rounded-lg bg-black flex items-center justify-center flex-shrink-0 select-none">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="white">
+        <path d="M22.28 9.82a6 6 0 00-.51-4.91 6.05 6.05 0 00-6.51-2.9A6.07 6.07 0 0011.27 4.9a6 6 0 00-4 2.9 6.05 6.05 0 00.74 7.1 5.98 5.98 0 00.51 4.91 6.05 6.05 0 006.51 2.9 6.07 6.07 0 004-2.9 6 6 0 004-2.9 6.05 6.05 0 00-.75-7.1z"/>
+      </svg>
+    </div>
+  )
+};
+
+// ─── Directory Detail Page Company Logos (SVG) ───
+const SmartVerifyLogoDetail = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#0f172a] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="m9 11 2 2 4-4" />
+    </svg>
+  </div>
+);
+
+const FutureFitLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#eff6ff] flex items-center justify-center flex-shrink-0 border border-[#d0e2ff] shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#2563eb" />
+    </svg>
+  </div>
+);
+
+const AtaraxisLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-white border border-[#eaecf0] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m4.5 16.5-1.5 3c-.5.5-1 1-1 2s.5 1.5 1.5 1.5 1.5-.5 2-1l3-1.5" />
+      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" />
+    </svg>
+  </div>
+);
+
+const SardineLogoDetail = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#e0f2fe] flex items-center justify-center flex-shrink-0 border border-[#bae6fd] shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12c4-8 16-8 20 0-4 8-16 8-20 0z" />
+      <circle cx="18" cy="12" r="1" fill="#0284c7" />
+    </svg>
+  </div>
+);
+
+const BetterBasketLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#ffeedb] border border-[#ffd8b3] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ea580c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="21" r="1" />
+      <circle cx="19" cy="21" r="1" />
+      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+    </svg>
+  </div>
+);
+
+const DomaLogoDetail = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#1e3a8a] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </svg>
+  </div>
+);
+
+const AgaveLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 100 100" width="28" height="28" fill="none" stroke="#16a34a" strokeWidth="8" strokeLinecap="round">
+      <path d="M50 85 V20 M50 85 C30 70, 25 45, 30 30 M50 85 C70 70, 75 45, 70 30" />
+    </svg>
+  </div>
+);
+
+const FayLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#fce7f3] border border-[#fbcfe8] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#db2777" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" />
+      <path d="M12 6V18M6 12H18" />
+    </svg>
+  </div>
+);
+
+const HealthDataAtlasLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7" />
+      <path d="M16 16v1a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-1M12 5V21" />
+    </svg>
+  </div>
+);
+
+const PronexusLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  </div>
+);
+
+const BoomLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#fff0f2] border border-[#ffd0db] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#f2135d" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+      <polyline points="17 6 23 6 23 12" />
+    </svg>
+  </div>
+);
+
+const JustAppraisedLogo = () => (
+  <div className="w-12 h-12 rounded-xl bg-[#e0f7fa] flex items-center justify-center flex-shrink-0 border border-[#b2ebf2] shadow-sm select-none">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#00838f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <line x1="9" y1="22" x2="9" y2="16" />
+      <line x1="15" y1="22" x2="15" y2="16" />
+    </svg>
+  </div>
+);
+
+// ─── Main Dashboard Job Dataset ───
+const TRENDING_JOBS: Job[] = [
+  { id: "t1", title: "Principal Backend Engineer (Distributed Systems & Control Planes)", company: "SmartVerify.ai", logo: rowLogos.smartverify, workMode: "Remote only", location: "United States", extraLocations: "+1 more", salary: "$140K–$175K CAD", postedTime: "today" },
+  { id: "t2", title: "Founding Software Engineer", company: "Lexi", logo: rowLogos.lexi, workMode: "In office", location: "Boston", extraLocations: "+1 more", salary: "$100K–$150K", equity: "0.1%–1.5%", postedTime: "today" },
+  { id: "t3", title: "Frontend Engineer (Boston)", company: "General Medicine", logo: rowLogos.generalmedicine, workMode: "Boston", location: "Boston", salary: "$150K–$225K", postedTime: "today" },
+  { id: "t4", title: "Associate, BizOps & Analytics", company: "Jerry.ai", logo: rowLogos.jerry, workMode: "Remote", location: "New York", salary: "$85K–$130K", postedTime: "today" },
+  { id: "t5", title: "Senior Account Manager", company: "VidMob", logo: rowLogos.vidmob, workMode: "Remote", location: "New York", salary: "$120K–$130K", postedTime: "today" },
 ];
 
-const ALL_JOBS: JobRow[] = [
-  {
-    id: 1, logo: "https://logo.clearbit.com/x.ai", logoBg: "#DCFCE7", logoColor: "#166534", logoText: "xA",
-    role: "Senior AI Research Engineer — Language Models", company: "xAI", location: "Austin, TX",
-    stage: "Series B", category: "AI Infrastructure", skills: ["Python", "JAX", "CUDA", "Distributed ML"],
-    salary: "$260k–$360k", equity: "+ equity", postedAgo: "2h ago", badge: "new",
-    applyUrl: "https://x.ai/careers",
-    perks: ["Remote OK", "0.1% equity", "Visa sponsorship"],
-  },
-  {
-    id: 2, logo: "https://logo.clearbit.com/elevenlabs.io", logoBg: "#FEF9C3", logoColor: "#854D0E", logoText: "EL",
-    role: "Product Designer — AI Consumer Apps", company: "ElevenLabs", location: "Remote (Global)",
-    stage: "Series B", category: "Generative AI", skills: ["Figma", "Design Systems", "Prototyping"],
-    salary: "$130k–$180k", postedAgo: "4h ago", badge: "remote",
-    applyUrl: "https://elevenlabs.io/careers",
-    perks: ["Fully Remote", "Relocation", "$5k home office"],
-  },
-  {
-    id: 3, logo: "https://logo.clearbit.com/runwayml.com", logoBg: "#EFF6FF", logoColor: "#1E40AF", logoText: "RM",
-    role: "MLOps Engineer — Training Infrastructure", company: "Runway ML", location: "New York, NY",
-    stage: "Series D", category: "AI Coding", skills: ["Docker", "AWS", "Kubernetes", "Terraform"],
-    salary: "$160k–$220k", equity: "+ equity", postedAgo: "6h ago",
-    applyUrl: "https://runwayml.com/careers",
-    perks: ["Hybrid", "0.05% equity", "401k match"],
-  },
-  {
-    id: 4, logo: "https://logo.clearbit.com/cohere.com", logoBg: "#FFF1F2", logoColor: "#9F1239", logoText: "CO",
-    role: "Head of Growth — Enterprise Sales", company: "Cohere", location: "Toronto, Canada",
-    stage: "Series C", category: "AI Sales", skills: ["B2B SaaS", "Hybrid", "Salesforce"],
-    salary: "$190k–$260k", equity: "+ equity", postedAgo: "8h ago", badge: "hot",
-    applyUrl: "https://cohere.com/careers",
-    perks: ["Remote OK", "Uncapped commission", "Stock options"],
-  },
-  {
-    id: 5, logo: "https://logo.clearbit.com/langchain.com", logoBg: "#F5F3FF", logoColor: "#5B21B6", logoText: "LC",
-    role: "Applied AI Engineer — Agentic Systems", company: "LangChain", location: "Remote (US)",
-    stage: "Series A", category: "AI Agents", skills: ["Python", "LLMs", "LangGraph", "Vector DBs"],
-    salary: "$200k–$280k", equity: "+ equity", postedAgo: "10h ago", badge: "remote",
-    applyUrl: "https://www.langchain.com/careers",
-    perks: ["Fully Remote", "0.08% equity", "Unlimited PTO"],
-  },
-  {
-    id: 6, logo: "https://logo.clearbit.com/hiddenlayer.com", logoBg: "#ECFDF5", logoColor: "#064E3B", logoText: "HL",
-    role: "Security Engineer — AI Red Teaming", company: "HiddenLayer", location: "Remote (Global)",
-    stage: "Series A", category: "AI Security", skills: ["Adversarial ML", "Red Team", "Python"],
-    salary: "$150k–$210k", postedAgo: "14h ago", badge: "new",
-    applyUrl: "https://hiddenlayer.com/careers",
-    perks: ["Remote OK", "Visa sponsorship", "Conferences budget"],
-  },
-  {
-    id: 7, logo: "https://logo.clearbit.com/together.ai", logoBg: "#FFFBEB", logoColor: "#78350F", logoText: "TA",
-    role: "Technical Writer — API & Developer Docs", company: "Together AI", location: "San Francisco, CA",
-    stage: "Series B", category: "AI Infrastructure", skills: ["Technical Writing", "Hybrid", "OpenAPI"],
-    salary: "$120k–$160k", postedAgo: "1d ago",
-    applyUrl: "https://www.together.ai/careers",
-    perks: ["Hybrid", "Health + dental", "$2k learning budget"],
-  },
-  {
-    id: 8, logo: "https://logo.clearbit.com/scale.com", logoBg: "#EFF6FF", logoColor: "#1E3A8A", logoText: "SC",
-    role: "Frontend Engineer — AI Dashboard Infrastructure", company: "Scale AI", location: "San Francisco, CA",
-    stage: "Late stage", category: "AI Data", skills: ["React", "TypeScript", "GraphQL"],
-    salary: "$170k–$230k", equity: "+ equity", postedAgo: "1d ago",
-    applyUrl: "https://scale.com/careers",
-    perks: ["Hybrid", "0.05% equity", "Relocation"],
-  },
-  {
-    id: 9, logo: "https://logo.clearbit.com/harvey.ai", logoBg: "#FDF4FF", logoColor: "#6B21A8", logoText: "HV",
-    role: "AI Legal Engineer — Contract Intelligence", company: "Harvey AI", location: "New York / Remote",
-    stage: "Series C", category: "Legal AI", skills: ["LLMs", "Python", "Fine-tuning"],
-    salary: "$190k–$250k", equity: "+ equity", postedAgo: "1d ago", badge: "new",
-    applyUrl: "https://harvey.ai/careers",
-    perks: ["Remote OK", "0.07% equity", "Bar sponsorship"],
-  },
-  {
-    id: 10, logo: "https://logo.clearbit.com/physicalintelligence.company", logoBg: "#ECFDF5", logoColor: "#14532D", logoText: "PI",
-    role: "Robotics Software Engineer — Perception Stack", company: "Physical Intelligence", location: "San Francisco, CA",
-    stage: "Series A", category: "Robotics", skills: ["C++", "ROS2", "CUDA", "Perception"],
-    salary: "$220k–$300k", equity: "+ equity", postedAgo: "2d ago", badge: "hot",
-    applyUrl: "https://www.physicalintelligence.company/careers",
-    perks: ["On-site", "0.1% equity", "Visa sponsorship", "Relocation"],
-  },
+const ENGINEERING_JOBS: Job[] = [
+  { id: "e1", title: "Full-Stack Engineer (Boston)", company: "General Medicine", logo: rowLogos.generalmedicine, workMode: "Boston", location: "Boston", salary: "$150K–$225K", postedTime: "today" },
+  { id: "e2", title: "Staff Frontend Engineer", company: "Crosby", logo: rowLogos.crosby, workMode: "In office", location: "New York City", salary: "$220k–$300k", postedTime: "today" },
+  { id: "e3", title: "Senior Software Engineer (AI Agents)", company: "Traba", logo: rowLogos.traba, workMode: "New York City", location: "San Francisco", salary: "$200k–$240k", equity: "0.08%–0.16%", postedTime: "today" },
+  { id: "e4", title: "Forward Deployed Engineer", company: "PermitFlow", logo: rowLogos.permitflow, workMode: "New York City", location: "New York City", salary: "$120k–$240k", postedTime: "today" },
+  { id: "e5", title: "Senior Software Engineer", company: "Sardine", logo: rowLogos.sardine, workMode: "Remote", location: "United States", salary: "$170k–$170k", postedTime: "today" },
 ];
 
-const CATEGORIES = [
-  { label: "All Jobs", count: "12.4k", icon: "🌐" },
-  { label: "AI Agents", count: "1.8k", icon: "🤖" },
-  { label: "AI Coding", count: "2.1k", icon: "💻" },
-  { label: "Infrastructure", count: "3.3k", icon: "🖥️" },
-  { label: "AI Security", count: "620", icon: "🛡️" },
-  { label: "Healthcare", count: "780", icon: "🩺" },
-  { label: "AI Finance", count: "490", icon: "📈" },
-  { label: "Robotics", count: "870", icon: "🦾" },
-  { label: "Legal AI", count: "310", icon: "⚖️" },
-  { label: "AI Marketing", count: "520", icon: "📣" },
+const PRODUCT_JOBS: Job[] = [
+  { id: "p1", title: "Associate, Business Operations - Product Management", company: "Jerry.ai", logo: rowLogos.jerry, workMode: "Remote", location: "Toronto", salary: "$110k–$140k", postedTime: "today" },
+  { id: "p2", title: "Senior Product Manager (AI Agents)", company: "Traba", logo: rowLogos.traba, workMode: "New York City", location: "San Francisco", salary: "$180k–$210k", postedTime: "today" },
+  { id: "p3", title: "Product Manager", company: "Skylight", logo: rowLogos.skylight, workMode: "Remote", location: "Remote", salary: "$200k–$240k", postedTime: "today" },
+  { id: "p4", title: "Product Manager", company: "Corvee", logo: rowLogos.corvee, workMode: "San Francisco", location: "San Francisco", salary: "$200k–$200k", postedTime: "1 day ago" },
+  { id: "p5", title: "Founding Head of Product", company: "Workshop Ventures", logo: rowLogos.workshop, workMode: "Remote only", location: "United States", salary: "$175k–$200k", postedTime: "3 days ago" },
 ];
 
-const TOP_COMPANIES = [
-  { name: "OpenAI", stage: "Series D", city: "San Francisco", roles: 48, color: "#10A37F", letter: "O" },
-  { name: "Anthropic", stage: "Series C", city: "San Francisco", roles: 31, color: "#D92B2B", letter: "A" },
-  { name: "Perplexity AI", stage: "Series B", city: "Remote", roles: 22, color: "#2563EB", letter: "P" },
-  { name: "Mistral AI", stage: "Series A", city: "Paris", roles: 19, color: "#7C3AED", letter: "M" },
-  { name: "Cohere", stage: "Series C", city: "Toronto", roles: 15, color: "#0E7490", letter: "C" },
-  { name: "xAI", stage: "Series B", city: "Austin", roles: 12, color: "#D97706", letter: "X" },
+const DESIGN_JOBS: Job[] = [
+  { id: "d1", title: "Founding Designer — AI-Native Consumer Experience", company: "Product.ai", logo: rowLogos.productai, workMode: "In office", location: "Los Angeles", salary: "$225k–$300k", equity: "1.0%–5.0%", postedTime: "1 week ago" },
+  { id: "d2", title: "Founding Designer", company: "kolo", logo: rowLogos.kolo, workMode: "Remote only", location: "Canada", extraLocations: "+3 more", salary: "$150k–$200k", equity: "0.5%–2.5%", postedTime: "2 weeks ago" },
 ];
 
-const SALARY_BENCHMARKS = [
-  { role: "ML Engineer", range: "$180–380k", pct: 90 },
-  { role: "AI Researcher", range: "$200–340k", pct: 85 },
-  { role: "AI Product Mgr", range: "$160–240k", pct: 65 },
-  { role: "Data Scientist", range: "$140–220k", pct: 60 },
-  { role: "AI Engineer", range: "$160–280k", pct: 75 },
+// ─── Company-Grouped Detailed Dataset for Directory Page ───
+const COMPANY_JOBS: CompanyHiring[] = [
+  {
+    id: "c1",
+    name: "FutureFit AI",
+    logo: <FutureFitLogo />,
+    tagline: "AI-powered GPS for your Career",
+    size: "11-50 Employees",
+    badges: ["Responds within two weeks", "B2B", "Early Stage", "+1"],
+    jobs: [
+      {
+        id: "cj1",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$150k - $185k",
+        location: "Remote - New York City",
+        postedTime: "6 days ago",
+        category: "engineering"
+      },
+      {
+        id: "cj2",
+        title: "Product Manager",
+        type: "Full-time",
+        salary: "$130k - $160k",
+        location: "Remote - New York",
+        postedTime: "3 days ago",
+        category: "product"
+      }
+    ]
+  },
+  {
+    id: "c2",
+    name: "Ataraxis AI",
+    logo: <AtaraxisLogo />,
+    tagline: "Transforming cancer care with AI precision medicine",
+    size: "11-50 Employees",
+    badges: ["Top 10% of responders", "Responds within a week", "B2C", "+1"],
+    jobs: [
+      {
+        id: "cj3",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$110k - $180k",
+        location: "New York",
+        postedTime: "3 days ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c3",
+    name: "Sardine",
+    logo: <SardineLogoDetail />,
+    tagline: "On a mission to make payments instant, global, and risk-free",
+    size: "51-200 Employees",
+    badges: ["Security Stage", "Top Investors", "+2"],
+    jobs: [
+      {
+        id: "cj4",
+        title: "Senior Software Engineer",
+        type: "Full-time",
+        salary: "$170k - $170k",
+        location: "Remote - United States",
+        postedTime: "today",
+        category: "engineering"
+      },
+      {
+        id: "cj5",
+        title: "Staff Software Engineer - Compliance",
+        type: "Full-time",
+        salary: "$190k - $275k",
+        location: "Remote - United States",
+        postedTime: "1 month ago",
+        category: "engineering"
+      },
+      {
+        id: "cj6",
+        title: "Engineering Manager - Banking",
+        type: "Full-time",
+        salary: "$240k - $270k",
+        location: "Remote - United States",
+        postedTime: "1 month ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c4",
+    name: "BetterBasket",
+    logo: <BetterBasketLogo />,
+    tagline: "AI agents for grocery",
+    size: "1-10 Employees",
+    badges: ["Top 5% of responders", "Responds within a few days"],
+    jobs: [
+      {
+        id: "cj7",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$120k - $160k",
+        equity: "0.5% - 2.0%",
+        location: "In office - San Francisco",
+        postedTime: "3 weeks ago",
+        category: "engineering"
+      },
+      {
+        id: "cj7_sales",
+        title: "Account Executive",
+        type: "Full-time",
+        salary: "$80k - $110k",
+        location: "In office - San Francisco",
+        postedTime: "2 weeks ago",
+        category: "sales"
+      }
+    ]
+  },
+  {
+    id: "c5",
+    name: "Doma",
+    logo: <DomaLogoDetail />,
+    tagline: "Machine intelligence making residential real estate simple and efficient",
+    size: "1001-5000 Employees",
+    badges: ["Responds within two weeks", "B2B", "Public Stage", "+1"],
+    jobs: [
+      {
+        id: "cj8",
+        title: "Senior Software Engineer",
+        type: "Full-time",
+        salary: "$110k - $200k",
+        location: "San Francisco",
+        postedTime: "4 days ago",
+        category: "engineering"
+      },
+      {
+        id: "cj9",
+        title: "Senior Product Manager",
+        type: "Full-time",
+        salary: "$150k - $190k",
+        location: "San Francisco",
+        postedTime: "5 days ago",
+        category: "product"
+      }
+    ]
+  },
+  {
+    id: "c6",
+    name: "Agave API",
+    logo: <AgaveLogo />,
+    tagline: "Field and finance, finally in sync",
+    size: "11-50 Employees",
+    badges: ["Top 5% of responders", "Responds within a few days", "Early Stage", "+2"],
+    jobs: [
+      {
+        id: "cj10",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$130k - $210k",
+        equity: "0.05% - 0.2%",
+        location: "In office - San Francisco",
+        experience: "1 year of exp",
+        postedTime: "3 weeks ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c7",
+    name: "Fay",
+    logo: <FayLogo />,
+    tagline: "The all-in-one vertical AI platform for preventative care",
+    size: "51-200 Employees",
+    badges: ["B2C", "Growth Stage", "Valuation $500M+"],
+    jobs: [
+      {
+        id: "cj11",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$165k - $250k",
+        location: "Remote - New York City",
+        postedTime: "2 weeks ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c8",
+    name: "Health Data Atlas",
+    logo: <HealthDataAtlasLogo />,
+    tagline: "We provide market intelligence to the healthcare industry",
+    size: "1-10 Employees",
+    badges: ["Top 5% of responders", "Responds within a few days", "B2B", "+1"],
+    jobs: [
+      {
+        id: "cj12",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$100k - $150k",
+        equity: "0.1% - 1.0%",
+        location: "In office - Atlanta",
+        experience: "2 years of exp",
+        postedTime: "2 weeks ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c9",
+    name: "Pronexus",
+    logo: <PronexusLogo />,
+    tagline: "Autonomous AI Agents for Expert Sourcing",
+    size: "11-50 Employees",
+    badges: ["B2B", "Early Stage"],
+    jobs: [
+      {
+        id: "cj13",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$155k - $215k",
+        location: "San Francisco",
+        postedTime: "today",
+        category: "engineering"
+      },
+      {
+        id: "cj14",
+        title: "Senior Software Engineer",
+        type: "Full-time",
+        salary: "$160k - $200k",
+        equity: "0.25% - 0.5%",
+        location: "In office - New York City",
+        experience: "3 years of exp",
+        postedTime: "3 weeks ago",
+        category: "engineering"
+      },
+      {
+        id: "cj15",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$180k - $220k",
+        location: "Remote only - United States",
+        experience: "3 years of exp",
+        postedTime: "4 weeks ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c10",
+    name: "Boom",
+    logo: <BoomLogo />,
+    tagline: "Modern rental financial services for property managers and renters",
+    size: "11-50 Employees",
+    badges: ["B2C", "Early Stage", "Growing fast"],
+    jobs: [
+      {
+        id: "cj16",
+        title: "Senior Software Engineer",
+        type: "Full-time",
+        salary: "$130k - $200k",
+        equity: "0.01% - 0.15%",
+        location: "Austin",
+        postedTime: "5 days ago",
+        category: "engineering"
+      },
+      {
+        id: "cj17",
+        title: "QA Engineer",
+        type: "Full-time",
+        salary: "$70k - $95k",
+        equity: "0.02% - 0.09%",
+        location: "Austin",
+        postedTime: "3 weeks ago",
+        category: "engineering"
+      }
+    ]
+  },
+  {
+    id: "c11",
+    name: "Just Appraised",
+    logo: <JustAppraisedLogo />,
+    tagline: "Machine learning for local government property tax assessor offices",
+    size: "11-50 Employees",
+    badges: ["B2B", "Early Stage", "Actively hiring"],
+    jobs: [
+      {
+        id: "cj18",
+        title: "Software Engineer",
+        type: "Full-time",
+        salary: "$120k - $160k",
+        location: "Remote - United States",
+        postedTime: "today",
+        category: "engineering"
+      }
+    ]
+  }
 ];
 
-const TRENDING_SKILLS = [
-  { label: "Python", count: "4.2k jobs" }, { label: "PyTorch", count: "2.8k" },
-  { label: "LangChain", count: "1.9k" }, { label: "CUDA", count: "1.4k" },
-  { label: "Kubernetes", count: "2.1k" }, { label: "HuggingFace", count: "1.6k" },
-  { label: "AWS", count: "3.1k" }, { label: "JAX", count: "820" },
-  { label: "Docker", count: "2.4k" }, { label: "Rust", count: "680" },
-];
+// ─── Bookmark / Folder Icon for Save button ───
+const BookmarkIcon = () => (
+  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.022H6.407a2.22 2.22 0 00-2.222 2.222v15.734c0 .89 1.012 1.393 1.72 0.85l6.095-4.675 6.095 4.675c.708.543 1.72.04 1.72-0.85V5.244a2.22 2.22 0 00-2.222-2.222z"/>
+  </svg>
+);
 
-const MARKET_PULSE = [
-  { label: "AI Engineering roles", change: "+23%", up: true },
-  { label: "Remote AI jobs", change: "+11%", up: true },
-  { label: "Avg. time to hire", change: "18 days", up: false },
-  { label: "New roles this week", change: "2,140", up: true },
-  { label: "Seed stage hiring", change: "+34%", up: true },
-];
+const InitialAvatar = ({ initials, bg = "bg-[#fff0f2]", text = "text-[#f2135d]" }: { initials: string; bg?: string; text?: string }) => (
+  <div className={`w-10 h-10 rounded-full ${bg} flex items-center justify-center font-extrabold text-[12.5px] ${text} shadow-sm border border-[#fff0f2] flex-shrink-0 select-none`}>
+    {initials}
+  </div>
+);
 
-const HIRING_NOW = [
-  { name: "OpenAI", roles: 48, color: "#10A37F", letter: "O", url: "https://openai.com/careers" },
-  { name: "Anthropic", roles: 31, color: "#D92B2B", letter: "A", url: "https://anthropic.com/careers" },
-  { name: "Perplexity", roles: 22, color: "#2563EB", letter: "P", url: "https://perplexity.ai/careers" },
-  { name: "Mistral AI", roles: 19, color: "#7C3AED", letter: "M", url: "https://mistral.ai/careers" },
-  { name: "xAI", roles: 12, color: "#D97706", letter: "X", url: "https://x.ai/careers" },
-  { name: "Cohere", roles: 15, color: "#0E7490", letter: "C", url: "https://cohere.com/careers" },
-];
+const COMPANY_DETAILS: Record<string, {
+  tagline: string;
+  size: string;
+  badges: string[];
+  about: string;
+  fundingTotal: string;
+  fundingRounds: number;
+  latestRoundAmount: string;
+  latestRoundName: string;
+  latestRoundDate: string;
+  hiringContact: { name: string; role: string; initials: string };
+  founders: { name: string; role: string; location: string; initials: string }[];
+}> = {
+  "FutureFit AI": {
+    tagline: "AI-powered GPS for career transitions",
+    size: "11-50 Employees",
+    badges: ["California", "$10.1M", "Internet", "AI, SaaS", "EdTech", "Growing fast", "Top Investors", "B2B"],
+    about: "FutureFit AI is building the AI-powered GPS for career transitions. We partner with Fortune 500 companies, governments, and workforce boards to guide individuals through career navigation, retraining, and job placement.",
+    fundingTotal: "$10.1M",
+    fundingRounds: 2,
+    latestRoundAmount: "$5,600,000",
+    latestRoundName: "Strategic Round",
+    latestRoundDate: "Apr 2026",
+    hiringContact: { name: "Chloe Dupont", role: "Talent Acquisition", initials: "CD" },
+    founders: [
+      { name: "Hamoon Ekhtiari", role: "Founder & CEO", location: "New York City", initials: "HE" },
+      { name: "Terralynn Forsyth", role: "Co-Founder", location: "New York City", initials: "TF" },
+      { name: "Zeeshan Shahid", role: "Co-Founder", location: "New York City", initials: "ZS" }
+    ]
+  },
+  "Ataraxis AI": {
+    tagline: "AI-powered diagnostic tools for clinical oncology",
+    size: "11-50 Employees",
+    badges: ["California", "$24.4M", "Biotech", "AI, Healthcare", "SaaS", "Top Responders", "B2C"],
+    about: "Ataraxis AI leverages computational pathology and advanced deep learning models (such as Kestrel) to predict immunotherapy response and treatment outcomes in clinical oncology, helping oncologists select optimal therapies.",
+    fundingTotal: "$24.4M",
+    fundingRounds: 2,
+    latestRoundAmount: "$20,400,000",
+    latestRoundName: "Series A",
+    latestRoundDate: "Mar 2025",
+    hiringContact: { name: "Libby Odegaard", role: "HR Employee", initials: "LO" },
+    founders: [
+      { name: "Jan Witowski", role: "Founder & CEO", location: "San Francisco", initials: "JW" },
+      { name: "Krzysztof Geras", role: "Co-Founder & CTO", location: "New York", initials: "KG" }
+    ]
+  },
+  "Sardine": {
+    tagline: "Real-time fraud prevention and compliance infrastructure",
+    size: "51-200 Employees",
+    badges: ["California", "$75.2M", "Fintech", "Security", "Fraud Detection", "Top Investors", "B2B"],
+    about: "Sardine builds fraud prevention and compliance infrastructure for fintechs and Web3 companies. We provide real-time risk scoring for account openings, funding events, and payment transactions.",
+    fundingTotal: "$75.2M",
+    fundingRounds: 3,
+    latestRoundAmount: "$51,000,000",
+    latestRoundName: "Series B",
+    latestRoundDate: "Sep 2022",
+    hiringContact: { name: "Sarah Kim", role: "Head of Recruiting", initials: "SK" },
+    founders: [
+      { name: "Soups Ranjan", role: "CEO & Founder", location: "San Francisco", initials: "SR" },
+      { name: "Zahid Sheikh", role: "CTO & Founder", location: "San Francisco", initials: "ZS" }
+    ]
+  },
+  "BetterBasket": {
+    tagline: "AI-powered grocery pricing and promotion optimization",
+    size: "1-10 Employees",
+    badges: ["California", "$500k", "Retail Tech", "AI Agents", "SaaS", "Seed Stage", "B2B"],
+    about: "BetterBasket builds artificial intelligence agents that enable grocery stores and supermarkets to dynamically optimize pricing, forecast demand, and reduce food waste in real-time.",
+    fundingTotal: "$500,000",
+    fundingRounds: 1,
+    latestRoundAmount: "$500,000",
+    latestRoundName: "Pre-Seed Round",
+    latestRoundDate: "Jan 2024",
+    hiringContact: { name: "Marcus Watson", role: "Co-Founder", initials: "MW" },
+    founders: [
+      { name: "Leon Zhang", role: "Co-Founder & CEO", location: "San Francisco", initials: "LZ" },
+      { name: "Vagelis Viskadouros", role: "Co-Founder & CTO", location: "San Francisco", initials: "VV" }
+    ]
+  },
+  "Doma": {
+    tagline: "Machine intelligence streamlining title and escrow real estate closings",
+    size: "1001-5000 Employees",
+    badges: ["California", "Real Estate", "AI, SaaS", "Public Stage", "Growing fast", "Top Investors"],
+    about: "Doma uses machine learning to streamline the residential real estate closing process, automating title insurance underwriting, escrow services, and closing documentation to reduce costs and delays.",
+    fundingTotal: "$230M",
+    fundingRounds: 5,
+    latestRoundAmount: "$150,000,000",
+    latestRoundName: "Debt Financing",
+    latestRoundDate: "Jan 2021",
+    hiringContact: { name: "Robert Vance", role: "Director of Talent", initials: "RV" },
+    founders: [
+      { name: "Max Simkoff", role: "Founder & CEO", location: "San Francisco", initials: "MS" }
+    ]
+  },
+  "Agave API": {
+    tagline: "Unified API integrations for construction technology",
+    size: "11-50 Employees",
+    badges: ["California", "$3.5M", "Construction Tech", "API Platform", "SaaS", "Early Stage", "B2B"],
+    about: "Agave API provides unified API integrations for construction software. We connect project management, scheduling, and accounting tools in the cloud to keep construction teams aligned.",
+    fundingTotal: "$3.5M",
+    fundingRounds: 2,
+    latestRoundAmount: "$3,000,000",
+    latestRoundName: "Seed Round",
+    latestRoundDate: "Nov 2022",
+    hiringContact: { name: "Linus Chen", role: "Co-Founder", initials: "LC" },
+    founders: [
+      { name: "Tom Reno", role: "Co-Founder", location: "San Francisco", initials: "TR" },
+      { name: "John Zucchi", role: "Co-Founder", location: "San Francisco", initials: "JZ" },
+      { name: "Pooria Azimi", role: "Co-Founder", location: "San Francisco", initials: "PA" },
+      { name: "Samantha Zhang", role: "Co-Founder", location: "San Francisco", initials: "SZ" }
+    ]
+  },
+  "Fay": {
+    tagline: "Insurance-covered dietetics and preventative care platform",
+    size: "51-200 Employees",
+    badges: ["California", "$75M", "Digital Health", "AI, Dietetics", "Growth Stage", "B2C"],
+    about: "Fay connects patients with registered dietitians covered by health insurance. Our vertical AI platform guides patients through clinical nutrition therapy to manage diabetes, PCOS, and gut health.",
+    fundingTotal: "$75M",
+    fundingRounds: 3,
+    latestRoundAmount: "$50,000,000",
+    latestRoundName: "Series B",
+    latestRoundDate: "Feb 2025",
+    hiringContact: { name: "Emily Watson", role: "Lead Recruiter", initials: "EW" },
+    founders: [
+      { name: "Sammy Faycurry", role: "Founder & CEO", location: "New York City", initials: "SF" },
+      { name: "Mark Stefanski", role: "Co-Founder", location: "New York City", initials: "MS" }
+    ]
+  },
+  "Health Data Atlas": {
+    tagline: "Market intelligence data platform for the healthcare industry",
+    size: "1-10 Employees",
+    badges: ["California", "Bootstrapped", "Healthcare Tech", "Data Intelligence", "B2B", "Seed Stage"],
+    about: "Health Data Atlas aggregates and analyzes vast healthcare datasets to provide insights and market intelligence for healthcare providers, insurers, and medical device manufacturers.",
+    fundingTotal: "Bootstrapped",
+    fundingRounds: 0,
+    latestRoundAmount: "N/A",
+    latestRoundName: "N/A",
+    latestRoundDate: "N/A",
+    hiringContact: { name: "Lina Vance", role: "Lead Recruiter", initials: "LV" },
+    founders: [
+      { name: "Michael Stratton", role: "Founder & CEO", location: "Atlanta", initials: "MS" }
+    ]
+  },
+  "Pronexus": {
+    tagline: "Autonomous AI agents for expert sourcing and corporate research",
+    size: "11-50 Employees",
+    badges: ["California", "Venture Backed", "AI Agents", "HR Tech", "SaaS", "Early Stage", "B2B"],
+    about: "Pronexus builds autonomous AI agents that identify, screen, and schedule top industry experts for consulting engagements and corporate research studies, saving hours of manual sourcing.",
+    fundingTotal: "Venture Backed",
+    fundingRounds: 1,
+    latestRoundAmount: "Undisclosed",
+    latestRoundName: "Seed Round",
+    latestRoundDate: "Jan 2025",
+    hiringContact: { name: "Jason Chen", role: "Technical Recruiter", initials: "JC" },
+    founders: [
+      { name: "Tom Myers", role: "Founder & CEO", location: "New York City", initials: "TM" },
+      { name: "Erica Dippold", role: "Co-Founder & CTO", location: "New York City", initials: "ED" }
+    ]
+  },
+  "Boom": {
+    tagline: "Rent credit reporting and financial services for renters",
+    size: "11-50 Employees",
+    badges: ["California", "$5.6M", "PropTech", "Fintech", "Rent Reporting", "Early Stage", "B2C"],
+    about: "Boom builds rental financial services, allowing renters to build credit by reporting rent payments to major credit bureaus. We help property managers improve tenant retention and collection rates.",
+    fundingTotal: "$5.6M",
+    fundingRounds: 2,
+    latestRoundAmount: "$4,500,000",
+    latestRoundName: "Seed Round",
+    latestRoundDate: "Jun 2023",
+    hiringContact: { name: "Marcus Stone", role: "Recruiter", initials: "MS" },
+    founders: [
+      { name: "Rob Whiting", role: "Founder & CEO", location: "Austin", initials: "RW" },
+      { name: "Kirill Moizik", role: "Co-Founder", location: "Austin", initials: "KM" }
+    ]
+  },
+  "Just Appraised": {
+    tagline: "Machine learning for local government property tax assessor offices",
+    size: "11-50 Employees",
+    badges: ["California", "$10M", "GovTech", "Machine Learning", "SaaS", "Early Stage", "B2B"],
+    about: "Just Appraised uses machine learning algorithms to automate real estate transfer processing and data collection for local government property tax assessor offices, optimizing revenue cycles.",
+    fundingTotal: "$10M",
+    fundingRounds: 2,
+    latestRoundAmount: "$7,000,000",
+    latestRoundName: "Series A",
+    latestRoundDate: "Jul 2024",
+    hiringContact: { name: "David Evans", role: "Co-Founder", initials: "DE" },
+    founders: [
+      { name: "David Evans", role: "Co-Founder & CEO", location: "San Francisco", initials: "DE" }
+    ]
+  },
+  "SmartVerify.ai": {
+    tagline: "AI security egress control plane for enterprise GenAI data",
+    size: "11-50 Employees",
+    badges: ["California", "Accelerator Backed", "AI, FinTech", "B2B", "Early Stage"],
+    about: "SmartVerify.ai builds an egress control plane and autonomous guardrails to secure enterprise data in the Generative AI era. The company is actively recruiting design partners.",
+    fundingTotal: "Accelerator Backed",
+    fundingRounds: 0,
+    latestRoundAmount: "N/A",
+    latestRoundName: "WTIA Founder Cohort",
+    latestRoundDate: "Jun 2026",
+    hiringContact: { name: "Sarah Kim", role: "Talent Partner", initials: "SK" },
+    founders: [
+      { name: "Kajal Deepak", role: "Founder & CEO", location: "Seattle", initials: "KD" }
+    ]
+  },
+  "Lexi": {
+    tagline: "AI associates for corporate law workflows",
+    size: "1-10 Employees",
+    badges: ["Boston", "$500k", "AI, LegalTech", "B2B", "Seed Stage"],
+    about: "Lexi builds AI legal associates that integrate into law firm workflows to automate drafting, review, and corporate document management.",
+    fundingTotal: "$500k",
+    fundingRounds: 1,
+    latestRoundAmount: "$500,000",
+    latestRoundName: "YC Seed Round",
+    latestRoundDate: "Sep 2025",
+    hiringContact: { name: "Emily Watson", role: "Talent Partner", initials: "EW" },
+    founders: [
+      { name: "Harshit Garg", role: "Founder & CEO", location: "San Francisco", initials: "HG" },
+      { name: "Kiran Mohan", role: "Co-Founder", location: "San Francisco", initials: "KM" }
+    ]
+  },
+  "General Medicine": {
+    tagline: "Online direct consumer marketplace for medical services",
+    size: "11-50 Employees",
+    badges: ["Boston", "$32M", "Healthcare", "SaaS", "Growth Stage", "B2B"],
+    about: "General Medicine operates an online marketplace for medical services, offering a hybrid model that connects users to telehealth consultations, specialist bookings, lab tests, and imaging.",
+    fundingTotal: "$32M",
+    fundingRounds: 2,
+    latestRoundAmount: "$32,000,000",
+    latestRoundName: "Series A",
+    latestRoundDate: "Mar 2024",
+    hiringContact: { name: "Chloe Dupont", role: "Talent Acquisition", initials: "CD" },
+    founders: [
+      { name: "TJ Parker", role: "Founder & CEO", location: "Boston", initials: "TP" },
+      { name: "Elliot Cohen", role: "Co-Founder", location: "Boston", initials: "EC" }
+    ]
+  },
+  "Jerry.ai": {
+    tagline: "The all-car super app for insurance and loans",
+    size: "51-200 Employees",
+    badges: ["California", "$135M", "Fintech", "Consumer App", "Scale Stage"],
+    about: "Jerry.ai is an all-car super app that helps drivers manage insurance, loans, maintenance, and diagnostics with ease. We use AI to compare rates and save users hundreds annually.",
+    fundingTotal: "$135M",
+    fundingRounds: 4,
+    latestRoundAmount: "$75,000,000",
+    latestRoundName: "Series C",
+    latestRoundDate: "Sep 2023",
+    hiringContact: { name: "Marcus Chen", role: "Talent Lead", initials: "MC" },
+    founders: [
+      { name: "Art Agrawal", role: "CEO & Founder", location: "San Francisco", initials: "AA" },
+      { name: "Lina Zhang", role: "Co-Founder", location: "San Francisco", initials: "LZ" }
+    ]
+  },
+  "VidMob": {
+    tagline: "Creative data and performance analytics for video ads",
+    size: "201-500 Employees",
+    badges: ["New York", "$200M", "AdTech", "AI Analytics", "Scale Stage", "B2B"],
+    about: "VidMob is a creative data and intelligence platform that helps brands analyze and optimize the performance of their advertising creative.",
+    fundingTotal: "$200M",
+    fundingRounds: 6,
+    latestRoundAmount: "$110,000,000",
+    latestRoundName: "Series D",
+    latestRoundDate: "Aug 2022",
+    hiringContact: { name: "Sarah Kim", role: "Recruiter", initials: "SK" },
+    founders: [
+      { name: "Alex Collmer", role: "CEO & Founder", location: "New York", initials: "AC" },
+      { name: "Craig Coblenz", role: "Co-Founder", location: "New York", initials: "CC" },
+      { name: "Jason Donnell", role: "Co-Founder", location: "New York", initials: "JD" }
+    ]
+  },
+  "Crosby": {
+    tagline: "Hybrid AI law firm for contract review and negotiation",
+    size: "11-50 Employees",
+    badges: ["New York", "$85.8M", "LegalTech", "AI Legal", "SaaS", "Early Stage"],
+    about: "Crosby is a hybrid AI law firm that combines proprietary AI agents with in-house lawyers to provide contract review and negotiation services.",
+    fundingTotal: "$85.8M",
+    fundingRounds: 3,
+    latestRoundAmount: "$60,000,000",
+    latestRoundName: "Series B",
+    latestRoundDate: "Mar 2026",
+    hiringContact: { name: "Jason Chen", role: "HR Partner", initials: "JC" },
+    founders: [
+      { name: "Ryan Daniels", role: "Co-Founder & CEO", location: "New York", initials: "RD" },
+      { name: "John Sarihan", role: "Co-Founder & CTO", location: "New York", initials: "JS" }
+    ]
+  },
+  "Traba": {
+    tagline: "Marketplace connecting light industrial businesses with workers",
+    size: "51-200 Employees",
+    badges: ["New York", "$43.6M", "Marketplace", "Staffing", "Logistics", "Top Investors"],
+    about: "Traba connects warehouses, distribution centers, and event venues with vetted, reliable, and available workers, automating schedules and payroll.",
+    fundingTotal: "$43.6M",
+    fundingRounds: 3,
+    latestRoundAmount: "$22,000,000",
+    latestRoundName: "Series A2",
+    latestRoundDate: "Oct 2023",
+    hiringContact: { name: "Sarah Robinson", role: "HR Manager", initials: "SR" },
+    founders: [
+      { name: "Mike Shebat", role: "Co-Founder & CEO", location: "New York", initials: "MS" },
+      { name: "Akshay Buddiga", role: "Co-Founder", location: "New York", initials: "AB" },
+      { name: "Gonzalo De Mujica", role: "Co-Founder", location: "New York", initials: "GM" },
+      { name: "Kyle Beery", role: "Co-Founder", location: "New York", initials: "KB" }
+    ]
+  },
+  "PermitFlow": {
+    tagline: "Automating commercial construction permitting for builders",
+    size: "11-50 Employees",
+    badges: ["New York", "$91M", "PropTech", "SaaS", "Early Stage", "B2B"],
+    about: "PermitFlow builds software to automate and streamline construction permitting, reducing processing times for general contractors, developers, and architects.",
+    fundingTotal: "$91M",
+    fundingRounds: 3,
+    latestRoundAmount: "$54,000,000",
+    latestRoundName: "Series B",
+    latestRoundDate: "Dec 2025",
+    hiringContact: { name: "Jason Chen", role: "Technical Recruiter", initials: "JC" },
+    founders: [
+      { name: "Francis Thumpasery", role: "Founder & CEO", location: "New York", initials: "FT" },
+      { name: "Samuel Lam", role: "Co-Founder & CTO", location: "New York", initials: "SL" }
+    ]
+  },
+  "Skylight": {
+    tagline: "Digital platform for managing home remodeling projects",
+    size: "11-50 Employees",
+    badges: ["Remote", "$18M", "Construction Tech", "SaaS", "B2B", "Early Stage"],
+    about: "Skylight operated as a digital platform focused on streamlining home remodeling projects, offering services ranging from pricing and design to construction management, prior to team acquisition.",
+    fundingTotal: "$18M",
+    fundingRounds: 2,
+    latestRoundAmount: "$18,000,000",
+    latestRoundName: "Venture Round",
+    latestRoundDate: "Sep 2020",
+    hiringContact: { name: "Lina Vance", role: "Talent Partner", initials: "LV" },
+    founders: [
+      { name: "Jasper Malcolmson", role: "Co-Founder", location: "San Francisco", initials: "JM" },
+      { name: "Fiona Lake Waslander", role: "Co-Founder", location: "San Francisco", initials: "FL" },
+      { name: "Josh Levitan", role: "Co-Founder", location: "San Francisco", initials: "JL" }
+    ]
+  },
+  "Corvee": {
+    tagline: "Tax planning and client accounting software for CPA firms",
+    size: "51-200 Employees",
+    badges: ["San Francisco", "$10M", "FinTech", "LegalTech", "SaaS", "B2B"],
+    about: "Corvee helps CPAs and tax professionals automate tax planning calculations and create customized tax planning strategies for their clients.",
+    fundingTotal: "$10M",
+    fundingRounds: 1,
+    latestRoundAmount: "$10,000,000",
+    latestRoundName: "Strategic Round",
+    latestRoundDate: "Aug 2023",
+    hiringContact: { name: "Samir Malik", role: "Talent Coordinator", initials: "SM" },
+    founders: [
+      { name: "Andrew Argue", role: "CEO & Co-Founder", location: "San Francisco", initials: "AA" }
+    ]
+  },
+  "Workshop Ventures": {
+    tagline: "Venture studio building climate and education startups",
+    size: "11-50 Employees",
+    badges: ["San Francisco", "Venture Studio", "Enterprise SaaS", "Studio", "B2B"],
+    about: "Workshop Ventures is a venture studio and investment firm that builds and invests in early-stage companies, primarily in the climate and education sectors.",
+    fundingTotal: "Venture Studio",
+    fundingRounds: 1,
+    latestRoundAmount: "N/A",
+    latestRoundName: "Fund I",
+    latestRoundDate: "May 2021",
+    hiringContact: { name: "Chloe Dupont", role: "Talent Acquisition", initials: "CD" },
+    founders: [
+      { name: "Eleanor Laurans", role: "Co-Founder", location: "San Francisco", initials: "EL" },
+      { name: "Chad Laurans", role: "Co-Founder", location: "San Francisco", initials: "CL" }
+    ]
+  },
+  "Product.ai": {
+    tagline: "A truth layer verifying commerce product claims and pricing",
+    size: "11-50 Employees",
+    badges: ["Los Angeles", "Bootstrapped", "AI Agents", "E-commerce", "SaaS", "Seed Stage"],
+    about: "Product.ai uses a data-driven methodology to verify product claims, pricing, and recommendations, helping consumers avoid deceptive marketing and bad purchases.",
+    fundingTotal: "Bootstrapped",
+    fundingRounds: 0,
+    latestRoundAmount: "N/A",
+    latestRoundName: "N/A",
+    latestRoundDate: "N/A",
+    hiringContact: { name: "Alex Mercer", role: "Lead Recruiter", initials: "AM" },
+    founders: [
+      { name: "Michael Quoc", role: "Co-Founder & CEO", location: "Los Angeles", initials: "MQ" }
+    ]
+  },
+  "kolo": {
+    tagline: "Social-first digital platform for home construction and design",
+    size: "11-50 Employees",
+    badges: ["Singapore", "$4.5M", "Productivity", "SaaS", "B2B", "Early Stage"],
+    about: "Kolo is a social-first digital platform based in India and Singapore that helps homeowners with home construction, interior design, and renovation.",
+    fundingTotal: "$4.5M",
+    fundingRounds: 2,
+    latestRoundAmount: "$4,000,000",
+    latestRoundName: "Seed Round",
+    latestRoundDate: "May 2022",
+    hiringContact: { name: "Tina Jenkins", role: "Talent Partner", initials: "TJ" },
+    founders: [
+      { name: "Jery Althaf", role: "Co-Founder", location: "Singapore", initials: "JA" },
+      { name: "Pranav Garg", role: "Co-Founder", location: "Singapore", initials: "PG" },
+      { name: "Aayush Sharda", role: "Co-Founder", location: "Singapore", initials: "AS" },
+      { name: "Vivek Mittal", role: "Co-Founder", location: "Singapore", initials: "VM" }
+    ]
+  },
+  "OpenAI": {
+    tagline: "Building safe and beneficial artificial general intelligence",
+    size: "1,000-5,000 Employees",
+    badges: ["San Francisco", "AI Research", "Top Investors", "AGI"],
+    about: "OpenAI is an AI research and deployment company. Our mission is to ensure that artificial general intelligence benefits all of humanity.",
+    fundingTotal: "$13B",
+    fundingRounds: 8,
+    latestRoundAmount: "$6.6B",
+    latestRoundName: "Series G",
+    latestRoundDate: "Oct 2024",
+    hiringContact: { name: "Sarah Robinson", role: "Technical Recruiter", initials: "SR" },
+    founders: [
+      { name: "Sam Altman", role: "CEO & Co-Founder", location: "San Francisco", initials: "SA" },
+      { name: "Greg Brockman", role: "President & Co-Founder", location: "San Francisco", initials: "GB" }
+    ]
+  }
+};
 
-// ── Sub-components ────────────────────────────────────────────────────────
-
-function BadgePill({ type }: { type: "new" | "hot" | "remote" }) {
-  const styles = {
-    new: "bg-green-100 text-green-800",
-    hot: "bg-amber-100 text-amber-800",
-    remote: "bg-blue-100 text-blue-800",
+const getCompanyDetails = (companyName: string) => {
+  const name = companyName.replace(/\.ai$/i, "").replace(/\.com$/i, "").trim().toLowerCase();
+  for (const key of Object.keys(COMPANY_DETAILS)) {
+    const cleanKey = key.replace(/\.ai$/i, "").replace(/\.com$/i, "").trim().toLowerCase();
+    if (cleanKey === name) {
+      return COMPANY_DETAILS[key];
+    }
+  }
+  return {
+    tagline: "A leading tech company building the future through our digital ecosystem!",
+    size: "51-200 Employees",
+    badges: ["California", "$150M", "Internet", "AI, SaaS", "Manufacturing", "Machine Learning", "Artificial Intelligence", "Engineering Focus", "Virtualization", "3D Printing", "Software Engineering", "Rapid Prototyping", "B2B", "Scale Stage", "Top Investors", "4.8 Highly rated", "Growing fast", "4.1 Work / Life Balance", "4.2 Strong Leadership"],
+    about: "We are building the future through our digital ecosystem! Our platform guides teams through software engineering, business automation, and data pipelines to optimize growth and reliable delivery.",
+    fundingTotal: "$193M",
+    fundingRounds: 5,
+    latestRoundAmount: "$100,000,000",
+    latestRoundName: "Series E",
+    latestRoundDate: "May 2022",
+    hiringContact: { name: "Libby Odegaard", role: "Employee", initials: "LO" },
+    founders: [
+      { name: "David Evans", role: "Founder", location: "San Francisco", initials: "DE" },
+      { name: "Nathan Evans", role: "Founder", location: "San Francisco", initials: "NE" }
+    ]
   };
-  const labels = { new: "✨ New", hot: "🔥 Hot", remote: "🌐 Remote" };
-  return (
-    <span className={`text-[9.5px] font-semibold px-[7px] py-[2px] rounded-[5px] ${styles[type]}`}>
-      {labels[type]}
-    </span>
-  );
-}
+};
 
-function CompanyLogo({ src, fallbackBg, fallbackColor, fallbackText, size = 40 }: {
-  src: string; fallbackBg: string; fallbackColor: string; fallbackText: string; size?: number;
-}) {
-  const [failed, setFailed] = useState(false);
-  const sz = `${size}px`;
-  if (failed) {
+const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
+  const name = companyName.toLowerCase();
+  if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
+  if (name.includes("openai")) return rowLogos.openai;
+  if (name.includes("anthropic")) return <AnthropicLogo />;
+  if (name.includes("cursor")) return <CursorLogo />;
+  if (name.includes("mistral")) return <MistralLogo />;
+  if (name.includes("futurefit")) return <FutureFitLogo />;
+  if (name.includes("ataraxis")) return <AtaraxisLogo />;
+  if (name.includes("sardine")) return <SardineLogoDetail />;
+  if (name.includes("betterbasket")) return <BetterBasketLogo />;
+  if (name.includes("doma")) return <DomaLogoDetail />;
+  if (name.includes("agave")) return <AgaveLogo />;
+  if (name.includes("fay")) return <FayLogo />;
+  if (name.includes("health data atlas")) return <HealthDataAtlasLogo />;
+  if (name.includes("pronexus")) return <PronexusLogo />;
+  if (name.includes("boom")) return <BoomLogo />;
+  if (name.includes("just appraised")) return <JustAppraisedLogo />;
+  if (name.includes("fictiv")) {
     return (
-      <div style={{ width: sz, height: sz, background: fallbackBg, color: fallbackColor, borderRadius: 10, border: "1px solid rgba(0,0,0,.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
-        {fallbackText}
+      <div className="w-12 h-12 rounded-xl bg-[#00b090] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
+        <span className="text-[12px] font-black text-white font-sans tracking-tight">fictiv</span>
       </div>
     );
   }
+  return defaultLogo || (
+    <div className="w-12 h-12 rounded-xl bg-[#f2135d]/10 flex items-center justify-center flex-shrink-0 border border-[#f2135d]/20 shadow-sm select-none">
+      <span className="text-[18px] font-black text-[#f2135d] tracking-tighter uppercase">{companyName.slice(0, 2)}</span>
+    </div>
+  );
+};
+
+const findJobById = (jobId: string) => {
+  const trending = TRENDING_JOBS.find(j => j.id === jobId);
+  if (trending) {
+    return {
+      id: trending.id,
+      title: trending.title,
+      company: trending.company,
+      logo: trending.logo,
+      salary: trending.salary,
+      location: trending.location,
+      postedTime: trending.postedTime,
+      type: "Full-time",
+      equity: trending.equity || undefined,
+      experience: undefined,
+      category: "other" as const
+    };
+  }
+  const eng = ENGINEERING_JOBS.find(j => j.id === jobId);
+  if (eng) {
+    return {
+      id: eng.id,
+      title: eng.title,
+      company: eng.company,
+      logo: eng.logo,
+      salary: eng.salary,
+      location: eng.location,
+      postedTime: eng.postedTime,
+      type: "Full-time",
+      equity: eng.equity || undefined,
+      experience: undefined,
+      category: "engineering" as const
+    };
+  }
+  const prod = PRODUCT_JOBS.find(j => j.id === jobId);
+  if (prod) {
+    return {
+      id: prod.id,
+      title: prod.title,
+      company: prod.company,
+      logo: prod.logo,
+      salary: prod.salary,
+      location: prod.location,
+      postedTime: prod.postedTime,
+      type: "Full-time",
+      equity: prod.equity || undefined,
+      experience: undefined,
+      category: "product" as const
+    };
+  }
+  const des = DESIGN_JOBS.find(j => j.id === jobId);
+  if (des) {
+    return {
+      id: des.id,
+      title: des.title,
+      company: des.company,
+      logo: des.logo,
+      salary: des.salary,
+      location: des.location,
+      postedTime: des.postedTime,
+      type: "Full-time",
+      equity: des.equity || undefined,
+      experience: undefined,
+      category: "design" as const
+    };
+  }
+  for (const company of COMPANY_JOBS) {
+    const found = company.jobs.find(j => j.id === jobId);
+    if (found) {
+      return {
+        id: found.id,
+        title: found.title,
+        company: company.name,
+        logo: company.logo,
+        salary: found.salary,
+        location: found.location,
+        postedTime: found.postedTime,
+        type: found.type,
+        equity: found.equity,
+        experience: found.experience,
+        category: found.category
+      };
+    }
+  }
+  return null;
+};
+
+const getSimilarJobs = (category: string, currentJobId: string) => {
+  const allJobs: { id: string; company: string; logo: React.ReactNode; title: string; location: string }[] = [];
+  
+  TRENDING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
+  ENGINEERING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
+  PRODUCT_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
+  DESIGN_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
+  
+  COMPANY_JOBS.forEach(c => {
+    c.jobs.forEach(j => {
+      if (j.category === category || category === "all") {
+        allJobs.push({ id: j.id, company: c.name, logo: c.logo, title: j.title, location: j.location });
+      }
+    });
+  });
+
+  const seen = new Set<string>([currentJobId]);
+  const filtered: typeof allJobs = [];
+  
+  for (const j of allJobs) {
+    if (!seen.has(j.id)) {
+      seen.add(j.id);
+      filtered.push(j);
+    }
+  }
+
+  if (filtered.length < 4) {
+    for (const j of allJobs) {
+      if (!seen.has(j.id)) {
+        seen.add(j.id);
+        filtered.push(j);
+      }
+    }
+  }
+
+  return filtered.slice(0, 4);
+};
+
+const getJobDetailsInfo = (title: string, company: string, category: string) => {
+  const t = title.toLowerCase();
+  const c = company;
+  
+  if (t.includes("product manager") || category === "product") {
+    return {
+      impact: `As the Product Manager at ${c}, you will shape and drive the internal systems and customer-facing products that power our operations. You will adopt and build platforms over time to support how the business runs, collaborate directly with engineering and design to define the right solution, build the business case for investment, and drive execution from planning through launch.`,
+      responsibilities: [
+        "Business acumen and domain awareness to define product strategy and vision",
+        "Cross-functional collaboration with engineering, design, and operations teams",
+        "Roadmap execution, project delivery, and scope management",
+        "Strategy and detailed roadmap definition based on customer research",
+        "Execution and risk management to ensure timely, high-quality releases"
+      ],
+      additionalInfo: [
+        "Strong analytical skills, experience with SQL or data analysis tools is a plus",
+        "Excellent written and verbal communication skills for stakeholder alignment",
+        "Ability to work in a fast-paced, rapidly changing environment"
+      ]
+    };
+  }
+  
+  if (t.includes("designer") || t.includes("ux") || t.includes("ui") || category === "design") {
+    return {
+      impact: `As the Founding Designer at ${c}, you will own the user experience and visual identity of our products. You will design elegant, consumer-grade workflows for complex technical challenges, collaborate closely with founders and developers to prototype concepts, conduct user interviews to identify pain points, and build out our design system from scratch.`,
+      responsibilities: [
+        "User research, persona definition, and user journey mapping",
+        "High-fidelity visual design and interactive prototyping",
+        "Collaborative feedback loops with engineering to ensure implementation matches design specs",
+        "Defining and expanding the company design system across web and mobile",
+        "Branding, marketing design support, and product copywriting"
+      ],
+      additionalInfo: [
+        "Portfolio showcasing end-to-end product design processes and pixel-perfect UI",
+        "Proficiency in Figma, prototyping tools, and asset management",
+        "Prior experience at an early-stage startup is highly desirable"
+      ]
+    };
+  }
+
+  return {
+    impact: `As a Software Engineer at ${c}, you will design, build, and deploy high-throughput, low-latency microservices and interfaces that support our core platform. You will write clean, scalable code, collaborate with product managers and designers to implement new features, perform code reviews, and contribute to our architectural decisions as we scale.`,
+    responsibilities: [
+      "Technical implementation of scalable, reliable software systems using modern frameworks",
+      "API design, database schema management, and backend system performance tuning",
+      "Participating in agile sprints, task estimation, and retrospective reviews",
+      "Writing unit and integration tests to maintain high code coverage and quality",
+      "Debugging production issues and participating in on-call rotations as needed"
+    ],
+    additionalInfo: [
+      "Proficiency in React, Next.js, Node.js, TypeScript, or Go/Python backend systems",
+      "Understanding of cloud infrastructure (AWS/GCP), Docker, and CI/CD pipelines",
+      "Strong problem-solving skills and a collaborative, team-first attitude"
+    ]
+  };
+};
+
+interface JobDetailViewProps {
+  jobId: string;
+  onBack: () => void;
+  onJobSelect: (id: string) => void;
+}
+
+function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [jobId]);
+
+  const job = findJobById(jobId);
+  if (!job) {
+    return (
+      <div className="min-h-screen bg-[#f8f9fb] flex items-center justify-center">
+        <div className="text-center p-8 bg-white border border-[#eaecf0] rounded-2xl shadow-sm">
+          <h3 className="text-lg font-bold text-[#101828]">Job not found</h3>
+          <button onClick={onBack} className="mt-4 px-4 py-2 bg-[#f2135d] text-white rounded-xl font-bold">
+            Back to dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const details = getCompanyDetails(job.company);
+  const jobInfo = getJobDetailsInfo(job.title, job.company, job.category);
+  const similar = getSimilarJobs(job.category, job.id);
+
+  const handleSave = () => {
+    alert(`Job "${job.title}" at ${job.company} saved!`);
+  };
+
+  const handleApply = () => {
+    alert(`Application submitted for "${job.title}" at ${job.company}!`);
+  };
+
   return (
-    <img src={src} alt="" onError={() => setFailed(true)}
-      style={{ width: sz, height: sz, borderRadius: 10, objectFit: "contain", border: "1px solid #EAECF0", flexShrink: 0 }} />
+    <div className="flex flex-col min-h-screen bg-[#f8f9fb]">
+      {/* Header Bar */}
+      <div className="bg-white border-b border-[#eaecf0] py-4 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] border border-[#eaecf0] rounded-xl hover:bg-[#f9fafb] transition-all cursor-pointer shadow-sm bg-white"
+        >
+          <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="mr-0.5">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+          </svg>
+          Back to jobs
+        </button>
+      </div>
+
+      {/* Main Container */}
+      <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 w-full">
+        {/* Top Header Card */}
+        <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
+          <div className="flex items-start gap-4">
+            {getCompanyLogo(job.company, job.logo)}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center flex-wrap gap-2">
+                <span className="text-[14px] font-bold text-[#475467] uppercase tracking-wide">{job.company}</span>
+                <span className="text-[#16a34a] font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] inline-flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+                  Actively Hiring
+                </span>
+              </div>
+              <h2 className="text-[22px] md:text-[26px] font-black text-[#101828] tracking-tight mt-1 leading-tight">
+                {job.title}
+              </h2>
+              
+              {/* Metadata Row */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 text-[13px] text-[#475467] font-semibold">
+                <div className="flex items-center gap-1.5 text-[#f2135d] font-extrabold">
+                  <SalaryIcon />
+                  <span>{job.salary}</span>
+                </div>
+                <div className="w-1 h-1 rounded-full bg-[#d0d5dd]"></div>
+                <div className="flex items-center gap-1.5">
+                  <LocationIcon />
+                  <span>{job.location}</span>
+                </div>
+                <div className="w-1 h-1 rounded-full bg-[#d0d5dd]"></div>
+                <div className="flex items-center gap-1.5">
+                  <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
+                  </svg>
+                  <span>{job.type}</span>
+                </div>
+                <div className="w-1 h-1 rounded-full bg-[#d0d5dd]"></div>
+                <div className="flex items-center gap-1.5">
+                  <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                  </svg>
+                  <span>Posted {job.postedTime === "today" ? "today" : job.postedTime}</span>
+                </div>
+                <div className="w-1 h-1 rounded-full bg-[#d0d5dd]"></div>
+                <div className="flex items-center gap-1.5">
+                  <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                  </svg>
+                  <span>Recruiter active</span>
+                </div>
+              </div>
+              
+              {/* Badges Row */}
+              <div className="flex flex-wrap gap-2 mt-4">
+                {details.badges.slice(0, 4).map((b, idx) => (
+                  <span key={idx} className="px-2.5 py-1 bg-[#f2f4f7] border border-[#e4e7ec] rounded-lg text-xs font-bold text-[#475467]">
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3 w-full md:w-auto flex-shrink-0 md:justify-end border-t border-[#f2f4f7] md:border-none pt-4 md:pt-0">
+            <button 
+              onClick={handleSave}
+              className="flex-1 md:flex-none h-11 px-5 flex items-center justify-center gap-2 border border-[#f2135d] text-[#f2135d] hover:bg-[#fff0f2] active:scale-[0.98] rounded-xl text-[13.5px] font-extrabold transition-all shadow-sm cursor-pointer bg-white"
+            >
+              <BookmarkIcon />
+              Save
+            </button>
+            <button 
+              onClick={handleApply}
+              className="flex-1 md:flex-none h-11 px-6 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13.5px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer"
+            >
+              Apply Now
+            </button>
+          </div>
+        </div>
+
+        {/* Secondary Info Bar Card */}
+        <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
+          <div className="flex flex-col gap-1 pr-4">
+            <div className="flex items-center gap-2 text-[12px] font-bold text-[#98a2b3] uppercase tracking-wider">
+              <LocationIcon />
+              <span>Job Location</span>
+            </div>
+            <span className="text-[14.5px] font-extrabold text-[#101828] mt-1">{job.location.split("-").pop()?.trim()}</span>
+          </div>
+
+          <div className="flex flex-col gap-1 border-t md:border-t-0 border-[#f2f4f7] pt-4 md:pt-0 pl-0 md:pl-6 border-l-0 md:border-l border-[#f2f4f7]">
+            <div className="flex items-center gap-2 text-[12px] font-bold text-[#98a2b3] uppercase tracking-wider">
+              <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+              </svg>
+              <span>Visa Sponsorship</span>
+            </div>
+            <span className="text-[14.5px] font-extrabold text-[#101828] mt-1">
+              {job.company === "OpenAI" || job.company === "Anthropic" ? "Sponsorship Available" : "Not Available"}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1 border-t md:border-t-0 border-[#f2f4f7] pt-4 md:pt-0 pl-0 md:pl-6 border-l-0 md:border-l border-[#f2f4f7]">
+            <div className="flex items-center gap-2 text-[12px] font-bold text-[#98a2b3] uppercase tracking-wider">
+              <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12.75 3.03v.568c0 .334.148.65.405.864l.406.34a.5.5 0 010 .765l-.406.34a1.125 1.125 0 00-.405.864v.568m0-4.634a9 9 0 100 9m0-9a9 9 0 010 9M10.125 12h4.5m-4.5 3h4.5"/>
+              </svg>
+              <span>Relocation</span>
+            </div>
+            <span className="text-[14.5px] font-extrabold text-[#101828] mt-1">Not Allowed</span>
+          </div>
+
+          <div className="flex flex-col gap-1 border-t md:border-t-0 border-[#f2f4f7] pt-4 md:pt-0 pl-0 md:pl-6 border-l-0 md:border-l border-[#f2f4f7]">
+            <div className="flex items-center gap-2 text-[12px] font-bold text-[#98a2b3] uppercase tracking-wider">
+              <svg className="w-3.5 h-3.5 text-[#98a2b3]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+              <span>Hiring Contact</span>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <InitialAvatar initials={details.hiringContact.initials} bg="bg-[#f0fdf4]" text="text-[#16a34a]" />
+              <div className="flex flex-col">
+                <span className="text-[13.5px] font-extrabold text-[#101828] leading-none">{details.hiringContact.name}</span>
+                <span className="text-[11px] text-[#475467] font-semibold mt-0.5">{details.hiringContact.role}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: About the job */}
+          <div className="lg:col-span-8 flex flex-col h-full">
+            <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 md:p-8 shadow-sm flex flex-col gap-6 h-full justify-between flex-1">
+              <div>
+                <h3 className="text-[17px] font-black text-[#101828] uppercase tracking-wider border-b border-[#f2f4f7] pb-3 mb-4">
+                  About the job
+                </h3>
+                
+                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                  Impact in This Role:
+                </h4>
+                <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6">
+                  {jobInfo.impact}
+                </p>
+
+                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                  Areas of Responsibility:
+                </h4>
+                <ul className="flex flex-col gap-2.5 mb-6">
+                  {jobInfo.responsibilities.map((r, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#f2135d] mt-2 flex-shrink-0"></span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                  Additional Information:
+                </h4>
+                <ul className="flex flex-col gap-2.5">
+                  {jobInfo.additionalInfo.map((a, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#98a2b3] mt-2 flex-shrink-0"></span>
+                      <span>{a}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Envelope bar at the bottom */}
+              <div className="bg-[#fff8f9] border border-[#ffd0db] rounded-xl p-4 flex items-center gap-3.5 mt-2">
+                <div className="w-10 h-10 rounded-full bg-white border border-[#ffd0db] flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <svg className="w-5 h-5 text-[#f2135d]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
+                  </svg>
+                </div>
+                <span className="text-[13px] font-bold text-[#101828]">
+                  Interested in learning more? We look forward to hearing from you soon.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Sidebars */}
+          <div className="lg:col-span-4 flex flex-col gap-6">
+            {/* About the company */}
+            <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+              <h3 className="text-[15px] font-black text-[#101828] uppercase tracking-wider border-b border-[#f2f4f7] pb-2.5">
+                About the company
+              </h3>
+              
+              <div className="flex items-center gap-3">
+                {getCompanyLogo(job.company, job.logo)}
+                <div className="flex flex-col">
+                  <span className="text-[15px] font-extrabold text-[#101828]">{job.company}</span>
+                  <span className="text-[#16a34a] font-extrabold text-[10px] mt-0.5 inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+                    Actively Hiring
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[13px] text-[#475467] font-medium leading-relaxed">
+                {details.about}
+              </p>
+
+              <span className="text-[11.5px] text-[#98a2b3] font-bold">
+                {details.size}
+              </span>
+
+              {/* Tags Cloud */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {details.badges.map((t, idx) => (
+                  <span key={idx} className="px-2 py-0.5 bg-[#fff0f2] border border-[#ffd0db] rounded-md text-[10.5px] font-bold text-[#f2135d]">
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+                Learn more about {job.company}
+                <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Funding */}
+            <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+              <h3 className="text-[15px] font-black text-[#101828] uppercase tracking-wider border-b border-[#f2f4f7] pb-2.5">
+                Funding
+              </h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col">
+                  <span className="text-[20px] font-black text-[#f2135d]">{details.fundingTotal}</span>
+                  <span className="text-[10px] font-bold text-[#98a2b3] uppercase tracking-wider">Amount Raised</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[20px] font-black text-[#101828]">{details.fundingRounds}</span>
+                  <span className="text-[10px] font-bold text-[#98a2b3] uppercase tracking-wider">Rounds</span>
+                </div>
+              </div>
+
+               <div className="border-t border-[#f2f4f7] pt-4 mt-1">
+                <span className="text-[11px] font-bold text-[#98a2b3] uppercase tracking-wider">Latest Round</span>
+                <div className="flex items-center gap-2.5 mt-2">
+                  <div className="w-8 h-8 rounded-full bg-[#e0f7fa] flex items-center justify-center font-black text-[12px] text-[#00838f] border border-[#b2ebf2] flex-shrink-0">
+                    {details.latestRoundName.split(" ").pop()?.slice(0,1) || "S"}
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[13px] font-extrabold text-[#101828]">{details.latestRoundAmount}</span>
+                    <span className="text-[11px] text-[#475467] font-semibold mt-0.5">{details.latestRoundName} • {details.latestRoundDate}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+                View {job.company}&apos;s funding history
+                <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Founders */}
+            <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+              <h3 className="text-[15px] font-black text-[#101828] uppercase tracking-wider border-b border-[#f2f4f7] pb-2.5">
+                Founders
+              </h3>
+
+              <div className="flex flex-col gap-4 mt-1">
+                {details.founders.map((f, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <InitialAvatar initials={f.initials} />
+                    <div className="flex flex-col">
+                      <span className="text-[13.5px] font-extrabold text-[#101828]">{f.name}</span>
+                      <span className="text-[11.5px] text-[#475467] font-semibold mt-0.5">{f.role} • {f.location}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+                View the team
+                <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Similar Jobs */}
+        <div className="mt-12">
+          <h3 className="text-[18px] font-black text-[#101828] mb-5 tracking-tight">
+            Similar Jobs
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {similar.map(s => (
+              <div 
+                key={s.id} 
+                onClick={() => {
+                  onJobSelect(s.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="bg-white border border-[#eaecf0] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#ffd0db] transition-all flex flex-col cursor-pointer group"
+              >
+                <div className="flex items-start justify-between">
+                  {getCompanyLogo(s.company, s.logo)}
+                  <span className="text-[#16a34a] font-extrabold text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] inline-flex items-center gap-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+                    Hiring
+                  </span>
+                </div>
+                <div className="mt-4 flex-1">
+                  <span className="text-[11px] font-bold text-[#475467] uppercase tracking-wide">{s.company}</span>
+                  <h4 className="text-[13.5px] font-extrabold text-[#101828] mt-1 group-hover:text-[#f2135d] transition-colors leading-snug line-clamp-2">
+                    {s.title}
+                  </h4>
+                  <p className="text-[12px] text-[#475467] font-semibold mt-2.5 leading-relaxed line-clamp-2">
+                    {getCompanyDetails(s.company).tagline}
+                  </p>
+                </div>
+                <div className="mt-4 pt-3 border-t border-[#f2f4f7] flex items-center justify-between text-[11.5px] font-bold text-[#f2135d]">
+                  <span>View job</span>
+                  <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                  </svg>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function VizPanel() {
-  const [animated, setAnimated] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setAnimated(true), 150); return () => clearTimeout(t); }, []);
+// ─── Helper Icon Components ───
+const PeopleIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#f2135d]" fill="currentColor" viewBox="0 0 20 20">
+    <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
+  </svg>
+);
+const BriefcaseIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#f2135d]" fill="currentColor" viewBox="0 0 20 20">
+    <path fillRule="evenodd" d="M6 6V5a3 3 0 013-3h2a3 3 0 013 3v1h2a2 2 0 012 2v3.57A22.952 22.952 0 0110 13a22.95 22.95 0 01-8-1.43V8a2 2 0 012-2h2zm2-1a1 1 0 011-1h2a1 1 0 011 1v1H8V5zm1 5a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1z" clipRule="evenodd" />
+    <path d="M2 13.692V16a2 2 0 002 2h12a2 2 0 002-2v-2.308A24.974 24.974 0 0110 15c-2.796 0-5.487-.46-8-1.308z" />
+  </svg>
+);
+const ShieldIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#f2135d]" fill="currentColor" viewBox="0 0 20 20">
+    <path fillRule="evenodd" d="M2.166 4.9C2.196 3.86 3.054 3 4.1 3h11.8c1.046 0 1.904.86 1.934 1.9.083 2.873-.807 5.753-2.673 8.167a11.956 11.956 0 01-5.011 3.805a.5.5 0 01-.36 0a11.956 11.956 0 01-5.01-3.805C2.973 10.653 2.083 7.773 2.166 4.9zM10 5a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1zm0 6a1 1 0 100 2a1 1 0 000-2z" clipRule="evenodd" />
+  </svg>
+);
+const NetworkIcon = () => (
+  <svg className="w-3.5 h-3.5 text-[#f2135d]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477"/>
+  </svg>
+);
 
-  const bars = [
-    { label: "AI Engineers", val: "3.8k", pct: 88, color: "linear-gradient(90deg,#D92B2B,#F87171)" },
-    { label: "ML Research", val: "2.9k", pct: 72, color: "linear-gradient(90deg,#7C3AED,#A78BFA)" },
-    { label: "Infra / DevOps", val: "2.4k", pct: 65, color: "linear-gradient(90deg,#2563EB,#60A5FA)" },
-    { label: "Product / PM", val: "1.7k", pct: 48, color: "linear-gradient(90deg,#059669,#34D399)" },
-    { label: "AI Safety", val: "0.9k", pct: 32, color: "linear-gradient(90deg,#D97706,#FCD34D)" },
-  ];
+// ─── Sidebar Icons ───
+const SearchIcon = () => (
+  <svg className="w-4 h-4 text-[#667085]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+  </svg>
+);
+const DollarIcon = () => (
+  <svg className="w-4 h-4 text-[#667085]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+  </svg>
+);
+const FilterIcon = () => (
+  <svg className="w-4 h-4 text-[#667085]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9" />
+  </svg>
+);
+const ResumeIcon = () => (
+  <svg className="w-4 h-4 text-[#667085]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+  </svg>
+);
+const RecruiterIcon = () => (
+  <svg className="w-4 h-4 text-[#667085]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+  </svg>
+);
 
-  const rings = [
-    { label: "Remote OK", pct: 88, color: "#D92B2B" },
-    { label: "Equity offered", pct: 74, color: "#2563EB" },
-    { label: "$150k+", pct: 61, color: "#059669" },
-  ];
+const ExpertiseIconSidebar = () => (
+  <svg className="w-4 h-4 text-[#f2135d] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+  </svg>
+);
 
-  const circ = 2 * Math.PI * 18;
+const LocationIconSidebar = () => (
+  <svg className="w-4 h-4 text-[#f2135d] flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+  </svg>
+);
 
+// ─── Subcomponents ───
+function StartupCard({ name, logoElem, stats, tagline, websiteUrl }: {
+  name: string;
+  logoElem: React.ReactNode;
+  stats: { icon: React.ReactNode; value: string }[];
+  tagline: string;
+  websiteUrl: string;
+}) {
   return (
-    <div style={{ width: 268, flexShrink: 0, background: "#F8F9FB", border: "1px solid #EAECF0", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 14, marginBottom: 20, boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".7px", color: "#98A2B3" }}>Market Pulse</span>
-        <span style={{ fontSize: 10, color: "#16A34A", fontWeight: 700, display: "flex", alignItems: "center", gap: 4, background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 99, padding: "2px 8px" }}>
-          <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#22C55E", display: "inline-block", animation: "pulse 2s infinite" }} /> Live
-        </span>
+    <div 
+      onClick={() => window.open(websiteUrl, "_blank")}
+      className="flex flex-col items-center justify-between text-center p-5 py-7 min-h-[265px] border border-[#eaecf0] rounded-2xl hover:shadow-md transition-shadow bg-white cursor-pointer relative flex-shrink-0 w-[160px] sm:w-[180px] lg:w-auto lg:flex-shrink"
+    >
+      <div className="flex flex-col items-center">
+        <div className="mb-3">{logoElem}</div>
+        <div className="flex items-center justify-center gap-1.5 text-[14px] font-extrabold text-[#101828]">
+          {name}
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="#f2135d" className="flex-shrink-0">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l5-5z" clipRule="evenodd"/>
+          </svg>
+        </div>
+        <p className="text-[11px] text-[#667085] mt-1.5 font-medium max-w-[145px] line-clamp-2">
+          {tagline}
+        </p>
       </div>
-
-      {/* Bar chart */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-        {bars.map((b, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 10.5, color: "#98A2B3", width: 76, flexShrink: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.label}</span>
-            <div style={{ flex: 1, height: 6, background: "#EAECF0", borderRadius: 99, overflow: "hidden" }}>
-              <div style={{ height: "100%", borderRadius: 99, background: b.color, width: animated ? `${b.pct}%` : "0%", transition: `width 1.2s cubic-bezier(.22,1,.36,1) ${i * 80}ms` }} />
+      <div className="grid grid-cols-3 gap-1 w-full mt-4 pt-3 border-t border-[#f2f4f7]">
+        {stats.map((s, i) => (
+          <div key={i} className="flex flex-col items-center gap-1.5">
+            <div className="w-7 h-7 rounded-full bg-[#fff0f2] flex items-center justify-center">
+              {s.icon}
             </div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: "#475467", width: 28, textAlign: "right", flexShrink: 0 }}>{b.val}</span>
+            <span className="text-[10.5px] font-bold text-[#101828] leading-none">{s.value}</span>
           </div>
         ))}
       </div>
-
-      {/* Sparkline */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span style={{ fontSize: 10.5, color: "#98A2B3" }}>New roles this week</span>
-          <span style={{ fontSize: 10.5, fontWeight: 700, color: "#16A34A" }}>↑ +18%</span>
-        </div>
-        <svg width="100%" height="40" viewBox="0 0 240 40" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#D92B2B" stopOpacity=".3" />
-              <stop offset="100%" stopColor="#D92B2B" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d="M0,32 L20,28 L40,30 L60,22 L80,24 L100,16 L120,18 L140,10 L160,12 L180,6 L200,8 L220,4 L240,2 L240,40 L0,40 Z" fill="url(#sg)" />
-          <path d="M0,32 L20,28 L40,30 L60,22 L80,24 L100,16 L120,18 L140,10 L160,12 L180,6 L200,8 L220,4 L240,2" fill="none" stroke="#D92B2B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-
-      {/* Rings */}
-      <div style={{ display: "flex", gap: 10, justifyContent: "space-around" }}>
-        {rings.map((r, i) => {
-          const offset = animated ? circ * (1 - r.pct / 100) : circ;
-          return (
-            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
-              <div style={{ position: "relative", width: 44, height: 44 }}>
-                <svg width="44" height="44" viewBox="0 0 44 44" style={{ transform: "rotate(-90deg)" }}>
-                  <circle cx="22" cy="22" r="18" fill="none" stroke="#EAECF0" strokeWidth="4" />
-                  <circle cx="22" cy="22" r="18" fill="none" stroke={r.color} strokeWidth="4" strokeLinecap="round"
-                    strokeDasharray={circ}
-                    strokeDashoffset={offset}
-                    style={{ transition: `stroke-dashoffset 1.4s cubic-bezier(.22,1,.36,1) ${200 + i * 130}ms` }} />
-                </svg>
-                <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: "#101828" }}>{r.pct}%</span>
-              </div>
-              <span style={{ fontSize: 9.5, color: "#98A2B3", textAlign: "center", maxWidth: 44, lineHeight: 1.3 }}>{r.label}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Live counter */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 10, padding: "10px 14px" }}>
-        <div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: "#101828", letterSpacing: "-.5px", lineHeight: 1 }}>12,418</div>
-          <div style={{ fontSize: 10, color: "#98A2B3", marginTop: 2 }}>open roles right now</div>
-        </div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#16A34A", display: "flex", alignItems: "center", gap: 3 }}>
-          <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-          +18%
-        </div>
-      </div>
     </div>
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────
-export default function JobsPage() {
-  const [activeCat, setActiveCat] = useState("All Jobs");
-  const [activeQpills, setActiveQpills] = useState<string[]>(["🌐 Remote only"]);
-  const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
-  const [savedFeatured, setSavedFeatured] = useState<Set<number>>(new Set());
-  const [sortBy, setSortBy] = useState("Most recent");
-  const [salMin, setSalMin] = useState(80);
-  const [salMax, setSalMax] = useState(400);
-  const [alertEmail, setAlertEmail] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<string[]>(["Remote", "Full-time", "Series A–B"]);
-
-  const removeFilter = (filter: string) => setActiveFilters(prev => prev.filter(f => f !== filter));
-  const clearAllFilters = () => setActiveFilters([]);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
-  const [activeFilterTab, setActiveFilterTab] = useState("category");
-
-  const toggleQpill = (label: string) =>
-    setActiveQpills(prev => prev.includes(label) ? prev.filter(p => p !== label) : [...prev, label]);
-
-  const toggleSaved = (id: number) =>
-    setSavedJobs(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
-
-  const toggleSavedFeatured = (id: number) =>
-    setSavedFeatured(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
-
-  const SIDEBAR_W = 250;
-
+function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?: () => void }) {
   return (
-    <div style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif", background: "#F8F9FB", minHeight: "100vh", color: "#101828", fontSize: 14, lineHeight: 1.5, WebkitFontSmoothing: "antialiased" as const }}>
-      <Sidebar />
-
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div onClick={() => setSidebarOpen(false)}
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", zIndex: 99 }} />
-      )}
-
-      {/* ── Main content offset by sidebar ── */}
-      <div style={{ marginLeft: SIDEBAR_W }}>
-
-        {/* ── Top bar ── */}
-        <header style={{ height: 60, background: "#fff", borderBottom: "1px solid #EAECF0", display: "flex", alignItems: "center", gap: 14, padding: "0 24px", position: "sticky", top: 0, zIndex: 50 }}>
-          {/* Mobile hamburger */}
-          <button onClick={() => setSidebarOpen(s => !s)} className="jh-mob-menu"
-            style={{ display: "none", width: 36, height: 36, borderRadius: 8, border: "1px solid #EAECF0", background: "#fff", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#475467", flexShrink: 0 }}>
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          </button>
-          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#98A2B3" }}>
-            <Link href="/" style={{ color: "#98A2B3", textDecoration: "none" }}>Home</Link>
-            <span style={{ fontSize: 10, opacity: .5 }}>›</span>
-            <span style={{ color: "#101828", fontWeight: 600 }}>Jobs</span>
-          </div>
-          <div style={{ flex: 1, maxWidth: 440, display: "flex", alignItems: "center", gap: 8, background: "#F8F9FB", border: "1px solid #EAECF0", borderRadius: 12, padding: "0 14px", height: 38 }}>
-            <svg width="14" height="14" fill="none" stroke="#98A2B3" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            <input type="search" placeholder="Search roles, companies, skills…" style={{ border: "none", background: "transparent", fontSize: 13, color: "#101828", outline: "none", flex: 1, fontFamily: "inherit" }} />
-          </div>
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-            <button style={{ width: 36, height: 36, borderRadius: 8, border: "1px solid #EAECF0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#475467", position: "relative" }}>
-              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span style={{ position: "absolute", top: 7, right: 7, width: 7, height: 7, background: "#D92B2B", borderRadius: "50%", border: "1.5px solid #fff" }} />
-            </button>
-            <button style={{ width: 36, height: 36, borderRadius: 8, border: "1px solid #EAECF0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#475467" }}>
-              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            </button>
-            <button style={{ display: "flex", alignItems: "center", gap: 6, background: "transparent", color: "#475467", border: "1px solid #EAECF0", padding: "0 14px", height: 36, borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Sign in</button>
-            <button style={{ display: "flex", alignItems: "center", gap: 6, background: "#D92B2B", color: "#fff", border: "none", padding: "0 16px", height: 36, borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>+ Post a job</button>
-          </div>
-        </header>
-
-        {/* ── Hero banner ── */}
-        <div style={{ background: "#fff", padding: "28px 28px 0", borderBottom: "1px solid #EAECF0", position: "relative", overflow: "hidden" }}>
-          {/* BG decoration — radial gradients + dot-grid */}
-          <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 80% 30%,rgba(217,43,43,.05) 0%,transparent 45%),radial-gradient(circle at 10% 80%,rgba(124,58,237,.04) 0%,transparent 38%)", pointerEvents: "none" }} />
-          <div className="jh-grid" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
-
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 28, position: "relative", zIndex: 1 }}>
-            {/* Left copy */}
-            <div style={{ flex: 1, minWidth: 0, maxWidth: 600 }}>
-              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 10.5, fontWeight: 600, textTransform: "uppercase" as const, letterSpacing: ".8px", color: "#D92B2B", border: "1px solid #FECACA", borderRadius: 99, padding: "3px 10px", background: "#FEF2F2", marginBottom: 12 }}>
-                <span style={{ width: 6, height: 6, background: "#22C55E", borderRadius: "50%", animation: "pulse 2s infinite", display: "inline-block" }} />
-                Live · Updated every 15 minutes
-              </div>
-              <h1 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.18, letterSpacing: "-.6px", color: "#101828", marginBottom: 8 }}>
-                12,418 curated AI jobs —<br />zero noise, only <span style={{ color: "#D92B2B" }}>signal</span>
-              </h1>
-              <p style={{ fontSize: 12.5, color: "#475467", lineHeight: 1.6, marginBottom: 20, maxWidth: 480 }}>
-                Hand-curated roles at AI-native startups from seed to Series D. Salary and equity always shown upfront. No ATS black holes.
-              </p>
-
-              {/* Trust badges */}
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" as const, marginBottom: 18 }}>
-                {[
-                  { icon: "✅", label: "Curated, not scraped" },
-                  { icon: "🔒", label: "Apply privately" },
-                  { icon: "💲", label: "Salary always shown" },
-                  { icon: "🚫", label: "No ATS black holes" },
-                ].map((b) => (
-                  <div key={b.label} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 99, border: "1px solid #EAECF0", background: "#F8F9FB", fontSize: 11, fontWeight: 500, color: "#475467" }}>
-                    {b.icon} {b.label}
-                  </div>
-                ))}
-              </div>
-
-              {/* Big search */}
-              <div className="jh-big-search" style={{ display: "flex", alignItems: "center", background: "#F3F5F7", border: "1.5px solid #D1D5DB", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 8px rgba(0,0,0,.06)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 14px", flex: 1 }}>
-                  <svg width="16" height="16" fill="none" stroke="#98A2B3" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                  <input type="search" placeholder="Role, skill, or keyword…" style={{ border: "none", background: "transparent", fontSize: 13.5, color: "#101828", fontFamily: "inherit", outline: "none", width: "100%", padding: "13px 0" }} />
-                </div>
-                <div style={{ width: 1, height: 30, background: "#EAECF0", flexShrink: 0 }} />
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 14px", flex: "0 0 180px" }}>
-                  <svg width="14" height="14" fill="none" stroke="#98A2B3" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  <input type="text" placeholder="Location or Remote" style={{ border: "none", background: "transparent", fontSize: 12.5, color: "#101828", fontFamily: "inherit", outline: "none", width: "100%", padding: "13px 0" }} />
-                </div>
-                <div style={{ width: 1, height: 30, background: "#EAECF0", flexShrink: 0 }} />
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 14px", flex: "0 0 160px" }}>
-                  <svg width="14" height="14" fill="none" stroke="#98A2B3" strokeWidth="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                  <select style={{ border: "none", background: "transparent", fontSize: 12.5, color: "#475467", fontFamily: "inherit", outline: "none", width: "100%", padding: "13px 0", cursor: "pointer", appearance: "none" }}>
-                    <option value="">All categories</option>
-                    {["AI Agents","AI Coding","AI Research","Infrastructure","AI Security","Healthcare AI","AI Finance","Robotics","Generative AI","Legal AI"].map(c => <option key={c}>{c}</option>)}
-                  </select>
-                </div>
-                <button style={{ background: "#D92B2B", color: "#fff", border: "none", padding: "0 22px", height: 50, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", flexShrink: 0, display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                  Search jobs
-                </button>
-              </div>
-
-              {/* Quick pills */}
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "12px 0", flexWrap: "wrap" as const }}>
-                <span style={{ fontSize: 11, color: "#98A2B3", fontWeight: 500, marginRight: 2 }}>Popular:</span>
-                {["🌐 Remote only","🤖 AI Engineer","🔬 ML Research","📦 Seed stage","💰 $200k+","⚡ Series A–B","🛡️ AI Safety","🏗️ Infrastructure"].map(pill => (
-                  <button key={pill} onClick={() => toggleQpill(pill)}
-                    style={{ fontSize: 11.5, fontWeight: 500, padding: "4px 10px", borderRadius: 99, border: "1px solid", borderColor: activeQpills.includes(pill) ? "#D92B2B" : "#EAECF0", background: activeQpills.includes(pill) ? "#D92B2B" : "#F8F9FB", color: activeQpills.includes(pill) ? "#fff" : "#475467", cursor: "pointer", whiteSpace: "nowrap" as const, fontFamily: "inherit" }}>
-                    {pill}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Right viz panel */}
-            <div className="jh-hero-viz">
-              <VizPanel />
-            </div>
-          </div>
-
-          {/* Stats strip */}
-          <div style={{ display: "flex", borderTop: "1px solid #EAECF0", margin: "0 -28px", padding: "0 28px" }}>
-            {[
-              { icon: "💼", num: "12,418", label: "Open roles", delta: "+18% vs last month" },
-              { icon: "🏢", num: "3,200+", label: "Companies hiring", delta: "+7% this week" },
-              { icon: "🌐", num: "81%", label: "Remote-friendly", delta: "of all open roles" },
-              { icon: "💵", num: "$340k", label: "Top salary", delta: "incl. equity" },
-              { icon: "⏰", num: "247", label: "Posted today", delta: "+12 in last hour" },
-            ].map((s) => (
-              <div key={s.label} style={{ flex: 1, padding: "12px 0", borderRight: "1px solid #EAECF0", display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 8, background: "#F8F9FB", border: "1px solid #EAECF0", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 14 }}>{s.icon}</div>
-                <div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#101828", letterSpacing: "-.4px", lineHeight: 1 }}>{s.num}</div>
-                  <div style={{ fontSize: 10.5, color: "#98A2B3", marginTop: 2 }}>{s.label}</div>
-                  <div style={{ fontSize: 9.5, fontWeight: 600, color: "#16A34A", marginTop: 2 }}>{s.delta}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── How it works strip ── */}
-        <div style={{ background: "#fff", borderBottom: "1px solid #EAECF0", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "center", gap: 0 }}>
-          {[
-            { step: 1, color: "#D92B2B", bg: "#FEF2F2", title: "Browse curated roles", sub: "Hand-picked, no scraped noise" },
-            { step: 2, color: "#2563EB", bg: "#EFF6FF", title: "See salary & equity upfront", sub: "No surprises, always transparent" },
-            { step: 3, color: "#059669", bg: "#ECFDF5", title: "Apply privately", sub: "Direct to founders, no ATS" },
-            { step: 4, color: "#7C3AED", bg: "#F5F3FF", title: "Get job alerts", sub: "Matching roles in your inbox" },
-          ].map((s, i) => (
-            <div key={s.step} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 24px", borderRight: i < 3 ? "1px solid #EAECF0" : "none" }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: s.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: s.color, flexShrink: 0 }}>{s.step}</div>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "#101828" }}>{s.title}</div>
-                <div style={{ fontSize: 11, color: "#98A2B3" }}>{s.sub}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── 3-column body ── */}
-        <div style={{ display: "flex", gap: 0, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-
-          {/* ── Filter sidebar (desktop) ── */}
-          <aside className="jh-filter-sidebar" style={{ width: 224, flexShrink: 0, padding: "18px 0 18px 24px", position: "sticky", top: 60, height: "calc(100vh - 60px)", overflowY: "auto" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, paddingRight: 18 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: "#101828" }}>Filters</span>
-              <button style={{ fontSize: 11.5, fontWeight: 500, color: "#D92B2B", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", padding: 0 }}>Clear all</button>
-            </div>
-
-            {/* Active tags */}
-            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 5, marginBottom: 14, paddingRight: 18 }}>
-              {activeFilters.map(tag => (
-                <div key={tag} onClick={() => removeFilter(tag)} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 500, padding: "3px 8px", borderRadius: 99, background: "#FEF2F2", color: "#D92B2B", border: "1px solid #FECACA", cursor: "pointer", transition: "all .15s" }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = "#FEE2E2"; (e.currentTarget as HTMLDivElement).style.borderColor = "#FCA5A5"; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = "#FEF2F2"; (e.currentTarget as HTMLDivElement).style.borderColor = "#FECACA"; }}>
-                  {tag} <span style={{ fontSize: 13, lineHeight: 1, opacity: .7 }}>×</span>
-                </div>
-              ))}
-              {activeFilters.length > 0 && (
-                <button onClick={clearAllFilters} style={{ fontSize: 11, fontWeight: 500, color: "#98A2B3", background: "none", border: "none", cursor: "pointer", padding: "3px 4px", fontFamily: "inherit" }}>Clear all</button>
-              )}
-            </div>
-
-            {/* Filter boxes */}
-            {[
-              {
-                title: "Job category",
-                items: [["All AI Jobs","12.4k",true],["AI Engineering","4.2k",false],["ML Research","1.9k",false],["AI Product","1.4k",false],["AI Design","680",false],["Data Science","2.1k",false],["MLOps / Infra","1.6k",false],["AI Sales / GTM","940",false]],
-              },
-              {
-                title: "Work mode",
-                items: [["Remote","9.9k",true],["Hybrid","2.8k",false],["On-site","1.2k",false]],
-              },
-              {
-                title: "Job type",
-                items: [["Full-time","8.2k",true],["Contract","2.4k",false],["Part-time","1.1k",false],["Internship","680",false]],
-              },
-              {
-                title: "Experience level",
-                items: [["Entry level","1.4k",false],["Mid-level","4.3k",true],["Senior","5.1k",true],["Staff / Principal","1.6k",false],["Director+","820",false]],
-              },
-              {
-                title: "Company stage",
-                items: [["Pre-seed / Seed","2.2k",false],["Series A–B","4.8k",true],["Series C+","3.1k",false],["Public / Post-IPO","2.3k",false]],
-              },
-              {
-                title: "Region",
-                items: [["Worldwide","9.1k",true],["North America","4.8k",false],["Europe","2.6k",false],["Asia-Pacific","1.7k",false],["India","960",false],["Latin America","420",false]],
-              },
-              {
-                title: "Posted within",
-                items: [["Last 24 hours","312",false],["Last 7 days","2.1k",true],["Last 30 days","6.4k",false],["Any time","12.4k",false]],
-              },
-            ].map(section => (
-              <FilterSection key={section.title} title={section.title} items={section.items as [string, string, boolean][]} />
-            ))}
-
-            {/* Salary slider */}
-            <div style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, overflow: "hidden", marginBottom: 10, marginRight: 18 }}>
-              <div style={{ padding: "12px 14px" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: ".7px", color: "#98A2B3", marginBottom: 9 }}>Salary (USD / yr)</div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#98A2B3", marginBottom: 6 }}>
-                  <span>Min: <strong style={{ color: "#475467" }}>${salMin}k</strong></span>
-                  <span>Max: <strong style={{ color: "#475467" }}>${salMax}k</strong></span>
-                </div>
-                <input type="range" min={40} max={400} value={salMin} onChange={e => setSalMin(+e.target.value)} style={{ width: "100%", accentColor: "#D92B2B" }} />
-                <div style={{ marginTop: 6 }} />
-                <input type="range" min={40} max={500} value={salMax} onChange={e => setSalMax(+e.target.value)} style={{ width: "100%", accentColor: "#D92B2B" }} />
-              </div>
-            </div>
-          </aside>
-
-          {/* ── Feed ── */}
-          <main style={{ flex: 1, minWidth: 0, padding: "18px 24px 40px 16px" }}>
-
-            {/* Hiring now strip */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, padding: "10px 14px", marginBottom: 14, overflow: "hidden" }}>
-              <span style={{ fontSize: 10.5, fontWeight: 600, color: "#98A2B3", textTransform: "uppercase" as const, letterSpacing: ".6px", whiteSpace: "nowrap" as const }}>Hiring now</span>
-              <div style={{ display: "flex", gap: 7, flex: 1, overflow: "hidden" }}>
-                {HIRING_NOW.map(co => (
-                  <a key={co.name} href={co.url} target="_blank" rel="noopener noreferrer"
-                    style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 10px", borderRadius: 8, border: "1px solid #EAECF0", background: "#F8F9FB", cursor: "pointer", flexShrink: 0, textDecoration: "none" }}>
-                    <div style={{ width: 18, height: 18, borderRadius: 4, background: co.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: "#fff", flexShrink: 0 }}>{co.letter}</div>
-                    <div>
-                      <div style={{ fontSize: 11.5, fontWeight: 600, color: "#101828" }}>{co.name}</div>
-                      <div style={{ fontSize: 10, color: "#98A2B3" }}>{co.roles} roles</div>
-                    </div>
-                  </a>
-                ))}
-              </div>
-              <span style={{ fontSize: 12, fontWeight: 500, color: "#D92B2B", cursor: "pointer", whiteSpace: "nowrap" as const, flexShrink: 0 }}>View all →</span>
-            </div>
-
-            {/* Category tabs */}
-            <div style={{ display: "flex", gap: 6, overflowX: "auto" as const, marginBottom: 14, paddingBottom: 2, scrollbarWidth: "none" as const }}>
-              {CATEGORIES.map(cat => {
-                const isActive = activeCat === cat.label;
-                return (
-                  <button key={cat.label} onClick={() => setActiveCat(cat.label)}
-                    style={{ flexShrink: 0, padding: "6px 14px", borderRadius: 99, border: "1px solid", borderColor: isActive ? "#101828" : "#EAECF0", background: isActive ? "#101828" : "#fff", color: isActive ? "#fff" : "#475467", fontSize: 12.5, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5, fontFamily: "inherit" }}>
-                    <span>{cat.icon}</span> {cat.label} <span style={{ opacity: .6, fontSize: 11 }}>{cat.count}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* ── Filter bar with popover ── */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, flexWrap: "wrap" as const, position: "relative" }}>
-
-              {/* Filter trigger button */}
-              <div style={{ position: "relative" }}>
-                <button onClick={() => setFilterPopoverOpen(o => !o)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "0 14px", height: 36, borderRadius: 8, border: `1px solid ${filterPopoverOpen ? "#D92B2B" : "#EAECF0"}`, background: filterPopoverOpen ? "#FEF2F2" : "#fff", fontSize: 13, fontWeight: 500, color: filterPopoverOpen ? "#D92B2B" : "#475467", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" as const }}>
-                  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                  Filters
-                  <span style={{ minWidth: 18, height: 18, borderRadius: 99, background: "#D92B2B", color: "#fff", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>5</span>
-                </button>
-
-                {/* Filter Popover Panel */}
-                {filterPopoverOpen && (
-                  <>
-                    <div onClick={() => setFilterPopoverOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 199 }} />
-                    <div style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, width: 720, maxWidth: "95vw", background: "#fff", border: "1px solid #EAECF0", borderRadius: 14, boxShadow: "0 8px 32px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06)", zIndex: 200, overflow: "hidden" }}>
-                      <div style={{ display: "flex", minHeight: 320 }}>
-                        {/* Left category tabs */}
-                        <div style={{ width: 150, flexShrink: 0, background: "#F8F9FB", borderRight: "1px solid #EAECF0", padding: "8px 0" }}>
-                          {[
-                            { id: "category", label: "Category", count: 1 },
-                            { id: "workmode", label: "Work mode", count: 1 },
-                            { id: "type", label: "Job type", count: 1 },
-                            { id: "exp", label: "Experience", count: 0 },
-                            { id: "salary", label: "Salary", count: 0 },
-                            { id: "equity", label: "Equity", count: 0 },
-                            { id: "stage", label: "Stage", count: 1 },
-                            { id: "size", label: "Company size", count: 0 },
-                            { id: "region", label: "Region", count: 1 },
-                            { id: "posted", label: "Posted", count: 0 },
-                          ].map(tab => (
-                            <div key={tab.id} onClick={() => setActiveFilterTab(tab.id)}
-                              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 14px", fontSize: 12.5, fontWeight: activeFilterTab === tab.id ? 600 : 500, color: activeFilterTab === tab.id ? "#D92B2B" : "#475467", cursor: "pointer", borderLeft: `2px solid ${activeFilterTab === tab.id ? "#D92B2B" : "transparent"}`, background: activeFilterTab === tab.id ? "#fff" : "transparent", gap: 6 }}>
-                              {tab.label}
-                              {tab.count > 0 && <span style={{ fontSize: 10, color: activeFilterTab === tab.id ? "#D92B2B" : "#98A2B3", background: activeFilterTab === tab.id ? "#FEF2F2" : "#EAECF0", borderRadius: 99, padding: "1px 6px" }}>{tab.count}</span>}
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Right panel */}
-                        <div style={{ flex: 1, padding: "16px 20px", overflowY: "auto", maxHeight: 400 }}>
-                          <PopoverFilterPanel activeTab={activeFilterTab} salMin={salMin} salMax={salMax} setSalMin={setSalMin} setSalMax={setSalMax} />
-                        </div>
-                      </div>
-                      {/* Popover footer */}
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px", borderTop: "1px solid #EAECF0", background: "#F8F9FB" }}>
-                        <div style={{ fontSize: 12.5, color: "#98A2B3" }}>Showing <strong style={{ color: "#101828" }}>12,418</strong> jobs</div>
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <button onClick={() => setFilterPopoverOpen(false)} style={{ padding: "0 14px", height: 32, borderRadius: 8, border: "1px solid #EAECF0", background: "#fff", fontSize: 12.5, fontWeight: 500, color: "#475467", cursor: "pointer", fontFamily: "inherit" }}>Clear all</button>
-                          <button onClick={() => setFilterPopoverOpen(false)} style={{ padding: "0 18px", height: 32, borderRadius: 8, background: "#D92B2B", color: "#fff", border: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Apply filters</button>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Feed count */}
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#101828", flex: 1 }}>
-                12,418 jobs <span style={{ color: "#98A2B3", fontWeight: 400, fontSize: 12 }}>· Updated 3 min ago</span>
-              </div>
-
-              {/* Mobile filter drawer trigger */}
-              <button onClick={() => setFilterDrawerOpen(true)} className="jh-filter-btn"
-                style={{ display: "none", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 8, border: "1px solid #EAECF0", background: "#fff", fontSize: 12, color: "#475467", cursor: "pointer", fontFamily: "inherit" }}>
-                <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-                Filters
-              </button>
-
-              {/* List / Grid toggle */}
-              <div style={{ display: "flex", border: "1px solid #EAECF0", borderRadius: 8, overflow: "hidden" }}>
-                <button onClick={() => setViewMode("list")}
-                  style={{ padding: "5px 10px", background: viewMode === "list" ? "#101828" : "#fff", color: viewMode === "list" ? "#fff" : "#98A2B3", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }} title="List view">
-                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                </button>
-                <button onClick={() => setViewMode("grid")}
-                  style={{ padding: "5px 10px", background: viewMode === "grid" ? "#101828" : "#fff", color: viewMode === "grid" ? "#fff" : "#98A2B3", border: "none", borderLeft: "1px solid #EAECF0", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }} title="Grid view">
-                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-                </button>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 12, color: "#98A2B3" }}>Sort:</span>
-                <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                  style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid #EAECF0", fontSize: 12, fontFamily: "inherit", color: "#475467", background: "#fff", outline: "none", cursor: "pointer" }}>
-                  {["Most recent","Best match","Highest salary","Most equity","Company stage"].map(o => <option key={o}>{o}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {/* Active filter chips */}
-            {activeFilters.length > 0 && (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, marginBottom: 12, alignItems: "center" }}>
-                {activeFilters.map(chip => (
-                  <span key={chip} onClick={() => removeFilter(chip)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 500, padding: "4px 10px", borderRadius: 99, background: "#FEF2F2", color: "#D92B2B", border: "1px solid #FECACA", cursor: "pointer", transition: "all .15s" }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLSpanElement).style.background = "#FEE2E2"; (e.currentTarget as HTMLSpanElement).style.borderColor = "#FCA5A5"; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLSpanElement).style.background = "#FEF2F2"; (e.currentTarget as HTMLSpanElement).style.borderColor = "#FECACA"; }}>
-                    {chip}
-                    <span style={{ fontSize: 13, lineHeight: 1, opacity: .7 }}>×</span>
-                  </span>
-                ))}
-                <button onClick={clearAllFilters} style={{ fontSize: 11.5, fontWeight: 500, color: "#98A2B3", background: "none", border: "none", cursor: "pointer", padding: "4px 6px", fontFamily: "inherit" }}>Clear all</button>
-              </div>
+    <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-4 group transition-colors ${!isLast ? "border-b border-[#f2f4f7]" : ""}`}>
+      <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+        <div onClick={onClick} className="cursor-pointer flex-shrink-0">{job.logo}</div>
+        <div className="flex-1 min-w-0">
+          <h4 onClick={onClick} className="text-[14.5px] font-bold text-[#101828] leading-snug group-hover:text-[#f2135d] transition-colors cursor-pointer">
+            {job.title}
+          </h4>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[13px] text-[#475467] font-medium">
+            <span className="font-semibold text-[#344054]">{job.company}</span>
+            {job.workMode && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span>{job.workMode}</span>
+              </>
             )}
-
-            {/* Alert inline banner */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 10, padding: "10px 14px", marginBottom: 14 }}>
-              <svg width="18" height="18" fill="none" stroke="#2563EB" strokeWidth="1.8" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#1E40AF", marginBottom: 1 }}>Save this search</div>
-                <div style={{ fontSize: 11.5, color: "#3B82F6" }}>Get notified when new AI Engineering roles in Remote are posted.</div>
-              </div>
-              <button style={{ background: "#2563EB", color: "#fff", border: "none", padding: "6px 14px", borderRadius: 8, fontSize: 11.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" as const, flexShrink: 0 }}>Create alert</button>
-              <button style={{ color: "#98A2B3", background: "none", border: "none", cursor: "pointer", fontSize: 16, flexShrink: 0, padding: 0 }}>×</button>
-            </div>
-
-            {/* ── Featured roles ── */}
-            <SectionLabel text="Featured roles" />
-            <div className="jh-featured-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 18 }}>
-              {FEATURED_JOBS.map(job => (
-                <div key={job.id} style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, padding: 16, cursor: "pointer", position: "relative", overflow: "hidden" }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 16px rgba(16,24,40,.08)"; (e.currentTarget as HTMLDivElement).style.borderColor = "#D0D5DD"; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "none"; (e.currentTarget as HTMLDivElement).style.borderColor = "#EAECF0"; }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 11 }}>
-                    <CompanyLogo src={job.logo} fallbackBg={job.logoBg} fallbackColor={job.logoColor} fallbackText={job.logoText} size={38} />
-                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" as const, justifyContent: "flex-end" }}>
-                      {job.badges.map(b => (
-                        <span key={b} style={{ fontSize: 9.5, fontWeight: 600, padding: "2px 7px", borderRadius: 5, background: b.includes("Hot") ? "#FEF3C7" : b.includes("New") ? "#DCFCE7" : b.includes("Remote") ? "#EFF6FF" : b.includes("Feat") ? "#FEF2F2" : "#F5F3FF", color: b.includes("Hot") ? "#92400E" : b.includes("New") ? "#14532D" : b.includes("Remote") ? "#1E40AF" : b.includes("Feat") ? "#D92B2B" : "#4C1D95" }}>
-                          {b}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#101828", marginBottom: 3, letterSpacing: "-.2px" }}>{job.role}</div>
-                  <div style={{ fontSize: 12, color: "#98A2B3", fontWeight: 500, marginBottom: 9 }}>🏢 {job.company} · {job.location}</div>
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginBottom: 10 }}>
-                    <span style={{ fontSize: 10.5, padding: "3px 8px", borderRadius: 20, fontWeight: 500, background: "#FEF2F2", color: "#D92B2B" }}>{job.category}</span>
-                    {job.skills.map(s => <span key={s} style={{ fontSize: 10.5, padding: "3px 8px", borderRadius: 20, fontWeight: 500, background: "#F8F9FB", color: "#475467" }}>{s}</span>)}
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 10, borderTop: "1px solid #EAECF0" }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "#98A2B3" }}>🌐 {job.workMode}</span>
-                    <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "#98A2B3" }}>⭐ {job.stage}</span>
-                    <span style={{ marginLeft: "auto", fontSize: 13, fontWeight: 700, color: "#101828", letterSpacing: "-.3px" }}>{job.salary}</span>
-                    {job.equity && <span style={{ fontSize: 11, fontWeight: 600, color: "#7C3AED" }}>{job.equity}</span>}
-                    <button onClick={() => toggleSavedFeatured(job.id)}
-                      style={{ width: 26, height: 26, borderRadius: 6, border: "1px solid", borderColor: savedFeatured.has(job.id) ? "#D92B2B" : "#EAECF0", background: savedFeatured.has(job.id) ? "#FEF2F2" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: savedFeatured.has(job.id) ? "#D92B2B" : "#98A2B3", fontSize: 13, cursor: "pointer" }}>
-                      {savedFeatured.has(job.id) ? "🔖" : "🏷️"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* ── All open roles ── */}
-            <SectionLabel text="All open roles" />
-            {viewMode === "grid" ? (
-              <div id="jobListView" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
-                {ALL_JOBS.map(job => (
-                  <div key={job.id} style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, padding: 16, cursor: "pointer", position: "relative", overflow: "hidden" }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 16px rgba(16,24,40,.08)"; (e.currentTarget as HTMLDivElement).style.borderColor = "#D0D5DD"; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "none"; (e.currentTarget as HTMLDivElement).style.borderColor = "#EAECF0"; }}>
-                    {job.badge === "new" && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: "#D92B2B", borderRadius: "3px 0 0 3px" }} />}
-                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
-                      <CompanyLogo src={job.logo} fallbackBg={job.logoBg} fallbackColor={job.logoColor} fallbackText={job.logoText} size={36} />
-                      {job.badge && <BadgePill type={job.badge} />}
-                    </div>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "#101828", marginBottom: 3, letterSpacing: "-.2px" }}>{job.role}</div>
-                    <div style={{ fontSize: 11.5, color: "#98A2B3", fontWeight: 500, marginBottom: 8 }}>🏢 {job.company} · 📍 {job.location}</div>
-                    <div style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginBottom: 8 }}>
-                      <span style={{ fontSize: 10.5, background: "#FEF2F2", color: "#D92B2B", padding: "2px 8px", borderRadius: 20, fontWeight: 500 }}>{job.category}</span>
-                      {job.skills.map(s => <span key={s} style={{ fontSize: 10.5, background: "#EFF6FF", color: "#1E40AF", padding: "2px 8px", borderRadius: 20, fontWeight: 500 }}>{s}</span>)}
-                    </div>
-                    {job.perks && (
-                      <div className="jr-perks" style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginBottom: 8 }}>
-                        {job.perks.map(p => (
-                          <span key={p} style={{ fontSize: 10, background: "#F0FDF4", color: "#166534", padding: "2px 7px", borderRadius: 20, fontWeight: 500, border: "1px solid #BBF7D0" }}>{p}</span>
-                        ))}
-                      </div>
-                    )}
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 9, borderTop: "1px solid #EAECF0" }}>
-                      <div>
-                        <div style={{ fontSize: 13.5, fontWeight: 700, color: "#101828" }}>{job.salary}</div>
-                        {job.equity && <div style={{ fontSize: 11, fontWeight: 500, color: "#7C3AED" }}>{job.equity}</div>}
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <a href={job.applyUrl} target="_blank" rel="noopener noreferrer"
-                          style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#D92B2B", color: "#fff", padding: "0 12px", height: 30, borderRadius: 8, fontSize: 12, fontWeight: 600, textDecoration: "none" }}>
-                          Apply ↗
-                        </a>
-                        <button onClick={() => toggleSaved(job.id)}
-                          style={{ height: 30, padding: "0 8px", borderRadius: 8, border: "1px solid", borderColor: savedJobs.has(job.id) ? "#D92B2B" : "#EAECF0", background: savedJobs.has(job.id) ? "#FEF2F2" : "#fff", fontSize: 12, color: savedJobs.has(job.id) ? "#D92B2B" : "#475467", cursor: "pointer", fontFamily: "inherit" }}>
-                          {savedJobs.has(job.id) ? "🔖" : "🏷️"}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-            <div id="jobListView" style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 16, overflow: "hidden", marginBottom: 14, boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
-              {ALL_JOBS.map((job, idx) => (
-                <div key={job.id} style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "14px 18px", borderBottom: idx < ALL_JOBS.length - 1 ? "1px solid #EAECF0" : "none", cursor: "pointer", position: "relative", transition: "background .1s" }}
-                  onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.background = "#FAFBFC"}
-                  onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = "transparent"}>
-                  {job.badge === "new" && <div style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 32, background: "#D92B2B", borderRadius: "0 3px 3px 0" }} />}
-                  <CompanyLogo src={job.logo} fallbackBg={job.logoBg} fallbackColor={job.logoColor} fallbackText={job.logoText} size={40} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 3 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: "#101828", letterSpacing: "-.2px", flex: 1 }}>{job.role}</div>
-                      {job.badge && <BadgePill type={job.badge} />}
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
-                      <span style={{ fontSize: 12, color: "#98A2B3", fontWeight: 500 }}>{job.company}</span>
-                      <span style={{ width: 3, height: 3, background: "#D0D5DD", borderRadius: "50%", flexShrink: 0 }} />
-                      <span style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 11.5, color: "#98A2B3" }}>📍 {job.location}</span>
-                      <span style={{ width: 3, height: 3, background: "#D0D5DD", borderRadius: "50%", flexShrink: 0 }} />
-                      <span style={{ fontSize: 11, fontWeight: 500, color: "#98A2B3", background: "#F8F9FB", padding: "1px 7px", borderRadius: 20 }}>{job.stage}</span>
-                    </div>
-                    <div style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginBottom: job.perks ? 6 : 0 }}>
-                      <span style={{ fontSize: 10.5, background: "#FEF2F2", color: "#D92B2B", padding: "2px 8px", borderRadius: 20, fontWeight: 500 }}>{job.category}</span>
-                      {job.skills.map(s => <span key={s} style={{ fontSize: 10.5, background: "#EFF6FF", color: "#1E40AF", padding: "2px 8px", borderRadius: 20, fontWeight: 500 }}>{s}</span>)}
-                    </div>
-                    {job.perks && (
-                      <div className="jr-perks" style={{ display: "flex", gap: 5, flexWrap: "wrap" as const, marginTop: 4 }}>
-                        {job.perks.map(p => (
-                          <span key={p} style={{ fontSize: 10, background: "#F0FDF4", color: "#166534", padding: "2px 7px", borderRadius: 20, fontWeight: 500, border: "1px solid #BBF7D0" }}>{p}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ flexShrink: 0, display: "flex", flexDirection: "column" as const, alignItems: "flex-end", gap: 6, minWidth: 110 }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "#101828", letterSpacing: "-.3px" }}>{job.salary}</div>
-                    {job.equity && <div style={{ fontSize: 11, fontWeight: 500, color: "#7C3AED" }}>{job.equity}</div>}
-                    <div style={{ fontSize: 11, color: "#98A2B3" }}>{job.postedAgo}</div>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column" as const, gap: 6, flexShrink: 0 }}>
-                    <a href={job.applyUrl} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, background: "#D92B2B", color: "#fff", padding: "0 14px", height: 32, borderRadius: 8, fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" as const }}>
-                      Apply ↗
-                    </a>
-                    <button onClick={() => toggleSaved(job.id)}
-                      style={{ height: 32, padding: "0 10px", borderRadius: 8, border: "1px solid", borderColor: savedJobs.has(job.id) ? "#D92B2B" : "#EAECF0", background: savedJobs.has(job.id) ? "#FEF2F2" : "#fff", fontSize: 11.5, fontWeight: 500, color: savedJobs.has(job.id) ? "#D92B2B" : "#475467", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 5 }}>
-                      {savedJobs.has(job.id) ? "🔖 Saved" : "🏷️ Save"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            {job.location && job.location !== job.workMode && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span>{job.location}</span>
+              </>
             )}
-
-            <div style={{ textAlign: "center", padding: "18px 0" }}>
-              <button style={{ padding: "9px 28px", border: "1px solid #EAECF0", borderRadius: 8, background: "#fff", fontSize: 13, color: "#475467", cursor: "pointer", fontFamily: "inherit", fontWeight: 500 }}>
-                Load 20 more roles
-              </button>
-            </div>
-
-            {/* ── Cross-links ── */}
-            <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid #EAECF0" }}>
-              <SectionLabel text="Explore Atlas Intelligence" />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                {[
-                  { icon: "🚀", title: "AI Startups", count: "25,000+ companies", href: "/startups" },
-                  { icon: "👥", title: "Founders", count: "100,000+ profiles", href: "/founders" },
-                  { icon: "💰", title: "Investors", count: "8,400+ investors", href: "/investors" },
-                  { icon: "📊", title: "Funding Rounds", count: "$48.2B tracked", href: "/funding" },
-                  { icon: "🗺️", title: "Market Maps", count: "340 landscapes", href: "/market-maps" },
-                  { icon: "📋", title: "Research Reports", count: "92 reports", href: "#" },
-                ].map(item => (
-                  <Link key={item.title} href={item.href}
-                    style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, padding: 14, cursor: "pointer", textDecoration: "none", display: "block" }}>
-                    <div style={{ fontSize: 22, marginBottom: 8 }}>{item.icon}</div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "#101828", marginBottom: 2 }}>{item.title}</div>
-                    <div style={{ fontSize: 11, color: "#98A2B3" }}>{item.count}</div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Post a job CTA ── */}
-            <div style={{ marginTop: 20, background: "linear-gradient(135deg,#0C0A0F,#1a0810)", borderRadius: 16, padding: "24px 28px", position: "relative", overflow: "hidden" }}>
-              <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 80% 50%,rgba(217,43,43,.15) 0%,transparent 55%)", pointerEvents: "none" }} />
-              <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" as const }}>
-                <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 600, textTransform: "uppercase" as const, letterSpacing: ".8px", color: "rgba(255,255,255,.4)", marginBottom: 8 }}>For founders & recruiters</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", letterSpacing: "-.4px", marginBottom: 6 }}>Reach 50,000+ AI talent monthly</div>
-                  <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.4)", lineHeight: 1.6, maxWidth: 380 }}>Post your role to the most curated AI job board. Salary and equity shown upfront. Direct applications, no ATS middleman.</div>
-                  <div style={{ display: "flex", gap: 16, marginTop: 12, flexWrap: "wrap" as const }}>
-                    {["No ATS fees", "Salary & equity shown", "Direct to founders"].map(f => (
-                      <div key={f} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: "rgba(255,255,255,.4)" }}>✅ {f}</div>
-                    ))}
-                  </div>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column" as const, gap: 8, flexShrink: 0 }}>
-                  <button style={{ background: "#D92B2B", color: "#fff", border: "none", padding: "11px 24px", borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" as const }}>
-                    + Post a job — Free
-                  </button>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,.3)", textAlign: "center" as const }}>No credit card required</div>
-                </div>
-              </div>
-            </div>
-          </main>
-
-          {/* ── Right rail ── */}
-          <aside className="jh-right-rail" style={{ width: 268, flexShrink: 0, padding: "18px 24px 18px 0" }}>
-
-            {/* Alert widget */}
-            <div style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 12, padding: 14, marginBottom: 12 }}>
-              <div style={{ fontSize: 22, marginBottom: 8 }}>🔔</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#7F1D1D", marginBottom: 4 }}>Get job alerts</div>
-              <div style={{ fontSize: 11.5, color: "#9B2C2C", lineHeight: 1.5, marginBottom: 10 }}>We&apos;ll email you the moment a role matching your filters is posted.</div>
-              <input value={alertEmail} onChange={e => setAlertEmail(e.target.value)} type="email" placeholder="your@email.com"
-                style={{ width: "100%", padding: "7px 10px", border: "1px solid #FECACA", borderRadius: 8, fontSize: 12, fontFamily: "inherit", outline: "none", background: "#fff", color: "#101828", marginBottom: 6 }} />
-              <button style={{ width: "100%", background: "#D92B2B", color: "#fff", border: "none", padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Create free alert</button>
-            </div>
-
-            {/* Top companies */}
-            <RailCard title="🏢 Top companies hiring" linkText="View all">
-              {TOP_COMPANIES.map(co => (
-                <div key={co.name} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", borderBottom: "1px solid #EAECF0", cursor: "pointer" }}>
-                  <div style={{ width: 30, height: 30, borderRadius: 8, background: co.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "#fff", flexShrink: 0 }}>{co.letter}</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "#101828", marginBottom: 1 }}>{co.name}</div>
-                    <div style={{ fontSize: 11, color: "#98A2B3" }}>{co.stage} · {co.city}</div>
-                  </div>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#D92B2B", flexShrink: 0 }}>{co.roles} roles</span>
-                </div>
-              ))}
-            </RailCard>
-
-            {/* Salary benchmarks */}
-            <RailCard title="💵 Salary benchmarks">
-              {SALARY_BENCHMARKS.map(s => (
-                <div key={s.role} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 14px", borderBottom: "1px solid #EAECF0" }}>
-                  <div style={{ fontSize: 12, color: "#475467", fontWeight: 500 }}>{s.role}</div>
-                  <div style={{ flex: 1, height: 4, background: "#F8F9FB", borderRadius: 99, margin: "0 10px", overflow: "hidden" }}>
-                    <div style={{ height: "100%", background: "linear-gradient(90deg,#D92B2B,#F87171)", borderRadius: 99, width: `${s.pct}%` }} />
-                  </div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#101828" }}>{s.range}</div>
-                </div>
-              ))}
-            </RailCard>
-
-            {/* Trending skills */}
-            <RailCard title="📈 Trending skills">
-              <div style={{ padding: "12px 14px", display: "flex", flexWrap: "wrap" as const, gap: "0 0" }}>
-                {TRENDING_SKILLS.map(s => (
-                  <button key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 10px", borderRadius: 8, border: "1px solid #EAECF0", background: "#F8F9FB", fontSize: 11.5, color: "#475467", cursor: "pointer", fontWeight: 500, margin: "0 4px 6px 0", fontFamily: "inherit" }}>
-                    {s.label} <span style={{ fontSize: 10, color: "#98A2B3", marginLeft: 2 }}>{s.count}</span>
-                  </button>
-                ))}
-              </div>
-            </RailCard>
-
-            {/* Market pulse */}
-            <RailCard title="⚡ Hiring market pulse">
-              {MARKET_PULSE.map(m => (
-                <div key={m.label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderBottom: "1px solid #EAECF0" }}>
-                  <div style={{ fontSize: 12, color: "#475467", flex: 1, fontWeight: 500 }}>{m.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: m.up ? "#059669" : "#D92B2B", display: "flex", alignItems: "center", gap: 3 }}>
-                    {m.up ? "↑" : "↓"} {m.change}
-                  </div>
-                </div>
-              ))}
-            </RailCard>
-
-          </aside>
+            {job.extraLocations && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span>{job.extraLocations}</span>
+              </>
+            )}
+            {job.salary && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span>{job.salary}</span>
+              </>
+            )}
+            {job.equity && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span>{job.equity}</span>
+              </>
+            )}
+            {job.postedTime && (
+              <>
+                <span className="text-[#d0d5dd] select-none">•</span>
+                <span className="text-[#98a2b3]">{job.postedTime}</span>
+              </>
+            )}
+          </div>
         </div>
-
-        {/* ── Footer ── */}
-        <footer style={{ background: "#0C0A0F", borderTop: "1px solid rgba(255,255,255,.07)" }}>
-
-          {/* Footer mid-strip — stats + trust badges */}
-          <div style={{ borderBottom: "1px solid rgba(255,255,255,.07)", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" as const, gap: 12 }}>
-            <div style={{ display: "flex", gap: 24, flexWrap: "wrap" as const }}>
-              {[
-                { num: "12,418", label: "open roles" },
-                { num: "25,000+", label: "startups" },
-                { num: "$48.2B", label: "funding tracked" },
-                { num: "Updated", label: "every 15 min" },
-              ].map(s => (
-                <div key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#fff" }}>{s.num}</span>
-                  <span style={{ fontSize: 11, color: "rgba(255,255,255,.35)" }}>{s.label}</span>
-                </div>
-              ))}
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {["SOC2", "GDPR", "4.9 ★"].map(b => (
-                <span key={b} style={{ fontSize: 10.5, fontWeight: 600, padding: "3px 9px", borderRadius: 99, border: "1px solid rgba(255,255,255,.12)", color: "rgba(255,255,255,.4)", background: "rgba(255,255,255,.04)" }}>{b}</span>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 40, padding: "36px 24px 28px", borderBottom: "1px solid rgba(255,255,255,.07)" }}>
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                <div style={{ width: 30, height: 30, background: "#D92B2B", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 700 }}>AI</div>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>Atlas Intelligence</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,.3)" }}>The Bloomberg for AI</div>
-                </div>
-              </div>
-              <p style={{ fontSize: 12, color: "rgba(255,255,255,.35)", lineHeight: 1.65, marginBottom: 16, maxWidth: 200 }}>The authoritative knowledge graph for the global AI ecosystem — startups, founders, investors, products, and jobs in one place.</p>
-              {/* Social icons */}
-              <div style={{ display: "flex", gap: 8 }}>
-                {[
-                  { label: "X", href: "https://x.com", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.259 5.626zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> },
-                  { label: "LinkedIn", href: "https://linkedin.com", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg> },
-                  { label: "GitHub", href: "https://github.com", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg> },
-                  { label: "Discord", href: "https://discord.com", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.04.028.05a19.9 19.9 0 0 0 5.993 3.03.077.077 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg> },
-                  { label: "RSS", href: "#", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg> },
-                ].map(s => (
-                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" title={s.label}
-                    style={{ width: 30, height: 30, borderRadius: 8, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.05)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.4)", textDecoration: "none", flexShrink: 0 }}>
-                    {s.icon}
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 20, marginBottom: 16 }}>
-                {[
-                  { heading: "Jobs", links: ["All open roles","Remote jobs","AI Engineering","ML Research",null] },
-                  { heading: "Explore", links: ["Startups","Founders","Investors","Funding rounds","Market Maps"] },
-                  { heading: "Categories", links: ["AI Agents","Infrastructure","AI Security","Healthcare AI","Legal AI"] },
-                  { heading: "Company", links: ["About us","Blog","Careers","API access","Contact"] },
-                ].map(col => (
-                  <div key={col.heading}>
-                    <div style={{ fontSize: 10.5, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: ".7px", color: "rgba(255,255,255,.3)", marginBottom: 12 }}>{col.heading}</div>
-                    {col.links.map(l => l === null ? (
-                      <div key="post-a-job" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "rgba(255,255,255,.45)", marginBottom: 8, cursor: "pointer" }}>
-                        Post a job
-                        <span style={{ fontSize: 9.5, fontWeight: 700, background: "#D92B2B", color: "#fff", padding: "1px 5px", borderRadius: 4, lineHeight: 1.4 }}>free</span>
-                      </div>
-                    ) : (
-                      <div key={l} style={{ fontSize: 12, color: "rgba(255,255,255,.45)", marginBottom: 8, cursor: "pointer" }}>{l}</div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <div style={{ background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 12, padding: 16 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#fff", marginBottom: 3 }}>The AI Intelligence Digest</div>
-                <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.35)", marginBottom: 10 }}>Weekly briefing on funding, launches, and hiring signals.</div>
-                <div style={{ display: "flex", border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, overflow: "hidden" }}>
-                  <input type="email" placeholder="Enter your email address" style={{ flex: 1, padding: "8px 12px", background: "rgba(255,255,255,.06)", border: "none", fontSize: 12, color: "#fff", fontFamily: "inherit", outline: "none" }} />
-                  <button style={{ background: "#D92B2B", color: "#fff", border: "none", padding: "0 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" as const }}>Subscribe</button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", flexWrap: "wrap" as const, gap: 8, borderTop: "1px solid rgba(255,255,255,.07)" }}>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.22)" }}>© 2025 Atlas Intelligence. All rights reserved.</div>
-            <nav style={{ display: "flex", gap: 16 }}>
-              {["Privacy","Terms","Cookies","Data sources","Sitemap"].map(l => (
-                <a key={l} href="#" style={{ fontSize: 11, color: "rgba(255,255,255,.28)", textDecoration: "none" }}>{l}</a>
-              ))}
-            </nav>
-          </div>
-        </footer>
       </div>
-
-      <style>{`
-        @keyframes pulse {
-          0%,100% { opacity:1; transform:scale(1) }
-          50% { opacity:.4; transform:scale(.65) }
-        }
-        ::-webkit-scrollbar { width: 3px }
-        ::-webkit-scrollbar-track { background: transparent }
-        ::-webkit-scrollbar-thumb { background: #D0D5DD; border-radius: 99px }
-
-        /* Fix #13 — dot-grid hero background */
-        .jh-grid {
-          background-image: radial-gradient(circle, rgba(16,24,40,.07) 1px, transparent 1px);
-          background-size: 22px 22px;
-          opacity: .6;
-        }
-
-        /* Fix #12 — big search focus-within */
-        .jh-big-search:focus-within {
-          border-color: #D92B2B !important;
-          background: #fff !important;
-          box-shadow: 0 0 0 3px rgba(217,43,43,.12), 0 2px 8px rgba(0,0,0,.06) !important;
-        }
-
-        /* Filter card hover */
-        .jh-filter-card:hover {
-          border-color: #D0D5DD !important;
-          box-shadow: 0 2px 8px rgba(16,24,40,.04) !important;
-        }
-
-        /* Smooth scrollbar for filter sidebar */
-        .jh-filter-sidebar::-webkit-scrollbar { width: 4px; }
-        .jh-filter-sidebar::-webkit-scrollbar-track { background: transparent; }
-        .jh-filter-sidebar::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 99px; }
-        .jh-filter-sidebar:hover::-webkit-scrollbar-thumb { background: #D0D5DD; }
-
-        /* Fix #5 — mobile responsiveness */
-        @media (max-width: 1024px) {
-          .jh-right-rail { display: none !important; }
-        }
-        @media (max-width: 768px) {
-          .jh-filter-sidebar { display: none !important; }
-          .jh-filter-btn { display: flex !important; }
-          .jh-right-rail { display: none !important; }
-          .jh-hero-viz { display: none !important; }
-        }
-        @media (max-width: 640px) {
-          .jh-featured-grid { grid-template-columns: 1fr !important; }
-          .jh-cross-links-grid { grid-template-columns: 1fr 1fr !important; }
-        }
-      `}</style>
-
-      {/* Fix #11 — Mobile filter drawer */}
-      {filterDrawerOpen && (
-        <>
-          <div onClick={() => setFilterDrawerOpen(false)}
-            style={{ position: "fixed", inset: 0, background: "rgba(16,24,40,.5)", zIndex: 200, backdropFilter: "blur(3px)", transition: "opacity .2s" }} />
-          <div style={{ position: "fixed", left: 0, top: 0, bottom: 0, width: 320, background: "#fff", zIndex: 201, overflowY: "auto", boxShadow: "8px 0 32px rgba(16,24,40,.15)", display: "flex", flexDirection: "column" }}>
-            {/* Header */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", borderBottom: "1px solid #EAECF0", flexShrink: 0, position: "sticky", top: 0, background: "#fff", zIndex: 1 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <svg width="16" height="16" fill="none" stroke="#101828" strokeWidth="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-                <span style={{ fontSize: 15, fontWeight: 700, color: "#101828" }}>Filters</span>
-              </div>
-              <button onClick={() => setFilterDrawerOpen(false)}
-                style={{ width: 32, height: 32, borderRadius: 8, border: "1px solid #EAECF0", background: "#F8F9FB", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#475467", fontSize: 18 }}>×</button>
-            </div>
-
-            {/* Active filter pills */}
-            <div style={{ padding: "12px 20px", borderBottom: "1px solid #EAECF0", display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {activeFilters.map(tag => (
-                <div key={tag} onClick={() => removeFilter(tag)} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 500, padding: "4px 10px", borderRadius: 99, background: "#FEF2F2", color: "#D92B2B", border: "1px solid #FECACA", cursor: "pointer", transition: "all .15s" }}>
-                  {tag} <span style={{ fontSize: 13, lineHeight: 1, opacity: .7 }}>×</span>
-                </div>
-              ))}
-              {activeFilters.length === 0 && (
-                <span style={{ fontSize: 12, color: "#98A2B3" }}>No active filters</span>
-              )}
-            </div>
-
-            {/* Filter sections */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "14px 20px" }}>
-              {[
-                { title: "Job category", items: [["All AI Jobs","12.4k",true],["AI Engineering","4.2k",false],["ML Research","1.9k",false],["AI Product","1.4k",false],["Data Science","2.1k",false],["MLOps / Infra","1.6k",false]] as [string,string,boolean][] },
-                { title: "Work mode", items: [["Remote","9.9k",true],["Hybrid","2.8k",false],["On-site","1.2k",false]] as [string,string,boolean][] },
-                { title: "Job type", items: [["Full-time","8.2k",true],["Contract","2.4k",false],["Part-time","1.1k",false],["Internship","680",false]] as [string,string,boolean][] },
-                { title: "Experience level", items: [["Entry level","1.4k",false],["Mid-level","4.3k",true],["Senior","5.1k",true],["Staff / Principal","1.6k",false]] as [string,string,boolean][] },
-                { title: "Company stage", items: [["Pre-seed / Seed","2.2k",false],["Series A–B","4.8k",true],["Series C+","3.1k",false]] as [string,string,boolean][] },
-              ].map(section => (
-                <FilterSection key={section.title} title={section.title} items={section.items} />
-              ))}
-            </div>
-
-            {/* Sticky footer */}
-            <div style={{ padding: "14px 20px", borderTop: "1px solid #EAECF0", background: "#fff", flexShrink: 0, display: "flex", gap: 10 }}>
-              <button
-                style={{ flex: 1, background: "#F8F9FB", color: "#475467", border: "1px solid #EAECF0", padding: "11px", borderRadius: 10, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
-                Clear all
-              </button>
-              <button onClick={() => setFilterDrawerOpen(false)}
-                style={{ flex: 2, background: "#D92B2B", color: "#fff", border: "none", padding: "11px", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                Show 12,418 jobs
-              </button>
-            </div>
-          </div>
-        </>
-      )}
+      <div className="flex items-center justify-end gap-2 flex-shrink-0 pl-[54px] sm:pl-0">
+        <button className="h-9 px-4 text-[12.5px] font-bold text-[#344054] bg-white border border-[#d0d5dd] rounded-lg hover:bg-[#f9fafb] transition-colors cursor-pointer">
+          Save
+        </button>
+        <button className="h-9 px-4 text-[12.5px] font-bold text-white bg-[#f2135d] rounded-lg hover:bg-[#d90f52] transition-colors cursor-pointer">
+          Apply
+        </button>
+      </div>
     </div>
   );
 }
 
-// ── Tiny helper components ────────────────────────────────────────────────
-
-function SectionLabel({ text }: { text: string }) {
+function SectionHeader({ title, linkText, onClick }: { title: string; linkText: string; onClick?: () => void }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: ".6px", color: "#98A2B3", marginBottom: 10 }}>
-      {text}
-      <div style={{ flex: 1, height: 1, background: "#EAECF0" }} />
-    </div>
-  );
-}
-
-function FilterSection({ title, items }: { title: string; items: [string, string, boolean][] }) {
-  const [checked, setChecked] = useState<Set<string>>(new Set(items.filter(i => i[2]).map(i => i[0])));
-  const [collapsed, setCollapsed] = useState(false);
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-  const toggle = (label: string) => setChecked(prev => { const s = new Set(prev); s.has(label) ? s.delete(label) : s.add(label); return s; });
-
-  const activeCount = checked.size;
-
-  return (
-    <div className="jh-filter-card" style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, overflow: "hidden", marginBottom: 10, marginRight: 18, transition: "border-color .2s, box-shadow .2s" }}>
-      {/* Collapsible header */}
-      <button
-        onClick={() => setCollapsed(c => !c)}
-        style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 14px", cursor: "pointer", background: "transparent", border: "none", borderBottom: collapsed ? "none" : "1px solid #EAECF0", fontFamily: "inherit" }}
+    <div className="flex items-center justify-between mt-6 mb-2.5 pb-2.5 border-b border-[#eaecf0]">
+      <h2 className="text-[18px] font-extrabold text-[#101828] tracking-tight">{title}</h2>
+      <button 
+        onClick={onClick}
+        className="flex items-center gap-1 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] transition-colors cursor-pointer bg-transparent border-none outline-none"
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".6px", color: "#475467" }}>{title}</span>
-          {activeCount > 0 && (
-            <span style={{ fontSize: 9.5, fontWeight: 700, minWidth: 18, height: 18, borderRadius: 99, background: "#D92B2B", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 5px" }}>
-              {activeCount}
-            </span>
-          )}
-        </div>
-        <svg
-          width="12" height="12" fill="none" stroke="#98A2B3" strokeWidth="2" viewBox="0 0 24 24"
-          style={{ transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)", transition: "transform .2s ease", flexShrink: 0 }}
-        >
-          <polyline points="6 9 12 15 18 9" />
+        {linkText}
+        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
         </svg>
       </button>
-
-      {/* Collapsible body with animation */}
-      <div style={{ maxHeight: collapsed ? 0 : 500, overflow: "hidden", transition: "max-height .3s cubic-bezier(.4,0,.2,1)", opacity: collapsed ? 0 : 1 }}>
-        <div style={{ padding: "6px 14px 12px" }}>
-          {items.map(([label, count]) => {
-            const isChecked = checked.has(label);
-            const isHovered = hoveredItem === label;
-            return (
-              <div
-                key={label}
-                onClick={() => toggle(label)}
-                onMouseEnter={() => setHoveredItem(label)}
-                onMouseLeave={() => setHoveredItem(null)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", marginBottom: 2,
-                  cursor: "pointer", borderRadius: 8,
-                  background: isHovered ? (isChecked ? "#FEF2F2" : "#F8F9FB") : "transparent",
-                  transition: "background .15s ease",
-                }}
-              >
-                {/* Animated checkbox */}
-                <div style={{
-                  width: 16, height: 16, borderRadius: 5, flexShrink: 0,
-                  border: `1.5px solid ${isChecked ? "#D92B2B" : isHovered ? "#98A2B3" : "#D0D5DD"}`,
-                  background: isChecked ? "#D92B2B" : "transparent",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  transition: "all .15s ease",
-                  boxShadow: isChecked ? "0 1px 3px rgba(217,43,43,.25)" : "none",
-                }}>
-                  {isChecked && (
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                      <polyline points="2,5 4,7 8,3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </div>
-                <span style={{ fontSize: 12.5, color: isChecked ? "#101828" : "#475467", flex: 1, fontWeight: isChecked ? 600 : 400, transition: "color .15s" }}>{label}</span>
-                <span style={{ fontSize: 10.5, color: isChecked ? "#D92B2B" : "#98A2B3", background: isChecked ? "#FEF2F2" : "#F8F9FB", padding: "2px 7px", borderRadius: 20, fontWeight: 500, transition: "all .15s" }}>{count}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }
 
-// ── Popover Filter Panel (interactive checkboxes) ─────────────────────────
-const POPOVER_FILTER_DATA: Record<string, { heading: string; items: [string, string, boolean][] }> = {
-  category: { heading: "Job Category", items: [["All AI Jobs","12.4k",true],["AI Engineering","4.2k",false],["ML Research","1.9k",false],["AI Product","1.4k",false],["AI Design","680",false],["Data Science","2.1k",false],["MLOps / Infra","1.6k",false],["AI Sales / GTM","940",false]] },
-  workmode: { heading: "Work Mode", items: [["Remote","9.9k",true],["Hybrid","2.8k",false],["On-site","1.2k",false]] },
-  type: { heading: "Job Type", items: [["Full-time","8.2k",true],["Contract","2.4k",false],["Part-time","1.1k",false],["Internship","680",false]] },
-  exp: { heading: "Experience Level", items: [["Entry level","1.4k",false],["Mid-level","4.3k",true],["Senior","5.1k",true],["Staff / Principal","1.6k",false],["Director+","820",false]] },
-  equity: { heading: "Equity", items: [["Any equity","6.4k",false],["0.1% – 0.5%","3.1k",false],["0.5%+","880",false]] },
-  stage: { heading: "Company Stage", items: [["Pre-seed / Seed","2.2k",false],["Series A–B","4.8k",true],["Series C+","3.1k",false],["Public / Post-IPO","2.3k",false]] },
-  size: { heading: "Company Size", items: [["1–10","980",false],["11–50","2.4k",false],["51–200","3.8k",false],["201–1000","3.1k",false],["1000+","2.1k",false]] },
-  region: { heading: "Region", items: [["Worldwide","9.1k",true],["North America","4.8k",false],["Europe","2.6k",false],["Asia-Pacific","1.7k",false],["India","960",false],["Latin America","420",false]] },
-  posted: { heading: "Posted Within", items: [["Last 24 hours","312",false],["Last 7 days","2.1k",true],["Last 30 days","6.4k",false],["Any time","12.4k",false]] },
+// ─── Filter Logic Helpers ───
+const matchExpertise = (jobTitle: string, category: string, filter: string | null) => {
+  if (!filter) return true;
+  const f = filter.toLowerCase();
+  const title = jobTitle.toLowerCase();
+  const cat = category.toLowerCase();
+  
+  if (f === "engineering") return cat === "engineering" || title.includes("engineer") || title.includes("developer") || title.includes("qa");
+  if (f === "back-end development") return title.includes("backend") || title.includes("software engineer") || title.includes("engineer") || title.includes("systems");
+  if (f === "product") return cat === "product" || title.includes("product");
+  if (f === "project management") return title.includes("manager") || title.includes("product manager") || title.includes("project");
+  if (f === "sales") return cat === "sales" || title.includes("sales") || title.includes("account") || title.includes("executive");
+  if (f === "sales & account management") return title.includes("sales") || title.includes("account") || title.includes("manager");
+  if (f === "design & creative") return title.includes("designer") || title.includes("creative") || title.includes("ux") || title.includes("ui");
+  if (f === "data science") return title.includes("data science") || title.includes("analyst") || title.includes("data");
+  if (f === "data & analytics") return title.includes("data") || title.includes("analytics") || title.includes("analyst");
+  if (f === "finance") return title.includes("finance") || title.includes("financial") || title.includes("accounting");
+  if (f === "accounting") return title.includes("accountant") || title.includes("accounting");
+  if (f === "marketing") return title.includes("marketing") || title.includes("growth") || title.includes("advocate");
+  
+  return cat.includes(f) || title.includes(f);
 };
 
-function PopoverFilterPanel({ activeTab, salMin, salMax, setSalMin, setSalMax }: { activeTab: string; salMin: number; salMax: number; setSalMin: (v: number) => void; setSalMax: (v: number) => void }) {
-  // Each tab has its own checked state
-  const [checkedMap, setCheckedMap] = useState<Record<string, Set<string>>>(() => {
-    const map: Record<string, Set<string>> = {};
-    Object.entries(POPOVER_FILTER_DATA).forEach(([key, { items }]) => {
-      map[key] = new Set(items.filter(i => i[2]).map(i => i[0]));
-    });
-    return map;
-  });
+const matchLocation = (jobLocation: string, filter: string | null) => {
+  if (!filter) return true;
+  const f = filter.toLowerCase();
+  const loc = jobLocation.toLowerCase();
+  
+  if (f === "remote") return loc.includes("remote");
+  return loc.includes(f);
+};
 
-  const toggleItem = (tab: string, label: string) => {
-    setCheckedMap(prev => {
-      const updated = { ...prev };
-      const s = new Set(updated[tab]);
-      s.has(label) ? s.delete(label) : s.add(label);
-      updated[tab] = s;
-      return updated;
-    });
+// ─── Main Jobs Page Content ───
+function JobsContent() {
+  const [email, setEmail] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [activeExpertise, setActiveExpertise] = useState<string | null>(null);
+  const [activeLocation, setActiveLocation] = useState<string | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+
+  const searchParams = useSearchParams();
+
+  // Check URL params on parameter changes (handles back/forward and sidebar navigation)
+  useEffect(() => {
+    const jobId = searchParams.get("jobId");
+    const category = searchParams.get("category");
+    
+    if (jobId) {
+      setActiveJobId(jobId);
+    } else {
+      setActiveJobId(null);
+    }
+    
+    if (category) {
+      setSelectedCategory(category);
+      if (category === "engineering") {
+        setActiveExpertise("Engineering");
+      } else if (category === "product") {
+        setActiveExpertise("Product");
+      } else if (category === "design") {
+        setActiveExpertise("Design & Creative");
+      } else {
+        setActiveExpertise(null);
+      }
+    } else {
+      setSelectedCategory(null);
+      setActiveExpertise(null);
+    }
+  }, [searchParams]);
+
+  const handleJobClick = (jobId: string, fromView?: 'dashboard' | 'directory') => {
+    setActiveJobId(jobId);
+    const params = new URLSearchParams(window.location.search);
+    params.set("jobId", jobId);
+    if (fromView) {
+      // Silence eslint unused warning
+    }
+    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
   };
 
-  if (activeTab === "salary") {
-    return (
-      <>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".6px", color: "#98A2B3", marginBottom: 10 }}>Salary Range (USD/yr)</div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#475467", marginBottom: 8, fontWeight: 500 }}>
-          <span>Min: <strong style={{ color: "#D92B2B" }}>${salMin}k</strong></span>
-          <span>Max: <strong style={{ color: "#D92B2B" }}>${salMax}k</strong></span>
-        </div>
-        <input type="range" min={40} max={400} value={salMin} onChange={e => setSalMin(+e.target.value)} style={{ width: "100%", accentColor: "#D92B2B", marginBottom: 8 }} />
-        <input type="range" min={40} max={500} value={salMax} onChange={e => setSalMax(+e.target.value)} style={{ width: "100%", accentColor: "#D92B2B" }} />
-      </>
-    );
-  }
+  const handleBackToJobs = () => {
+    setActiveJobId(null);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("jobId");
+    const searchStr = params.toString();
+    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
+    window.history.pushState(null, "", newUrl);
+  };
 
-  const data = POPOVER_FILTER_DATA[activeTab];
-  if (!data) return null;
-  const checked = checkedMap[activeTab] || new Set();
+  // Helper to open details view with proper initial filters
+  const handleCategorySelect = (category: string) => {
+    setSelectedCategory(category);
+    if (category === "engineering") {
+      setActiveExpertise("Engineering");
+    } else if (category === "product") {
+      setActiveExpertise("Product");
+    } else if (category === "design") {
+      setActiveExpertise("Design & Creative");
+    } else {
+      setActiveExpertise(null);
+    }
+    setActiveLocation(null);
+
+    const params = new URLSearchParams(window.location.search);
+    params.set("category", category);
+    params.delete("jobId"); // Clear job detail if changing category
+    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
+  };
+
+  const handleBackToDashboard = () => {
+    setSelectedCategory(null);
+    setActiveExpertise(null);
+    setActiveLocation(null);
+    
+    const params = new URLSearchParams(window.location.search);
+    params.delete("category");
+    params.delete("jobId");
+    const searchStr = params.toString();
+    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
+    window.history.pushState(null, "", newUrl);
+  };
+
+  // Filter companies and jobs dynamically based on sidebar filter states
+  const filteredCompanies = COMPANY_JOBS.map(company => {
+    const matchingJobs = company.jobs.filter(job => {
+      const expMatch = matchExpertise(job.title, job.category, activeExpertise);
+      const locMatch = matchLocation(job.location, activeLocation);
+      return expMatch && locMatch;
+    });
+    return { ...company, jobs: matchingJobs };
+  }).filter(company => company.jobs.length > 0);
 
   return (
-    <>
-      <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".6px", color: "#98A2B3", marginBottom: 10 }}>{data.heading}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 16px" }}>
-        {data.items.map(([label, count]) => {
-          const isOn = checked.has(label);
-          return (
-            <div key={label} onClick={() => toggleItem(activeTab, label)}
-              style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 8px", cursor: "pointer", borderRadius: 8, transition: "background .12s", background: isOn ? "#FEF2F2" : "transparent" }}
-              onMouseEnter={e => { if (!isOn) (e.currentTarget as HTMLDivElement).style.background = "#F8F9FB"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = isOn ? "#FEF2F2" : "transparent"; }}
+    <div className="min-h-screen bg-[#F8F9FB] flex">
+      {/* Sidebar navigation */}
+      <Sidebar />
+
+      {/* Main Container */}
+      <div className="flex-1 lg:pl-[250px] flex flex-col min-w-0">
+        {/* Navbar / TopBar */}
+        <TopBar />
+        
+        {/* Content Wrapper */}
+        <div className="pt-[76px] px-6 md:px-8 pb-8 max-w-[1280px] mx-auto w-full flex flex-col gap-8">
+      
+      {activeJobId ? (
+        <JobDetailView 
+          jobId={activeJobId} 
+          onBack={handleBackToJobs}
+          onJobSelect={handleJobClick}
+        />
+      ) : selectedCategory ? (
+        // ─── Wellfound-Style Jobs Directory Page (Category Detail View) ───
+        <div className="flex flex-col min-h-screen">
+          {/* Header Bar */}
+          <div className="bg-white border-b border-[#eaecf0] py-4 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
+            <button 
+              onClick={handleBackToDashboard}
+              className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] border border-[#eaecf0] rounded-xl hover:bg-[#f9fafb] transition-all cursor-pointer shadow-sm bg-white"
             >
-              <div style={{ width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isOn ? "#D92B2B" : "#D0D5DD"}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: isOn ? "#D92B2B" : "transparent", transition: "all .12s", boxShadow: isOn ? "0 1px 3px rgba(217,43,43,.2)" : "none" }}>
-                {isOn && (
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <polyline points="2,5 4,7 8,3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+              <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="mr-0.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+              </svg>
+              Back to dashboard
+            </button>
+          </div>
+
+          <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-2 w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              
+              {/* Left Column: Company list cards (75% split) */}
+              <div className="lg:col-span-9 flex flex-col gap-6 min-w-0">
+                {filteredCompanies.length > 0 ? (
+                  filteredCompanies.map(company => (
+                    <div key={company.id} className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm flex flex-col hover:shadow-md transition-all">
+                      {/* Company Header Info */}
+                      <div className="flex items-start gap-4">
+                        {company.logo}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-[17px] font-extrabold text-[#101828] leading-tight">
+                              {company.name}
+                            </h3>
+                            <span className="text-[#16a34a] font-extrabold text-[10.5px] px-2 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] inline-flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+                              Actively Hiring
+                            </span>
+                          </div>
+                          <p className="text-[13.5px] text-[#475467] font-semibold mt-1">
+                            {company.tagline}
+                          </p>
+                          <span className="text-[11.5px] text-[#98a2b3] font-bold mt-1.5 block">
+                            {company.size}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Company Details Badges */}
+                      <div className="flex flex-wrap gap-2 mt-4">
+                        {company.badges.map((badge, idx) => (
+                          <span key={idx} className="px-2.5 py-1 bg-[#f2f4f7] border border-[#e4e7ec] rounded-lg text-xs font-bold text-[#475467]">
+                            {badge}
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* Jobs Grouped inside Company Card */}
+                      <div className="border-t border-[#f2f4f7] mt-5 pt-3 flex flex-col">
+                        {company.jobs.map(job => (
+                          <div key={job.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-[#f2f4f7] last:border-b-0 gap-4">
+                            {/* Job Info Details */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center flex-wrap gap-2">
+                                <h4 
+                                  onClick={() => handleJobClick(job.id, 'directory')}
+                                  className="text-[15px] font-bold text-[#101828] hover:text-[#f2135d] cursor-pointer transition-colors leading-snug"
+                                >
+                                  {job.title}
+                                </h4>
+                                <span className="px-2 py-0.5 bg-[#f2f4f7] border border-[#e4e7ec] rounded-md text-[11px] font-bold text-[#475467]">
+                                  {job.type}
+                                </span>
+                              </div>
+                              
+                              {/* Job Metadata Icons Row */}
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[12.5px] text-[#475467] font-semibold">
+                                <div className="flex items-center gap-1">
+                                  <SalaryIcon />
+                                  <span>{job.salary}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <LocationIcon />
+                                  <span>{job.location}</span>
+                                </div>
+                                {job.experience && (
+                                  <div className="flex items-center gap-1">
+                                    <ExperienceIcon />
+                                    <span>{job.experience}</span>
+                                  </div>
+                                )}
+                                {job.equity && (
+                                  <div className="flex items-center gap-1">
+                                    <EquityIcon />
+                                    <span>{job.equity}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Job Actions */}
+                            <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0 border-t border-dashed border-[#f2f4f7] sm:border-none pt-3 sm:pt-0">
+                              <span className="text-[11.5px] font-bold text-[#98a2b3] sm:mr-2">
+                                {job.postedTime}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button className="h-10 px-4 flex items-center justify-center gap-2 border border-[#f2135d] text-[#f2135d] hover:bg-[#fff0f2] active:scale-[0.98] rounded-xl text-[13px] font-extrabold transition-all shadow-sm cursor-pointer bg-white">
+                                  <HeartIcon />
+                                  Save
+                                </button>
+                                <button className="h-10 px-4 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer">
+                                  Apply
+                                </button>
+                              </div>
+                            </div>
+
+                          </div>
+                        ))}
+                      </div>
+
+                    </div>
+                  ))
+                ) : (
+                  <div className="bg-white border border-[#eaecf0] rounded-2xl p-10 text-center shadow-sm">
+                    <h3 className="text-lg font-bold text-[#101828]">No matching jobs found</h3>
+                    <p className="text-sm text-[#475467] mt-1">Try resetting your filters on the right sidebar.</p>
+                    <button 
+                      onClick={() => {
+                        setActiveExpertise(null);
+                        setActiveLocation(null);
+                      }}
+                      className="mt-4 px-4 py-2 bg-[#f2135d] hover:bg-[#db0f52] text-white text-[13px] font-bold rounded-xl shadow-sm transition-all cursor-pointer"
+                    >
+                      Clear all filters
+                    </button>
+                  </div>
                 )}
               </div>
-              <span style={{ fontSize: 12.5, color: isOn ? "#101828" : "#475467", flex: 1, fontWeight: isOn ? 600 : 400, transition: "color .12s" }}>{label}</span>
-              <span style={{ fontSize: 11, color: isOn ? "#D92B2B" : "#98A2B3", fontWeight: 500, transition: "color .12s" }}>{count}</span>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  );
-}
 
-function RailCard({ title, linkText, children }: { title: string; linkText?: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: "#fff", border: "1px solid #EAECF0", borderRadius: 12, overflow: "hidden", marginBottom: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px 10px", borderBottom: "1px solid #EAECF0" }}>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: "#101828" }}>{title}</span>
-        {linkText && <a href="#" style={{ fontSize: 11.5, fontWeight: 500, color: "#D92B2B", textDecoration: "none" }}>{linkText}</a>}
+              {/* Right Column: Dynamic Sidebars (25% split) */}
+              <div className="lg:col-span-3 flex flex-col gap-6">
+                
+                {/* Dynamic Sidebar 1: Expertise */}
+                <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-[#f2f4f7] pb-3 mb-3">
+                    <ExpertiseIconSidebar />
+                    <h3 className="text-[15px] font-black text-[#101828] uppercase tracking-wider">
+                      Expertise
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-col gap-1 max-h-[380px] overflow-y-auto pr-1 scrollbar-thin">
+                    {[
+                      "Accounting",
+                      "Accommodations",
+                      "Back-End Development",
+                      "Data & Analytics",
+                      "Data Science",
+                      "Design & Creative",
+                      "Engineering",
+                      "Finance",
+                      "Marketing",
+                      "Operations",
+                      "Product",
+                      "Project Management",
+                      "Recruiting",
+                      "Sales",
+                      "Sales & Account Management"
+                    ].map(exp => {
+                      const isActive = activeExpertise === exp;
+                      return (
+                        <button
+                          key={exp}
+                          onClick={() => setActiveExpertise(isActive ? null : exp)}
+                          className={`w-full text-left py-2 px-3 text-[13px] font-bold rounded-xl transition-all flex items-center justify-between cursor-pointer border border-transparent ${
+                            isActive 
+                              ? "bg-[#fff0f2] text-[#f2135d] border-[#ffd0db]" 
+                              : "text-[#475467] hover:text-[#f2135d] hover:bg-[#f9fafb]"
+                          }`}
+                        >
+                          <span>{exp}</span>
+                          {isActive && (
+                            <svg className="w-4 h-4 text-[#f2135d]" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dynamic Sidebar 2: Explore Locations */}
+                <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-[#f2f4f7] pb-3 mb-3">
+                    <LocationIconSidebar />
+                    <h3 className="text-[15px] font-black text-[#101828] uppercase tracking-wider">
+                      Explore locations
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-col gap-1 max-h-[380px] overflow-y-auto pr-1 scrollbar-thin">
+                    {[
+                      "San Francisco",
+                      "Los Angeles",
+                      "Boston",
+                      "Chicago",
+                      "Seattle",
+                      "Austin",
+                      "New York",
+                      "Denver",
+                      "Washington DC",
+                      "Atlanta",
+                      "Remote",
+                      "London",
+                      "Toronto",
+                      "Berlin",
+                      "Singapore",
+                      "Sydney",
+                      "Tokyo"
+                    ].map(loc => {
+                      const isActive = activeLocation === loc;
+                      return (
+                        <button
+                          key={loc}
+                          onClick={() => setActiveLocation(isActive ? null : loc)}
+                          className={`w-full text-left py-2 px-3 text-[13px] font-bold rounded-xl transition-all flex items-center justify-between cursor-pointer border border-transparent ${
+                            isActive 
+                              ? "bg-[#fff0f2] text-[#f2135d] border-[#ffd0db]" 
+                              : "text-[#475467] hover:text-[#f2135d] hover:bg-[#f9fafb]"
+                          }`}
+                        >
+                          <span>{loc}</span>
+                          {isActive && (
+                            <svg className="w-4 h-4 text-[#f2135d]" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  
+                  <button 
+                    onClick={() => setActiveLocation(null)}
+                    className="w-full mt-4 text-[13px] font-extrabold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left pl-3 flex items-center gap-1 cursor-pointer"
+                  >
+                    View all locations
+                    <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                    </svg>
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      ) : (
+        // ─── Main Dashboard Page View ───
+        <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-2">
+          
+          {/* Top Grid Layout (75/25 split: 9 cols left, 3 cols right in a 12-column grid) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            {/* LEFT: Carousel area & Job Lists (75% width) */}
+            <div className="lg:col-span-9 flex flex-col min-w-0">
+              
+              {/* Carousel Header */}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[19px] font-extrabold text-[#101828] tracking-tight font-heading">
+                  Trending startups hiring now
+                </h2>
+                <button 
+                  onClick={() => handleCategorySelect("all")}
+                  className="flex items-center gap-1.5 text-[13px] font-bold text-[#344054] hover:text-[#f2135d] transition-all group cursor-pointer bg-transparent border-none outline-none"
+                >
+                  View all companies
+                  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="transform group-hover:translate-x-0.5 transition-transform">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div className="relative mb-6">
+                {/* Carousel Cards */}
+                <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none lg:grid lg:grid-cols-4 lg:overflow-x-visible lg:pb-0">
+                  <StartupCard
+                    name="OpenAI"
+                    logoElem={<OpenAILogo />}
+                    tagline="Building safe & beneficial AGI"
+                    websiteUrl="https://openai.com"
+                    stats={[
+                      { icon: <PeopleIcon />, value: "15,000+" },
+                      { icon: <BriefcaseIcon />, value: "84" },
+                      { icon: <ShieldIcon />, value: "Private" },
+                    ]}
+                  />
+                  <StartupCard
+                    name="Anthropic"
+                    logoElem={<AnthropicLogo />}
+                    tagline="AI safety & research lab"
+                    websiteUrl="https://anthropic.com"
+                    stats={[
+                      { icon: <PeopleIcon />, value: "1,200+" },
+                      { icon: <BriefcaseIcon />, value: "51" },
+                      { icon: <NetworkIcon />, value: "Series B" },
+                    ]}
+                  />
+                  <StartupCard
+                    name="Cursor"
+                    logoElem={<CursorLogo />}
+                    tagline="AI-first code editor"
+                    websiteUrl="https://cursor.com"
+                    stats={[
+                      { icon: <PeopleIcon />, value: "65+" },
+                      { icon: <BriefcaseIcon />, value: "28" },
+                      { icon: <NetworkIcon />, value: "Series A" },
+                    ]}
+                  />
+                  <StartupCard
+                    name="Mistral AI"
+                    logoElem={<MistralLogo />}
+                    tagline="Frontier generative AI models"
+                    websiteUrl="https://mistral.ai"
+                    stats={[
+                      { icon: <PeopleIcon />, value: "250+" },
+                      { icon: <BriefcaseIcon />, value: "20" },
+                      { icon: <NetworkIcon />, value: "Series B" },
+                    ]}
+                  />
+                </div>
+
+                {/* Next arrow button */}
+                <button 
+                  onClick={() => handleCategorySelect("all")}
+                  className="absolute right-[-16px] top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#eaecf0] shadow-md flex items-center justify-center hover:bg-[#f9fafb] hover:scale-105 active:scale-95 transition-all z-10 cursor-pointer hidden lg:flex"
+                >
+                  <svg width="15" height="15" fill="none" stroke="#344054" strokeWidth="2.8" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                  </svg>
+                </button>
+              </div>
+
+              {/* Jobs listings sections enclosed in rounded white cards with borders */}
+              <div className="flex flex-col mt-4">
+                
+                {/* Category 1 */}
+                <div>
+                  <SectionHeader title="Trending startup jobs" linkText="View all jobs" onClick={() => handleCategorySelect("trending")}/>
+                  <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
+                    {TRENDING_JOBS.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Category 2 */}
+                <div>
+                  <SectionHeader title="Engineering jobs" linkText="View all engineering jobs" onClick={() => handleCategorySelect("engineering")}/>
+                  <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
+                    {ENGINEERING_JOBS.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Category 3 */}
+                <div>
+                  <SectionHeader title="Product jobs" linkText="View all product jobs" onClick={() => handleCategorySelect("product")}/>
+                  <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
+                    {PRODUCT_JOBS.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Category 4 */}
+                <div>
+                  <SectionHeader title="Design jobs" linkText="View all design jobs" onClick={() => handleCategorySelect("design")}/>
+                  <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
+                    {DESIGN_JOBS.map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === DESIGN_JOBS.length - 1} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Load more button */}
+                <div className="flex justify-center mt-6 mb-4">
+                  <button 
+                    onClick={() => handleCategorySelect("all")}
+                    className="flex items-center gap-2 px-6 py-2.5 text-[13.5px] font-bold text-[#344054] bg-white border border-[#d0d5dd] rounded-xl shadow-sm hover:bg-[#f9fafb] hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    Load more jobs
+                    <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                    </svg>
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* RIGHT: Stacked Sidebar Widgets (25% width / 3 cols of 12-col grid) */}
+            <div className="lg:col-span-3 flex flex-col gap-6">
+              
+              {/* Widget 1: Inbox Sign up */}
+              <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
+                <h3 className="text-[17px] font-extrabold text-[#101828] leading-tight mb-2.5">
+                  Get new jobs in<br/>your inbox
+                </h3>
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
+                  Join 50K+ professionals getting AI jobs handpicked daily.
+                </p>
+                
+                <div className="flex flex-col gap-3">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    className="w-full h-11 px-3.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] outline-none focus:border-[#f2135d] focus:ring-1 focus:ring-[#f2135d] transition-all bg-white"
+                  />
+                  <button className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
+                    Sign up
+                  </button>
+                </div>
+
+                <div className="text-center text-xs font-bold text-[#98a2b3] my-3.5">or</div>
+
+                <button className="w-full h-11 bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] active:scale-[0.98] text-[#344054] font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer mb-3.5">
+                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.85z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                  Sign up with Google
+                </button>
+                
+                <div className="text-[11.5px] text-[#98a2b3] text-center font-medium mt-0.5">
+                  No spam. Unsubscribe anytime.
+                </div>
+              </div>
+
+              {/* Widget 2: Level up your job search */}
+              <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
+                <h3 className="text-[16px] font-extrabold text-[#101828] mb-4">
+                  Level up your job search
+                </h3>
+                <div className="flex flex-col gap-4 mb-5.5">
+                  {[
+                    { icon: <SearchIcon/>, text: "Unique jobs in niche industries" },
+                    { icon: <DollarIcon/>, text: "Set salary & equity upfront" },
+                    { icon: <FilterIcon/>, text: "Personalized job filters" },
+                    { icon: <ResumeIcon/>, text: "Showcase skills beyond a resume" },
+                    { icon: <RecruiterIcon/>, text: "Let founders and recruiters reach out" },
+                  ].map((item, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className="mt-0.5 flex-shrink-0">{item.icon}</div>
+                      <span className="text-[13px] text-[#475467] font-medium leading-tight">
+                        {item.text}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <button 
+                  onClick={() => handleCategorySelect("all")}
+                  className="w-full h-11 bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] active:scale-[0.98] text-[#101828] font-extrabold text-[13.5px] rounded-xl transition-all shadow-sm cursor-pointer"
+                >
+                  Sign up & search
+                </button>
+              </div>
+
+              {/* Widget 3: Know your worth */}
+              <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 shadow-sm">
+                <h3 className="text-[16px] font-extrabold text-[#101828] mb-2">
+                  Know your worth
+                </h3>
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
+                  Know your worth. Filter by industry, job title, location & more.
+                </p>
+                <button 
+                  onClick={() => handleCategorySelect("all")}
+                  className="w-full h-11 bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] active:scale-[0.98] text-[#101828] font-extrabold text-[13.5px] rounded-xl transition-all shadow-sm cursor-pointer"
+                >
+                  Salary calculator
+                </button>
+              </div>
+
+              {/* Widget 4: Never miss the right opportunity */}
+              <div className="bg-[#fff8f9] border border-[#ffd0db] rounded-2xl p-6 shadow-sm flex flex-col items-start">
+                <div className="w-10 h-10 rounded-full bg-white border border-[#ffd0db] flex items-center justify-center mb-4">
+                  <svg className="w-5.5 h-5.5 text-[#f2135d]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a3 3 0 11-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                  </svg>
+                </div>
+                <h3 className="text-[16px] font-extrabold text-[#101828] leading-tight mb-2">
+                  Never miss the right opportunity
+                </h3>
+                <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
+                  Get notified when new AI jobs match your interests and skills.
+                </p>
+                <button className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
+                  Create job alert
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      )}
+        </div>
       </div>
-      {children}
     </div>
+  );
+} 
+
+export default function JobsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#F8F9FB] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#f2135d]"></div>
+      </div>
+    }>
+      <JobsContent />
+    </Suspense>
   );
 }

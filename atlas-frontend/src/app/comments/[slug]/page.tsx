@@ -198,8 +198,8 @@ export default function CommentsPage({ params }: PageProps) {
 
           </div>
         </div>
-        <Footer />
       </div>
+      <Footer plClassName="lg:pl-[250px]" />
     </div>
   );
 }

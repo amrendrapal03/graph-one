@@ -437,7 +437,7 @@ function AllStartupsContent() {
             </div>
           )}
         </main>
-        <Footer />
+        <Footer plClassName="lg:pl-0" />
       </div>
 
     </div>

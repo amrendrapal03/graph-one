@@ -379,7 +379,7 @@ export default function JobsPage() {
   const SIDEBAR_W = 250;
 
   return (
-    <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: "#F8F9FB", minHeight: "100vh", color: "#101828", fontSize: 14, lineHeight: 1.5, WebkitFontSmoothing: "antialiased" as const }}>
+    <div style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif", background: "#F8F9FB", minHeight: "100vh", color: "#101828", fontSize: 14, lineHeight: 1.5, WebkitFontSmoothing: "antialiased" as const }}>
       <Sidebar />
 
       {/* Mobile sidebar overlay */}

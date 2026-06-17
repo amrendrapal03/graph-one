@@ -19,7 +19,7 @@ export const ALL_STARTUPS: Startup[] = [
   // ── GENERATIVE AI ────────────────────────────────────────────
   { id:"openai", name:"OpenAI", slug:"openai", website:"openai.com", founded:2015,
     hqCity:"San Francisco", hqCountry:"USA", category:"Generative AI", badgeColor:"blue",
-    employees:"1,000+", totalFunding:"$63B+", latestRound:"Private", leadInvestor:"Microsoft",
+    employees:"1,000+", totalFunding:"$122B+", latestRound:"Private", leadInvestor:"Microsoft",
     founders:["Sam Altman","Greg Brockman"], description:"Research and deployment company building safe AGI that benefits all of humanity.",
     shortDesc:"AI research and deployment company building safe AGI.",
     logoInitial:"O", logoBg:"#000000", logoColor:"#FFFFFF",

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Sidebar from '@/components/layout/Sidebar';
+import TopBar from '@/components/layout/TopBar';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -259,7 +261,12 @@ export default function FundingPage() {
   };
 
   return (
-    <div id="advanced-funding-terminal" className="space-y-6 text-left animate-[fadeIn_0.2s_ease-out]">
+    <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <Sidebar />
+      <TopBar />
+
+      <main className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+        <div id="advanced-funding-terminal" className="space-y-6 text-left animate-[fadeIn_0.2s_ease-out] px-6 lg:px-10 py-8">
       
       {/* Dynamic Success alerts */}
       {successToast && (
@@ -889,6 +896,8 @@ export default function FundingPage() {
 
       </div>
 
+        </div>
+      </main>
     </div>
   );
 }

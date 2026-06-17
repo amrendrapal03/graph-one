@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SignalProvider, useSignals } from "@/context/SignalContext";
 import Sidebar from "@/components/layout/Sidebar"; // Main left navigation sidebar
 import TopBar from "@/components/layout/TopBar";
@@ -23,6 +23,13 @@ export default function NewsPage() {
   const { news, searchTerm, subCategory, setSubCategory } = useSignals();
   const [sortBy, setSortBy] = useState<"hot" | "latest" | "discussed">("hot");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, subCategory, sortBy]);
 
   // Filter based on selected category and global navbar search term
   const filteredNews = news.filter((item) => {
@@ -57,18 +64,22 @@ export default function NewsPage() {
     return a.id - b.id;
   });
 
+  const totalItems = sortedNews.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const paginatedNews = sortedNews.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   // Group by relative day groups
   const groupedNews: {
-    Today: typeof sortedNews;
-    Yesterday: typeof sortedNews;
-    "Earlier This Week": typeof sortedNews;
+    Today: typeof paginatedNews;
+    Yesterday: typeof paginatedNews;
+    "Earlier This Week": typeof paginatedNews;
   } = {
     Today: [],
     Yesterday: [],
     "Earlier This Week": []
   };
 
-  sortedNews.forEach((item) => {
+  paginatedNews.forEach((item) => {
     const group = getGroupHeader(item.time);
     groupedNews[group].push(item);
   });
@@ -237,35 +248,63 @@ export default function NewsPage() {
             
             {/* Left Side: Date Grouped News Feed */}
             <div className="col-span-1 lg:col-span-2 space-y-6">
-              {sortedNews.length === 0 ? (
+              {paginatedNews.length === 0 ? (
                 <div className="text-center py-12 bg-white border border-[#EBEBEB] rounded-2xl p-6 text-[#717171] text-xs">
                   No signals found matching &ldquo;{searchTerm}&rdquo;
                 </div>
               ) : (
-                (["Today", "Yesterday", "Earlier This Week"] as const).map((groupName) => {
-                  const groupItems = groupedNews[groupName];
-                  if (groupItems.length === 0) return null;
+                <>
+                  {(["Today", "Yesterday", "Earlier This Week"] as const).map((groupName) => {
+                    const groupItems = groupedNews[groupName];
+                    if (groupItems.length === 0) return null;
 
-                  return (
-                    <div key={groupName} className="space-y-3">
-                      {/* Red bar Date Header Indicator */}
-                      <div className="flex items-center space-x-2 pt-1 pb-1">
-                        <div className="w-[3px] h-[13px] bg-[#FF385C] rounded-full shrink-0" />
-                        <h2 className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF385C]">
-                          {groupName}
-                        </h2>
-                      </div>
+                    return (
+                      <div key={groupName} className="space-y-3">
+                        {/* Red bar Date Header Indicator */}
+                        <div className="flex items-center space-x-2 pt-1 pb-1">
+                          <div className="w-[3px] h-[13px] bg-[#FF385C] rounded-full shrink-0" />
+                          <h2 className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF385C]">
+                            {groupName}
+                          </h2>
+                        </div>
 
-                      {/* Unified Feed Container */}
-                      <div className="bg-white border border-[#EBEBEB] rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
-                        {groupItems.map((item) => {
-                          const globalRank = sortedNews.findIndex((n) => n.id === item.id) + 1;
-                          return <NewsRow key={item.id} item={item} rank={globalRank} />;
-                        })}
+                        {/* Unified Feed Container */}
+                        <div className="bg-white border border-[#EBEBEB] rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
+                          {groupItems.map((item) => {
+                            const globalRank = sortedNews.findIndex((n) => n.id === item.id) + 1;
+                            return <NewsRow key={item.id} item={item} rank={globalRank} />;
+                          })}
+                        </div>
                       </div>
+                    );
+                  })}
+
+                  {/* Pagination controls with deep violet/purple colors matching img 1 */}
+                  {totalPages > 1 && (
+                    <div className="flex justify-center items-center gap-3 py-6 select-none">
+                      <button 
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        className="w-[42px] h-[42px] rounded-full bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-40 disabled:hover:bg-[#4F46E5] disabled:cursor-not-allowed flex items-center justify-center transition-all shadow-sm cursor-pointer"
+                        aria-label="Previous Page"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <polyline points="15 18 9 12 15 6" />
+                        </svg>
+                      </button>
+                      <button 
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                        className="w-[42px] h-[42px] rounded-full bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-40 disabled:hover:bg-[#4F46E5] disabled:cursor-not-allowed flex items-center justify-center transition-all shadow-sm cursor-pointer"
+                        aria-label="Next Page"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      </button>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
 

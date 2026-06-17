@@ -415,7 +415,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <style>{`
-      :root {
+        :root {
           --border-color: #f1f5f9;
           --text-main: #0f172a;
           --text-muted: #4b5563;
@@ -425,6 +425,121 @@ export default function HomePage() {
         @media (min-width: 1024px) {
           .layout-offset-container {
             padding-left: 250px !important;
+          }
+        }
+        
+        /* Responsive CSS Layout Classes */
+        .profile-top-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        @media (min-width: 1024px) {
+          .profile-top-grid {
+            grid-template-columns: 1.6fr 1fr;
+          }
+        }
+
+        .profile-info-card {
+          display: flex;
+          flex-direction: column;
+          background: #fff;
+          border: 1px solid var(--border-color);
+          border-radius: 12px;
+          overflow: hidden;
+        }
+        .profile-avatar {
+          width: 100%;
+          height: 320px;
+          object-fit: cover;
+        }
+        @media (min-width: 768px) {
+          .profile-info-card {
+            flex-direction: row;
+          }
+          .profile-avatar {
+            width: 240px;
+            height: auto;
+          }
+        }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 16px;
+        }
+        @media (min-width: 640px) {
+          .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (min-width: 1024px) {
+          .stats-grid {
+            grid-template-columns: repeat(6, 1fr);
+          }
+        }
+
+        .profile-bottom-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        @media (min-width: 1024px) {
+          .profile-bottom-grid {
+            grid-template-columns: 1.6fr 1fr;
+          }
+        }
+
+        .founders-directory-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        @media (min-width: 640px) {
+          .founders-directory-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (min-width: 1024px) {
+          .founders-directory-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+
+        .people-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        @media (min-width: 480px) {
+          .people-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (min-width: 768px) {
+          .people-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (min-width: 1200px) {
+          .people-grid {
+            grid-template-columns: repeat(5, 1fr);
+          }
+        }
+
+        .media-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 16px;
+        }
+        @media (min-width: 640px) {
+          .media-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (min-width: 1024px) {
+          .media-grid {
+            grid-template-columns: repeat(4, 1fr);
           }
         }
       `}</style>
@@ -458,11 +573,12 @@ export default function HomePage() {
               </div>
 
               {/* Row 1: Profile Header & Key At A Glance */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '20px', alignItems: 'stretch', marginBottom: '20px' }}>
+              <div className="profile-top-grid" style={{ alignItems: 'stretch', marginBottom: '20px' }}>
                 {/* Profile Header */}
-                <div style={{ background: '#fff', border: '1px solid var(--border-color)', borderRadius: '12px', display: 'flex', overflow: 'hidden', alignItems: 'stretch' }}>
+                <div className="profile-info-card" style={{ alignItems: 'stretch' }}>
                   <img src={selectedFounder.image} alt={selectedFounder.name}
-                    style={{ width: '240px', objectFit: 'cover', display: 'block', flexShrink: 0 }}
+                    className="profile-avatar"
+                    style={{ display: 'block', flexShrink: 0 }}
                   />
                   <div style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
                     <div>
@@ -553,7 +669,7 @@ export default function HomePage() {
 
               {/* Stats Row Card */}
               <div style={{ background: '#fff', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '24px', marginBottom: '20px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px' }}>
+                <div className="stats-grid">
                   {selectedFounder.stats.map((st, i) => {
                     const colors = [
                       { bg: 'rgba(242, 19, 93, 0.08)', text: 'var(--primary)' },
@@ -579,7 +695,7 @@ export default function HomePage() {
               </div>
 
               {/* Main split details grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '20px', alignItems: 'start' }}>
+              <div className="profile-bottom-grid" style={{ alignItems: 'start' }}>
                 {/* Left Side Details */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   {/* Career Journey */}
@@ -1002,7 +1118,7 @@ export default function HomePage() {
                         <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0, fontFamily: 'var(--font-heading)', color: 'var(--text-main)' }}>Media & Appearances</h2>
                         <a href="#" onClick={e => e.preventDefault()} style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>View all</a>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(selectedFounder.mediaAppearances.length, 4)}, 1fr)`, gap: '16px' }}>
+                      <div className="media-grid">
                         {selectedFounder.mediaAppearances.map((media, i) => (
                           <div key={i} style={{ cursor: 'pointer' }} onClick={() => showToast(`Opening: ${media.title} — ${media.source}`)}>
                             <img src={media.image} alt={media.title} style={{ width: '100%', height: '88px', objectFit: 'cover', borderRadius: '8px', marginBottom: '8px', display: 'block' }} />
@@ -1176,7 +1292,7 @@ export default function HomePage() {
                   <h3 style={{ fontSize: '17px', fontWeight: '800', margin: 0, fontFamily: 'var(--font-heading)', color: 'var(--text-main)' }}>People Also Viewed</h3>
                   <a href="#" onClick={e => e.preventDefault()} style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600', textDecoration: 'none' }}>View all</a>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px' }}>
+                <div className="people-grid">
                   {selectedFounder.peopleAlsoViewed.map((p, i) => {
                     const lf = FOUNDERS_DETAILS[p.name];
                     return (
@@ -1202,7 +1318,7 @@ export default function HomePage() {
                 <h1 style={{ fontSize: '26px', fontWeight: '900', margin: '0 0 6px', fontFamily: 'var(--font-heading)', color: 'var(--text-main)', letterSpacing: '-0.5px' }}>Founders</h1>
                 <p style={{ color: 'var(--text-muted)', fontSize: '14px', margin: 0 }}>Discover the builders shaping the AI economy</p>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+              <div className="founders-directory-grid">
                 {foundersList.map((founder, i) => (
                   <div key={i}
                     style={{ padding: '20px', background: '#fff', borderRadius: '12px', cursor: 'pointer', border: '1px solid var(--border-color)' }}

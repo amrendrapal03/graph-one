@@ -3,27 +3,116 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 
-const NAV = [
-  { href:"/",            label:"Home",        icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg> },
-  { href:"/news",        label:"AI News",     icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg> },
-  { href:"/startups",    label:"Startups",    icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M3 21h18M3 7l9-4 9 4M4 7v14M20 7v14M9 21V9m6 12V9"/></svg> },
-  { href:"/founders",    label:"Founders",    icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg> },
-  { href:"/investors",   label:"Investors",   icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg> },
-  { href:"/products",    label:"Products",    icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> },
-  { href:"/funding",     label:"Funding",     icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> },
-  { href:"/jobs",        label:"Jobs",        icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> },
-  { href:"/market-maps", label:"Market Maps", icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><polygon points="1,6 1,22 8,18 16,22 23,18 23,2 16,6 8,2"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> },
-  { href:"/saved",       label:"Saved Lists", icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> },
-  { href:"/alerts",      label:"Alerts",      icon:<svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> },
-];
+const SIDEBAR_W = 200;
 
-const BOTTOM_NAV = [
-  { href:"/watchlist", label:"Watchlist",      icon:<svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg> },
-  { href:"/settings",  label:"Settings",       icon:<svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> },
-  { href:"/help",      label:"Help & Support", icon:<svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> },
-];
+function HexagonLogo() {
+  return (
+    <div className="flex-shrink-0" style={{ width: 38, height: 38 }}>
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+        <polygon
+          points="19,2 35,10.5 35,27.5 19,36 3,27.5 3,10.5"
+          fill="#FF5A5F"
+        />
+        <path d="M19 11.5L12 15.5L19 19.5L26 15.5L19 11.5z" fill="white" />
+        <path
+          d="M12 19.5L19 23.5L26 19.5"
+          stroke="white" strokeWidth="1.8" strokeLinecap="round" fill="none"
+        />
+        <path
+          d="M12 23.5L19 27.5L26 23.5"
+          stroke="white" strokeWidth="1.8" strokeLinecap="round" fill="none"
+        />
+      </svg>
+    </div>
+  );
+}
 
-const SIDEBAR_W = 250;
+const Icons = {
+  Home: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"
+        fill={color} fillOpacity="0.15" stroke={color} strokeWidth="1.7" strokeLinejoin="round"
+      />
+      <path
+        d="M9 21V13h6v8"
+        stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  Rocket: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"
+        fill={color} fillOpacity="0.2" stroke={color} strokeWidth="1.6" strokeLinejoin="round"
+      />
+      <path
+        d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"
+        fill={color} fillOpacity="0.15" stroke={color} strokeWidth="1.6" strokeLinejoin="round"
+      />
+      <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+    </svg>
+  ),
+  Cube: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+        fill={color} fillOpacity="0.12" stroke={color} strokeWidth="1.65" strokeLinejoin="round"
+      />
+      <polyline points="3.27,6.96 12,12.01 20.73,6.96" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <line x1="12" y1="22.08" x2="12" y2="12" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+  Users: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke={color} strokeWidth="1.65" strokeLinecap="round" fill="none" />
+      <circle cx="9" cy="7" r="4" fill={color} fillOpacity="0.15" stroke={color} strokeWidth="1.65" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+    </svg>
+  ),
+  Briefcase: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="7" width="20" height="14" rx="2" fill={color} fillOpacity="0.12" stroke={color} strokeWidth="1.65" />
+      <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke={color} strokeWidth="1.65" strokeLinecap="round" fill="none" />
+      <line x1="2" y1="13" x2="22" y2="13" stroke={color} strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  ),
+  Newspaper: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"
+        fill={color} fillOpacity="0.12" stroke={color} strokeWidth="1.65" strokeLinejoin="round"
+      />
+      <polyline points="14,2 14,8 20,8" stroke={color} strokeWidth="1.5" strokeLinejoin="round" fill="none" />
+      <path d="M2 15h10M2 18h6M2 12h3" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+  PlusSquare: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <rect x="3" y="3" width="18" height="18" rx="3" fill={color} fillOpacity="0.12" stroke={color} strokeWidth="1.65" />
+      <line x1="12" y1="8" x2="12" y2="16" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+      <line x1="8" y1="12" x2="16" y2="12" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  ),
+};
+
+const NAV_MAIN = [
+  { href: "/",          label: "Home",        color: "#FF5A5F", icon: "Home"      },
+  { href: "/startups",  label: "AI Startups", color: "#3B82F6", icon: "Rocket"    },
+  { href: "/products",  label: "AI Products", color: "#10B981", icon: "Cube"      },
+  { href: "/investors", label: "Investors",   color: "#F59E0B", icon: "Users"     },
+  { href: "/jobs",      label: "Jobs",        color: "#0EA5E9", icon: "Briefcase" },
+  { href: "/news",      label: "News",        color: "#8B5CF6", icon: "Newspaper" },
+] as const;
+
+const NAV_CONTRIBUTE = [
+  { href: "/submit/startup", label: "Submit Startup", color: "#FF5A5F", icon: "Rocket"     },
+  { href: "/submit/product", label: "Submit Product", color: "#6366F1", icon: "PlusSquare" },
+] as const;
+
+type IconName = keyof typeof Icons;
 
 export default function Sidebar() {
   const path = usePathname();
@@ -37,116 +126,121 @@ export default function Sidebar() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // Close drawer on route change
   useEffect(() => { setOpen(false); }, [path]);
 
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    window.addEventListener("sidebar:open", handler);
+    return () => window.removeEventListener("sidebar:open", handler);
+  }, []);
+
   const SidebarInner = () => (
-    <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden">
-      {/* Logo */}
-      <Link href="/" className="flex items-center gap-2.5 px-5 pt-6 pb-4 flex-shrink-0 hover:opacity-90 transition-opacity">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{background:"#FF5A5F"}}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L2 7l10 5 10-5-10-5z" fill="white"/>
-            <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="1.8"/>
-          </svg>
-        </div>
-        <div>
-          <p className="text-[14px] leading-tight text-[#222]" style={{fontWeight:700}}>  GraphOne</p>
-        </div>
+    <div
+      className="flex flex-col h-full overflow-y-auto overflow-x-hidden"
+      style={{ scrollbarWidth: "none" } as React.CSSProperties}
+    >
+      {/* ── Logo ── */}
+      <Link
+  href="/"
+  className="flex items-center gap-3 px-5 flex-shrink-0 hover:opacity-90 transition-opacity"
+  style={{ height: 58 }}
+>
+        <HexagonLogo />
+        <span className="text-[17px] font-bold text-[#111] tracking-tight">
+          GraphOne
+        </span>
       </Link>
 
-      {/* Main nav */}
-      <nav className="flex-1 px-3 pb-2">
-        {NAV.map(item => {
-          const active = item.href === "/" ? path === "/" : path ? path.startsWith(item.href) : false;
+      {/* ── Main nav ── */}
+      <nav className="px-3 mt-1">
+        {NAV_MAIN.map((item) => {
+          const IconComp = Icons[item.icon as IconName];
+          const active =
+            item.href === "/"
+              ? path === "/"
+              : path
+              ? path.startsWith(item.href)
+              : false;
+
+          // ── KEY FIX: NO inline style for background.
+          // All bg states handled purely via className so hover works.
+          const rowClass = [
+            "flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2]",
+            "text-[14px] font-medium transition-all duration-150",
+            active
+              ? "bg-[#FEF0F0] hover:bg-[#FEE8E8]"
+              : "bg-transparent hover:bg-[#F7F7F7]",
+          ].join(" ");
+
+          const labelColor = active ? "#FF5A5F" : "#374151";
+          const iconColor  = active ? "#FF5A5F" : item.color;
+
           return (
-            <Link key={item.href} href={item.href}
-              className="flex items-center gap-3 px-3 py-[9px] rounded-xl mb-[2px] text-[13px] font-medium transition-colors"
-              style={{ background: active ? "#FEF0F0" : "transparent", color: active ? "#FF5A5F" : "#484848" }}>
-              <span style={{color: active ? "#FF5A5F" : "#9CA3AF", display:"flex", flexShrink:0}}>{item.icon}</span>
+            <Link key={item.href} href={item.href} className={rowClass}>
+              <span className="flex-shrink-0 flex items-center justify-center" style={{ width: 24 }}>
+                <IconComp color={iconColor} />
+              </span>
+              <span style={{ color: labelColor }}>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        {/* ── Divider ── */}
+        <div className="my-6 mx-1" style={{ height: 1, background: "#F0F0F0" }} />
+
+        {/* ── Contribute label ── */}
+        <div className="mb-2 px-3">
+          <p className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
+            Contribute
+          </p>
+        </div>
+
+        {/* ── Contribute items ── */}
+        {NAV_CONTRIBUTE.map((item) => {
+          const IconComp = Icons[item.icon as IconName];
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2 text-[14px] font-medium text-[#374151] bg-transparent hover:bg-[#F7F7F7] transition-colors"
+            >
+              <span className="flex-shrink-0 flex items-center justify-center" style={{ width: 24 }}>
+                <IconComp color={item.color} />
+              </span>
               {item.label}
             </Link>
           );
         })}
       </nav>
-
-      {/* Premium CTA */}
-      <div className="mx-3 mb-3 mt-4 rounded-2xl p-4 flex-shrink-0" style={{background:"#FFF5F5"}}>
-        <div className="flex items-center gap-2 mb-1.5">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="#FF5A5F"><path d="M2 19h20l-2-10-5 5-3-8-3 8-5-5z"/></svg>
-          <span className="text-[13px] font-semibold" style={{color:"#FF5A5F"}}>Unlock Premium</span>
-        </div>
-        <p className="text-[11px] leading-relaxed mb-3" style={{color:"#B45309"}}>
-          Get full access to company data, advanced filters and export.
-        </p>
-        <Link href="/pricing"
-          className="flex items-center justify-center text-[12px] font-semibold text-white py-2 rounded-xl hover:opacity-90 transition-opacity"
-          style={{background:"#FF5A5F"}}>
-          Upgrade Now
-        </Link>
-      </div>
-
-      {/* Bottom nav */}
-      <div className="px-3 mt-3 pb-4 pt-3 border-t border-[#F0F0F0] flex-shrink-0">
-        {BOTTOM_NAV.map(item => (
-          <Link key={item.href} href={item.href}
-            className="flex items-center gap-3 px-3 py-[9px] rounded-xl mb-[2px] text-[13px] text-[#484848] hover:bg-[#F7F7F7] transition-colors">
-            <span style={{color:"#9CA3AF", display:"flex", flexShrink:0}}>{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
-        <Link href="/auth/signin"
-          className="flex items-center gap-3 px-3 py-[9px] rounded-xl text-[13px] text-[#484848] hover:bg-[#F7F7F7] transition-colors mt-1">
-          <svg width="16" height="16" fill="none" stroke="#9CA3AF" strokeWidth="1.7" viewBox="0 0 24 24">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-          Sign in
-        </Link>
-        <Link href="/auth/signup"
-          className="flex items-center justify-center mt-2 text-[13px] font-semibold text-white py-[10px] rounded-xl hover:opacity-90 transition-opacity"
-          style={{background:"#FF5A5F"}}>
-          Create account
-        </Link>
-      </div>
     </div>
   );
+
+
 
   if (isMobile) {
     return (
       <>
-        {/* Mobile hamburger trigger — rendered in TopBar via prop, but we expose a floating one here */}
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed top-3 left-4 z-50 w-9 h-9 bg-white border border-[#EBEBEB] rounded-xl shadow-sm flex flex-col justify-center items-center gap-1.5"
-          aria-label="Open menu"
-        >
-          <span className="w-[16px] h-[2px] bg-[#484848] rounded-full"/>
-          <span className="w-[16px] h-[2px] bg-[#484848] rounded-full"/>
-          <span className="w-[16px] h-[2px] bg-[#484848] rounded-full"/>
-        </button>
-
-        {/* Overlay */}
         {open && (
           <div
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
         )}
-
-        {/* Drawer */}
         <aside
           className="fixed top-0 left-0 h-screen z-50 bg-white border-r border-[#EBEBEB] shadow-2xl transition-transform duration-300"
-          style={{ width: SIDEBAR_W, transform: open ? "translateX(0)" : `translateX(-${SIDEBAR_W + 10}px)` }}
+          style={{
+            width: SIDEBAR_W,
+            transform: open ? "translateX(0)" : `translateX(-${SIDEBAR_W + 10}px)`,
+          }}
         >
-          {/* Close button */}
           <button
             onClick={() => setOpen(false)}
-            className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-[#F7F7F7] hover:bg-[#EBEBEB] transition-colors"
+            className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F7] hover:bg-[#EBEBEB] transition-colors z-10"
             aria-label="Close menu"
           >
-            <svg width="14" height="14" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            <svg width="12" height="12" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
           <SidebarInner />
@@ -155,7 +249,6 @@ export default function Sidebar() {
     );
   }
 
-  // Desktop fixed sidebar
   return (
     <aside
       className="fixed left-0 top-0 h-screen bg-white border-r border-[#EBEBEB] z-40"

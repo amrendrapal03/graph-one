@@ -44,10 +44,10 @@ async function main() {
     where: { slug: 'san-francisco-ca' },
     update: {},
     create: {
-      name: 'San Francisco, CA',
       slug: 'san-francisco-ca',
-      type: 'City',
-      countryCode: 'US',
+      city: 'San Francisco',
+      region: 'CA',
+      country: 'US',
     },
   })
 
@@ -55,10 +55,9 @@ async function main() {
     where: { slug: 'london-uk' },
     update: {},
     create: {
-      name: 'London, UK',
       slug: 'london-uk',
-      type: 'City',
-      countryCode: 'GB',
+      city: 'London',
+      country: 'GB',
     },
   })
 
@@ -66,9 +65,9 @@ async function main() {
     where: { slug: 'remote-global' },
     update: {},
     create: {
-      name: 'Remote (Global)',
       slug: 'remote-global',
-      type: 'Global',
+      city: 'Remote',
+      country: 'Global',
     },
   })
 

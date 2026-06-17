@@ -51,7 +51,7 @@ export class CategoriesService {
             salaryMinUsd: true, salaryMaxUsd: true, isRemote: true,
             sourceUrl: true, postedAt: true,
             startup: { select: { name: true, logoUrl: true, slug: true } },
-            location: { select: { name: true, slug: true } }
+            location: { select: { slug: true, city: true, region: true, country: true } }
           }
         },
         _count: {

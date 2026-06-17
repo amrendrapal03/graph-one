@@ -546,6 +546,67 @@ export async function submitCrawlerRecordHandler(
 
       await activeNewsPort.upsertNewsArticle(newsInput);
     }
+    if (recordType === 'JOB') {
+  const { content } = envelope
+
+  // Find startup by name
+  const startup = await prisma.startup.findFirst({
+    where: { name: { equals: content.company, mode: 'insensitive' } }
+  })
+
+  if (!startup) {
+    return c.json({
+      success: false,
+      reason: 'startup_not_found',
+      company: content.company
+    }, 422)
+  }
+
+  // Dedup by sourceUrl
+  const existingJob = await prisma.job.findFirst({
+    where: { sourceUrl: content.source_url }
+  })
+
+  if (existingJob) {
+    return c.json({ success: true, action: 'skipped_duplicate', job_id: existingJob.id })
+  }
+
+  // Generate slug
+  const jobSlug = `${content.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)}-${startup.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 20)}-${Date.now()}`
+
+  // Store job
+  const job = await prisma.job.create({
+    data: {
+      slug: jobSlug,
+      title: content.title,
+      roleFamily: content.role_family ?? null,
+      seniority: content.seniority ?? null,
+      sourceUrl: content.source_url,
+      isRemote: content.is_remote ?? false,
+      salaryMinUsd: content.salary_min_usd ?? null,
+      salaryMaxUsd: content.salary_max_usd ?? null,
+      startupId: startup.id,
+      postedAt: content.date ? new Date(content.date) : new Date(),
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+      status: 'ACTIVE',
+    }
+  })
+
+  return c.json({
+    success: true,
+    record_type: 'JOB',
+    action: 'job_created',
+    job_id: job.id,
+    source_id: dbSource.id,
+    claims_count: 0,
+  })
+}
 
     // 4. Resolve and route extracted claims
     const submittedClaims = [];

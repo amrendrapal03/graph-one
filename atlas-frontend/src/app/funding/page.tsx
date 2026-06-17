@@ -23,7 +23,7 @@ import {
   HelpCircle,
   Coins
 } from 'lucide-react';
-import { STARTUPS, LIVE_FUNDING_FEED } from '../data';
+import { STARTUPS, LIVE_FUNDING_FEED } from '../../data'; // Changed '../' to '../../'
 
 interface FundingRound {
   id: string;

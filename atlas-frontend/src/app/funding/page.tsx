@@ -23,7 +23,7 @@ import {
   HelpCircle,
   Coins
 } from 'lucide-react';
-import { STARTUPS, LIVE_FUNDING_FEED } from '../../data'; // Changed '../' to '../../'
+import { STARTUPS, LIVE_FUNDING_FEED } from './data';
 
 interface FundingRound {
   id: string;
@@ -211,7 +211,15 @@ export default function FundingPage() {
 
   // Calculate Runway outputs
   const runwayCalculations = useMemo(() => {
-    if (monthlyBurn <= 0) return { months: 99, status: "Infinite", color: "text-emerald-500", rating: "Sovereign Fortress" };
+    if (monthlyBurn <= 0) {
+      return {
+        months: 99,
+        rating: "Sovereign Fortress",
+        color: "text-emerald-500",
+        bg: "bg-emerald-50/50 border-emerald-100",
+        adjustedBurnFlag: 0
+      };
+    }
     
     // simple model: adjusted actual burn. If growth factor operates, it reduces standard burn over time (resilience multiplier)
     const growthResilience = Math.min(0.5, (monthlyGrowth / 100) * 1.5);

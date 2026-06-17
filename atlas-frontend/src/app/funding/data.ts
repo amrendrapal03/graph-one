@@ -9,7 +9,7 @@ import type {
   StartupInvestorNode,
   FundingRadarItem,
   ForecastItem,
-} from './Type';
+} from './types';
 
 export const MARKET_METRICS: MarketMetrics = {
   fundedThisWeek: "$2.1B",

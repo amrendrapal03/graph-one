@@ -114,7 +114,7 @@ async function main() {
     // ── FOUNDERS ──────────────────────────────────────────────────────────────
     {
       entity_type:      'founder',
-      entity_id:        'founder-sam-altman',
+      entity_id:        'sam-altman',
       title:            'Sam Altman',
       subtitle:         'CEO of OpenAI',
       body:             'Sam Altman is the CEO of OpenAI. Previously president of Y Combinator. Angel investor in Stripe, Airbnb, Reddit. Focused on beneficial AGI development.',
@@ -125,7 +125,7 @@ async function main() {
     },
     {
       entity_type:      'founder',
-      entity_id:        'founder-dario-amodei',
+      entity_id:        'dario-amodei',
       title:            'Dario Amodei',
       subtitle:         'CEO and co-founder of Anthropic',
       body:             'Dario Amodei is the CEO of Anthropic. Previously VP of Research at OpenAI. PhD in computational neuroscience from Princeton.',
@@ -136,7 +136,7 @@ async function main() {
     },
     {
       entity_type:      'founder',
-      entity_id:        'founder-aravind-srinivas',
+      entity_id:        'aravind-srinivas',
       title:            'Aravind Srinivas',
       subtitle:         'CEO and co-founder of Perplexity AI',
       body:             'Aravind Srinivas is the CEO of Perplexity AI. Previously researcher at OpenAI, Google DeepMind, and UC Berkeley.',

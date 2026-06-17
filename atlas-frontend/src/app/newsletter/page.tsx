@@ -23,7 +23,7 @@ export default function NewsletterPage() {
       <TopBar />
 
       {/* Main content — offset by sidebar on desktop */}
-      <div className="lg:pl-[250px] pt-[64px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <div className="lg:pl-[250px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
           <div className="space-y-8">
             

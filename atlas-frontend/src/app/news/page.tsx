@@ -90,7 +90,7 @@ export default function NewsPage() {
       <TopBar />
 
       {/* Main content — offset by sidebar on desktop */}
-      <div className="lg:pl-[250px] pt-[64px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <div className="lg:pl-[250px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
         <div className="px-4 md:px-8 py-6 space-y-6">
           
           {/* Redesigned Hero Banner */}

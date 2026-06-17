@@ -1,4 +1,4 @@
-import { Startup, Founder, Investor, LiveFundingFeedItem, Job, ResearchReport, MarketMetrics, StartupInvestorNode, FundingRadarItem, ForecastItem } from './types';
+import { Startup, Founder, Investor, ... } from './types';
 
 export const MARKET_METRICS: MarketMetrics = {
   fundedThisWeek: "$2.1B",

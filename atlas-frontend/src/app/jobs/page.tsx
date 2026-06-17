@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 
@@ -1937,48 +1938,43 @@ const matchLocation = (jobLocation: string, filter: string | null) => {
   return loc.includes(f);
 };
 
-// ─── Main Jobs Page ───
-export default function JobsPage() {
+// ─── Main Jobs Page Content ───
+function JobsContent() {
   const [email, setEmail] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeExpertise, setActiveExpertise] = useState<string | null>(null);
   const [activeLocation, setActiveLocation] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
-  // Check URL params on mount and handle back/forward navigation
+  const searchParams = useSearchParams();
+
+  // Check URL params on parameter changes (handles back/forward and sidebar navigation)
   useEffect(() => {
-    const handleUrlParams = () => {
-      const params = new URLSearchParams(window.location.search);
-      const jobId = params.get("jobId");
-      const category = params.get("category");
-      
-      if (jobId) {
-        setActiveJobId(jobId);
+    const jobId = searchParams.get("jobId");
+    const category = searchParams.get("category");
+    
+    if (jobId) {
+      setActiveJobId(jobId);
+    } else {
+      setActiveJobId(null);
+    }
+    
+    if (category) {
+      setSelectedCategory(category);
+      if (category === "engineering") {
+        setActiveExpertise("Engineering");
+      } else if (category === "product") {
+        setActiveExpertise("Product");
+      } else if (category === "design") {
+        setActiveExpertise("Design & Creative");
       } else {
-        setActiveJobId(null);
-      }
-      
-      if (category) {
-        setSelectedCategory(category);
-        if (category === "engineering") {
-          setActiveExpertise("Engineering");
-        } else if (category === "product") {
-          setActiveExpertise("Product");
-        } else if (category === "design") {
-          setActiveExpertise("Design & Creative");
-        } else {
-          setActiveExpertise(null);
-        }
-      } else {
-        setSelectedCategory(null);
         setActiveExpertise(null);
       }
-    };
-
-    handleUrlParams();
-    window.addEventListener("popstate", handleUrlParams);
-    return () => window.removeEventListener("popstate", handleUrlParams);
-  }, []);
+    } else {
+      setSelectedCategory(null);
+      setActiveExpertise(null);
+    }
+  }, [searchParams]);
 
   const handleJobClick = (jobId: string, fromView?: 'dashboard' | 'directory') => {
     setActiveJobId(jobId);
@@ -2579,3 +2575,15 @@ export default function JobsPage() {
     </div>
   );
 } 
+
+export default function JobsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#F8F9FB] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#f2135d]"></div>
+      </div>
+    }>
+      <JobsContent />
+    </Suspense>
+  );
+}

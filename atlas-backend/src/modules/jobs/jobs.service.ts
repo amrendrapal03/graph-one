@@ -4,7 +4,7 @@ interface JobFilters {
   keyword?: string
   role_family?: string
   location?: string
-  remote?: 'true' | 'false'
+  remote?: 'true' | 'false'   
   startup?: string
   salary_min?: number
   cursor?: string
@@ -30,7 +30,15 @@ export class JobsService {
           { title: { contains: keyword, mode: 'insensitive' } },
           { roleFamily: { contains: keyword, mode: 'insensitive' } },
           { startup: { name: { contains: keyword, mode: 'insensitive' } } },
-          { location: { name: { contains: keyword, mode: 'insensitive' } } },
+          {
+            location: {
+              OR: [
+                { city: { contains: keyword, mode: 'insensitive' } },
+                { region: { contains: keyword, mode: 'insensitive' } },
+                { country: { contains: keyword, mode: 'insensitive' } }
+              ]
+            }
+          },
           { category: { name: { contains: keyword, mode: 'insensitive' } } }
         ]
       })
@@ -83,10 +91,10 @@ export class JobsService {
         location: {
           select: {
             id: true,
-            name: true,
             slug: true,
-            type: true,
-            countryCode: true
+            city: true,
+            region: true,
+            country: true
           }
         },
         category: {
@@ -120,10 +128,10 @@ export class JobsService {
         location: {
           select: {
             id: true,
-            name: true,
             slug: true,
-            type: true,
-            countryCode: true
+            city: true,
+            region: true,
+            country: true
           }
         },
         category: {

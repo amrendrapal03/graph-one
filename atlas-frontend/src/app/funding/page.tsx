@@ -38,6 +38,39 @@ interface FundingRound {
   isMockUserInjected?: boolean;
 }
 
+const CAPITAL_ALLOCATION_LANES = [
+  { sector: "AI Infrastructure", score: 94, inflow: 2800, momentum: "Very Strong", risk: "Low" },
+  { sector: "Enterprise Agents", score: 89, inflow: 1900, momentum: "Strong", risk: "Medium" },
+  { sector: "Cybersecurity", score: 86, inflow: 1450, momentum: "Rising", risk: "Low" },
+  { sector: "FinTech Automation", score: 81, inflow: 980, momentum: "Selective", risk: "Medium" },
+] as const;
+
+const CAPITAL_FLOW_FORECAST = [
+  { sector: "AI Infrastructure", growth: 42 },
+  { sector: "AI Agents", growth: 37 },
+  { sector: "Cybersecurity", growth: 29 },
+  { sector: "Robotics", growth: 24 },
+  { sector: "FinTech", growth: 18 },
+] as const;
+
+const VENTURE_FUNDS = [
+  { name: "Sequoia Capital", fund: "Sequoia Core Fund", deployed: 18.5, deals: 320, active: 42, progress: 68, sectors: ["Generative AI", "AI Infrastructure", "SaaS", "Enterprise Tech"] },
+  { name: "a16z", fund: "Andreessen Horowitz AI Fund", deployed: 24.2, deals: 450, active: 58, progress: 89, sectors: ["AI Agents", "Developer Tools", "AI Security", "Robotics"] },
+  { name: "Lightspeed", fund: "Lightspeed Venture Partners", deployed: 14.1, deals: 280, active: 31, progress: 52, sectors: ["Voice AI", "Enterprise AI", "AI Search", "Data"] },
+  { name: "Y Combinator", fund: "YC W26", deployed: 8.9, deals: 4000, active: 215, progress: 34, sectors: ["Seed", "AI Apps", "Developer Tools", "Consumer AI"] },
+  { name: "Accel", fund: "Accel Growth Fund VI", deployed: 12.8, deals: 290, active: 28, progress: 47, sectors: ["Cloud Security", "Enterprise Systems", "AI Tools"] },
+  { name: "Founders Fund", fund: "Founders Fund VIII", deployed: 11.2, deals: 180, active: 22, progress: 41, sectors: ["Frontier AI", "Defense AI", "Hard Tech"] },
+] as const;
+
+const CAPITAL_ALLOCATORS = [
+  { name: "Bessemer Venture Partners", fund: "BVP XII", pool: 20.1, tags: ["Cloud Security", "Enterprise Systems", "AI Tools"] },
+  { name: "Greylock Partners", fund: "Greylock XVI", pool: 10.5, tags: ["Enterprise Security", "Databases", "Generative AI"] },
+  { name: "Kleiner Perkins", fund: "KP XX", pool: 15.6, tags: ["Enterprise Software", "Hard Tech", "Generative Applications"] },
+  { name: "General Catalyst", fund: "GC Growth II", pool: 25.0, tags: ["Health Tech AI", "Climate Engines", "Resilience Systems"] },
+  { name: "NEA", fund: "New Enterprise Associates 18", pool: 26.5, tags: ["Global Enterprise", "Consumer AI", "Healthcare"] },
+  { name: "Khosla Ventures", fund: "KV Opportunity Fund", pool: 15.4, tags: ["Frontier AI", "Fusion Energy", "Robotics"] },
+] as const;
+
 export default function FundingPage() {
   // Combine official data sources to build an advanced, initial pool of 15+ high-fidelity rounds
   const initialRounds: FundingRound[] = useMemo(() => {
@@ -100,6 +133,10 @@ export default function FundingPage() {
   const [newAmount, setNewAmount] = useState("");
   const [newLeadInvestor, setNewLeadInvestor] = useState("");
   const [successToast, setSuccessToast] = useState<string | null>(null);
+  const [selectedFundIndex, setSelectedFundIndex] = useState(0);
+  const [targetValuation, setTargetValuation] = useState(500);
+  const [roundDilution, setRoundDilution] = useState(15);
+  const [syndicateShare, setSyndicateShare] = useState(40);
 
   // Runway & Burn Modeler inputs
   const [bankCash, setBankCash] = useState(15.0); // Millions $
@@ -260,6 +297,11 @@ export default function FundingPage() {
     alert(`Generative CSV Spreadsheet Export successfully initiated.\nDownloaded metadata for ${filteredRounds.length} filtered transactions under 'GraphOne-Capital-Tracker-June-2026.csv'.`);
   };
 
+  const selectedFund = VENTURE_FUNDS[selectedFundIndex];
+  const preferredLane = CAPITAL_ALLOCATION_LANES[0];
+  const estimatedRoundSize = (targetValuation * roundDilution) / 100;
+  const estimatedCheckSize = (estimatedRoundSize * syndicateShare) / 100;
+
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />
@@ -278,6 +320,326 @@ export default function FundingPage() {
           <button onClick={() => setSuccessToast(null)} className="text-emerald-600 hover:text-emerald-800 p-1">✕</button>
         </div>
       )}
+
+      <section className="border-b border-gray-200 pb-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center text-5xl font-light leading-none text-[#ff3b4e]">A</div>
+            <div>
+              <h1 className="text-3xl font-black tracking-tight text-gray-950">GraphOne Capital</h1>
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">Sovereign funding & deal desk module</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            Secure ledger live
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-3xl md:text-4xl font-black tracking-tight text-gray-950">Investors Deployed Funding & Allocation</h2>
+            <p className="mt-2 text-sm font-medium text-gray-500">Sovereign commitment logs, target check simulations, and detailed dealflow portfolios across high-intelligence hubs.</p>
+          </div>
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-black text-[#ff3b4e]">
+            <Activity className="h-4 w-4" />
+            Tracked: $500B+ Total Deployed
+          </div>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Total Capital Logged", value: "$500B+", sub: "Sovereign & Syndicates", color: "text-[#ff3b4e]", icon: Coins },
+          { label: "Deployed This Week", value: "$2.1B", sub: "+15.3% Volume Speed", color: "text-emerald-600", icon: DollarSign },
+          { label: "Active Capital Pools", value: "35 Venture Firms", sub: "Over 4,000+ Startups", color: "text-indigo-600", icon: Shield },
+          { label: "Mean Committed Capital", value: "$11.45 Billion", sub: "Super-Seed to Giant", color: "text-amber-600", icon: Percent },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <div key={card.label} className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50">
+                  <Icon className={`h-5 w-5 ${card.color}`} />
+                </div>
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">{card.label}</p>
+                  <strong className="mt-1 block text-xl font-black text-gray-950">{card.value}</strong>
+                  <span className={`mt-2 block text-xs font-bold ${card.color}`}>{card.sub}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="xl:col-span-7 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-2 border-b border-gray-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-lg font-black uppercase tracking-wide text-gray-900">AI Capital Allocation Engine</h3>
+              <p className="mt-2 text-sm text-gray-500">Real-time AI analysis of startup momentum, funding velocity, founder quality, and market demand.</p>
+            </div>
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#ff3b4e]">
+              <Sparkles className="h-3 w-3" /> Engine
+            </span>
+          </div>
+
+          <div className="mt-6 space-y-5">
+            <h4 className="text-sm font-black uppercase tracking-wide text-gray-800">Recommended capital deployment today</h4>
+            {CAPITAL_ALLOCATION_LANES.map((lane) => (
+              <div key={lane.sector} className="rounded-2xl bg-gray-50/60 p-4">
+                <div className="mb-2 flex items-center justify-between gap-4">
+                  <span className="flex items-center gap-2 text-sm font-black text-gray-900">
+                    <Sliders className="h-4 w-4 text-gray-400" />
+                    {lane.sector}
+                  </span>
+                  <span className="font-mono text-sm font-black text-[#ff3b4e]">{lane.score}%</span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-gray-200">
+                  <div className="h-full rounded-full bg-[#ff3b4e]" style={{ width: `${lane.score}%` }} />
+                </div>
+              </div>
+            ))}
+
+            <div className="rounded-2xl border border-gray-900 p-5">
+              <p className="text-[11px] font-black uppercase tracking-widest text-[#ff3b4e]">AI Insight</p>
+              <p className="mt-3 text-sm font-bold leading-6 text-gray-700">
+                ↗ Funding velocity for AI Agent startups increased 37% compared to the previous funding cycle.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 rounded-2xl border border-gray-100 p-5 md:grid-cols-4">
+              {[
+                ["Startups Analyzed", "4,184"],
+                ["Capital Signals Tracked", "12,490"],
+                ["Market Momentum Score", "92.4"],
+                ["Risk Exposure Index", "18%"],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">{label}</p>
+                  <strong className="mt-1 block text-lg font-black text-gray-950">{value}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">
+              <button type="button" className="rounded-2xl bg-gray-950 py-3 text-sm font-black text-white">Run AI Simulation</button>
+              <button type="button" className="rounded-2xl border border-gray-200 bg-white py-3 text-sm font-black text-gray-700">View Reasoning</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+          <div className="border-b border-gray-100 pb-5">
+            <h3 className="text-lg font-black uppercase tracking-wide text-gray-900">
+              GraphOne Capital Intelligence Engine <span className="text-[10px] text-[#ff3b4e]">● AI Engine Active</span>
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-gray-500">Real-time AI analysis of venture capital deployment patterns and emerging investment opportunities.</p>
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-gray-200 p-5">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[11px] font-black uppercase tracking-widest text-[#ff3b4e]">★ High Conviction Opportunity</p>
+              <span className="text-[10px] font-bold tracking-widest text-gray-400">Sovereign Signal</span>
+            </div>
+            <div className="mt-5 flex items-center justify-between gap-6">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Sector</p>
+                <h4 className="text-xl font-black text-gray-950">{preferredLane.sector}</h4>
+                <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <p className="font-black uppercase tracking-widest text-gray-400">Expected Inflow</p>
+                    <strong className="text-gray-950">+${(preferredLane.inflow / 1000).toFixed(1)}B Next Qtr</strong>
+                  </div>
+                  <div>
+                    <p className="font-black uppercase tracking-widest text-gray-400">Momentum</p>
+                    <strong className="text-emerald-600">{preferredLane.momentum}</strong>
+                  </div>
+                  <div>
+                    <p className="font-black uppercase tracking-widest text-gray-400">Risk Exposure</p>
+                    <strong className="text-indigo-600">{preferredLane.risk}</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[7px] border-[#ff5a65]">
+                <div className="text-center">
+                  <strong className="block text-xl font-black text-gray-950">{preferredLane.score}%</strong>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Conf</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            <h4 className="text-sm font-black uppercase tracking-wide text-gray-800">AI Capital Flow Forecast</h4>
+            {CAPITAL_FLOW_FORECAST.map((item, index) => (
+              <div key={item.sector}>
+                <div className="mb-1 flex justify-between text-sm font-black">
+                  <span className="text-gray-900">{index + 1}. {item.sector}</span>
+                  <span className="text-gray-900">↗ +{item.growth}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                  <div className={`h-full rounded-full ${index < 2 ? "bg-[#ff5a65]" : "bg-gray-800"}`} style={{ width: `${item.growth * 2}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-gray-50 p-5">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#ff3b4e]">Live AI Reasoning</p>
+            <p className="mt-3 text-sm font-bold leading-6 text-gray-700">
+              GraphOne AI detected accelerated investor concentration in AI Infrastructure due to enterprise adoption, founder quality signals, and funding velocity trends across 4,000+ tracked startups.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="xl:col-span-7 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-black text-gray-950">Active Venture Fund Pools</h3>
+              <p className="mt-1 text-sm text-gray-500">Comparing relative capital reserves deployed across the AI ecosystem.</p>
+            </div>
+            <span className="rounded-full bg-rose-50 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#ff3b4e]">Sovereign Stack</span>
+          </div>
+
+          <div className="space-y-4">
+            {VENTURE_FUNDS.map((fund, index) => (
+              <button
+                type="button"
+                key={fund.name}
+                onClick={() => setSelectedFundIndex(index)}
+                className={`w-full rounded-2xl border p-4 text-left transition-colors ${
+                  selectedFundIndex === index ? "border-rose-200 bg-rose-50/40" : "border-gray-100 bg-gray-50/40 hover:bg-gray-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-50 text-xs font-black text-[#ff3b4e]">{fund.name[0]}</span>
+                    <div className="min-w-0">
+                      <strong className="block truncate text-sm font-black text-gray-950">{fund.name} <span className="font-mono text-xs font-bold text-gray-400">({fund.fund})</span></strong>
+                    </div>
+                  </div>
+                  <span className="font-mono text-sm font-black text-[#ff3b4e]">${fund.deployed.toFixed(1)}B <span className="text-xs font-bold text-gray-400">deployed</span></span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-200">
+                  <div className="h-full rounded-full bg-[#ff3b4e]" style={{ width: `${fund.progress}%` }} />
+                </div>
+                <div className="mt-3 flex justify-between text-[11px] font-black uppercase tracking-widest text-gray-400">
+                  <span>{fund.deals} deals logged</span>
+                  <span>{fund.active} active rounds</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 space-y-6">
+          <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-5">
+              <div className="flex items-center gap-4">
+                <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-100 bg-gray-50 text-lg font-black text-[#ff3b4e]">{selectedFund.name[0]}</span>
+                <div>
+                  <h3 className="text-xl font-black text-gray-950">{selectedFund.name}</h3>
+                  <p className="text-sm font-bold text-gray-400">Active Fund: {selectedFund.fund}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <strong className="block text-lg font-black text-[#ff3b4e]">${selectedFund.deployed.toFixed(1)}B</strong>
+                <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Committed Pool</span>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Deployment Sectors</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedFund.sectors.map((sector) => (
+                  <span key={sector} className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-1 text-xs font-black text-[#ff3b4e]">{sector}</span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <div className="rounded-2xl bg-gray-50 p-4">
+                <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Portfolio Total</p>
+                <strong className="mt-1 block text-lg font-black text-gray-950">{selectedFund.deals} Startups</strong>
+              </div>
+              <div className="rounded-2xl bg-gray-50 p-4">
+                <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Active Deals Room</p>
+                <strong className="mt-1 block text-lg font-black text-emerald-600">{selectedFund.active} Commitments</strong>
+              </div>
+            </div>
+
+            <div className="mt-6 max-h-52 space-y-3 overflow-y-auto pr-1">
+              {STARTUPS.slice(0, 6).map((startup) => (
+                <div key={startup.id} className="flex items-center justify-between rounded-2xl bg-gray-50 p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-sm">{startup.logo}</span>
+                    <div>
+                      <strong className="block text-sm font-black text-gray-950">{startup.name}</strong>
+                      <span className="text-xs text-[#ff3b4e]">{startup.category}</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <strong className="block text-sm font-black text-gray-950">${(startup.valuation / 1000).toFixed(1)}B</strong>
+                    <span className="text-xs text-gray-400">${startup.fundingRaised}M raised</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h3 className="text-lg font-black text-gray-950">Capital Check Speculator</h3>
+            <p className="text-sm text-gray-400">Simulate live check allocations based on fund parameters.</p>
+            <div className="mt-6 space-y-5">
+              {[
+                { label: "Target Entity Valuation", value: targetValuation, setter: setTargetValuation, min: 5, max: 10000, suffix: "M USD" },
+                { label: "Round Allocation Dilution", value: roundDilution, setter: setRoundDilution, min: 5, max: 40, suffix: "% sold" },
+                { label: "Lead Syndicate Share", value: syndicateShare, setter: setSyndicateShare, min: 10, max: 80, suffix: "% check" },
+              ].map((control) => (
+                <div key={control.label}>
+                  <div className="mb-2 flex justify-between text-sm font-black">
+                    <span className="text-gray-700">{control.label}</span>
+                    <span className="text-[#ff3b4e]">{control.value}{control.suffix}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={control.min}
+                    max={control.max}
+                    value={control.value}
+                    onChange={(event) => control.setter(Number(event.target.value))}
+                    className="w-full accent-[#ff3b4e]"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-gray-900 bg-gray-50 p-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Estimated Check Size</p>
+                  <strong className="mt-1 block text-2xl font-black text-gray-950">${estimatedCheckSize.toFixed(1)}M</strong>
+                  <span className="text-xs font-bold text-gray-500">Committed by lead</span>
+                </div>
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-gray-400">Target Equity Stake</p>
+                  <strong className="mt-1 block text-2xl font-black text-[#ff3b4e]">{((roundDilution * syndicateShare) / 100).toFixed(2)}%</strong>
+                  <span className="text-xs font-bold text-gray-500">Allocated stock</span>
+                </div>
+              </div>
+              <div className="mt-5 border-t border-gray-200 pt-4 text-sm text-gray-600">
+                Total Round Size: <strong className="text-gray-950">${estimatedRoundSize.toFixed(1)}M</strong>
+                <span className="mx-2 text-gray-300">|</span>
+                Depletion Rate: <strong className="text-gray-950">{((estimatedCheckSize / (selectedFund.deployed * 1000)) * 100).toFixed(3)}% of fund</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Main Premium Banner */}
       <div className="relative bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-xs overflow-hidden">
@@ -709,12 +1071,82 @@ export default function FundingPage() {
 
       </div>
 
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="xl:col-span-7">
+          <div className="mb-6">
+            <h2 className="text-xl font-black uppercase tracking-wide text-gray-950">Capital Allocators Directory</h2>
+            <p className="mt-1 text-sm text-gray-500">Complete audited records of elite venture institutions and local seed funds.</p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input className="w-full border-b border-gray-200 bg-transparent py-3 pl-9 text-sm outline-none" placeholder="Search allocation hubs..." />
+            </div>
+            <select className="border-b border-gray-200 bg-transparent py-3 text-sm font-bold text-gray-700 outline-none">
+              <option>All Sectors</option>
+              <option>AI Infrastructure</option>
+              <option>Enterprise AI</option>
+            </select>
+            <select className="border-b border-gray-200 bg-transparent py-3 text-sm font-bold text-gray-700 outline-none">
+              <option>All Tiers</option>
+              <option>Tier 1</option>
+              <option>Growth</option>
+            </select>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            {CAPITAL_ALLOCATORS.map((allocator) => (
+              <div key={allocator.name} className="flex flex-col gap-4 rounded-2xl bg-white p-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex items-start gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-gray-50 font-black text-[#ff3b4e]">{allocator.name[0]}</span>
+                  <div>
+                    <h3 className="font-black text-gray-950">{allocator.name} <span className="font-mono text-xs font-bold text-gray-400">({allocator.fund})</span></h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {allocator.tags.map((tag) => (
+                        <span key={tag} className="rounded-md bg-gray-100 px-2 py-1 text-[11px] font-black text-gray-500">{tag}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-6 md:justify-end">
+                  <div className="text-right">
+                    <strong className="block font-mono text-lg font-black text-gray-950">${allocator.pool.toFixed(1)}B</strong>
+                    <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">Total Pool</span>
+                  </div>
+                  <button type="button" className="text-sm font-black text-gray-400">Inspect ›</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 text-lg font-black text-gray-950">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            Market Signals
+          </h2>
+          <div className="mt-5 grid grid-cols-1 gap-3 text-sm font-black sm:grid-cols-2">
+            {["421 Startups Analyzed", "87 Active Investor Signals", "26 Emerging Unicorns", "14 Anomalies Detected"].map((signal) => (
+              <div key={signal} className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#ff5a65]" />
+                <span className="text-gray-800">{signal}</span>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="mt-8 w-full rounded-2xl bg-gray-950 py-3 text-sm font-black text-white">Launch Venture Relations Desk ↗</button>
+        </div>
+      </section>
+
       {/* Structured advanced database & filters */}
       <div id="advanced-database-section" className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs text-left">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-5 mb-5">
           <div>
-            <h2 className="text-lg font-display font-medium text-gray-950 tracking-tight">Verified Private Venture Capital Database</h2>
-            <p className="text-xs text-gray-400 font-medium mt-0.5">Filter, search, and sort through verified funding events and recorded session inputs.</p>
+            <h2 className="flex items-center gap-2 text-lg font-display font-black text-gray-950 tracking-tight">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              Live Funding & Rounds Commitments Feed
+            </h2>
+            <p className="text-xs text-gray-400 font-medium mt-0.5">Real-time ledger entries detailing microchecks, Series validations, and absolute lead checks.</p>
           </div>
 
           {/* Search Box */}

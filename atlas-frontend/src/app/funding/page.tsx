@@ -236,7 +236,7 @@ const logoUrlFor = (company: string, website?: string) => {
 
 const companyProfileFor = (company: string) => COMPANY_PROFILES[company.toLowerCase()];
 
-const FUNDING_FONT_STACK = '"Airbnb Cereal VF", "Airbnb Cereal App", "Airbnb Cereal", Circular, "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const FUNDING_FONT_STACK = '"Plus Jakarta Sans", "Inter", "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 
 const formatAmount = (amount: number) => (
   amount >= 1000 ? `$${(amount / 1000).toFixed(amount >= 10000 ? 1 : 2)}B` : `$${amount.toFixed(amount >= 100 ? 0 : 1)}M`
@@ -459,7 +459,7 @@ export default function FundingPage() {
 
   return (
     <div
-      className="funding-airbnb min-h-screen bg-white text-[#222222]"
+      className="funding-graphone min-h-screen bg-white text-[#111111]"
       style={{
         maxWidth: '100vw',
         overflowX: 'hidden',
@@ -468,9 +468,13 @@ export default function FundingPage() {
       }}
     >
       <style jsx global>{`
-        .funding-airbnb,
-        .funding-airbnb * {
+        .funding-graphone,
+        .funding-graphone * {
           font-family: ${FUNDING_FONT_STACK};
+        }
+        .funding-graphone {
+          -webkit-font-smoothing: antialiased;
+          text-rendering: geometricPrecision;
         }
       `}</style>
       <Sidebar />
@@ -488,18 +492,21 @@ export default function FundingPage() {
             </div>
           )}
 
-          <section className="border-b border-gray-100 pb-7">
+          <section className="border-b border-[#eeeeee] pb-7">
             <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-              <div className="max-w-3xl">
-                <p className="text-sm font-bold text-[#ff385c]">GraphOne Funding</p>
+              <div className="max-w-4xl">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#fff0f1] px-4 py-2 text-xs font-extrabold uppercase tracking-normal text-[#ff5a5f]">
+                  <span className="h-2 w-2 rounded-full bg-[#ff5a5f]" />
+                  Live AI funding
+                </div>
                 <h1
-                  className="mt-3 max-w-4xl text-[32px] font-normal leading-[1.45] tracking-normal text-[#717171] md:text-[42px] lg:text-[46px]"
+                  className="mt-6 max-w-4xl text-[42px] font-black leading-[1.08] tracking-normal text-[#0b0b0f] md:text-[58px] lg:text-[68px]"
                   style={{ fontFamily: FUNDING_FONT_STACK }}
                 >
-                  Find the venture rounds people are watching right now
+                  The intelligence layer for <span className="text-[#ff5a5f]">AI funding.</span>
                 </h1>
-                <p className="mt-4 max-w-2xl text-[18px] font-normal leading-[1.65] text-[#777777]">
-                  Browse AI funding rounds by stage, sector, investor, and check size with a lighter collection-style view.
+                <p className="mt-5 max-w-2xl text-[18px] font-medium leading-[1.65] text-[#9aa3b2]">
+                  Discover funding rounds, active investors, product signals, and capital flows across the AI economy.
                 </p>
               </div>
 
@@ -507,7 +514,7 @@ export default function FundingPage() {
                 <button
                   type="button"
                   onClick={() => setIsLogFormOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#ff385c] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-rose-200 transition hover:bg-[#e83152]"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#ff5a5f] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-[#ff5a5f]/20 transition hover:bg-[#f0444f]"
                 >
                   <Plus className="h-4 w-4" />
                   Add round
@@ -515,7 +522,7 @@ export default function FundingPage() {
                 <button
                   type="button"
                   onClick={triggerCSVPresentation}
-                  className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-sm font-extrabold text-gray-800 transition hover:border-gray-950"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#e8e8e8] bg-white px-5 py-3 text-sm font-extrabold text-[#3f4552] transition hover:border-[#ff5a5f] hover:text-[#ff5a5f]"
                 >
                   <Download className="h-4 w-4" />
                   Export
@@ -523,25 +530,25 @@ export default function FundingPage() {
               </div>
             </div>
 
-            <div className="mt-8 rounded-full border border-gray-200 bg-white p-2 shadow-xl shadow-black/5">
-              <div className="grid grid-cols-1 divide-y divide-gray-100 md:grid-cols-[1.3fr_0.8fr_0.8fr_auto] md:divide-x md:divide-y-0">
+            <div className="mt-9 rounded-[26px] border border-[#e8e8e8] bg-white p-2 shadow-[0_10px_35px_rgba(17,17,17,0.06)]">
+              <div className="grid grid-cols-1 divide-y divide-[#f1f1f1] md:grid-cols-[1.3fr_0.8fr_0.8fr_auto] md:divide-x md:divide-y-0">
                 <label className="flex items-center gap-3 px-5 py-3">
-                  <Search className="h-5 w-5 text-gray-500" />
+                  <Search className="h-5 w-5 text-[#98a2b3]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-extrabold text-gray-950">Search</span>
+                    <span className="block text-xs font-extrabold text-[#111111]">Search</span>
                     <input
                       value={searchTerm}
                       onChange={(event) => setSearchTerm(event.target.value)}
                       placeholder="Company, investor, sector"
-                      className="w-full bg-transparent text-sm font-semibold text-gray-600 outline-none placeholder:text-gray-400"
+                      className="w-full bg-transparent text-sm font-semibold text-[#667085] outline-none placeholder:text-[#b3bac6]"
                     />
                   </span>
                 </label>
 
                 <label className="flex items-center gap-3 px-5 py-3">
-                  <Sparkles className="h-5 w-5 text-gray-500" />
+                  <Sparkles className="h-5 w-5 text-[#98a2b3]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-extrabold text-gray-950">Sector</span>
+                    <span className="block text-xs font-extrabold text-[#111111]">Sector</span>
                     <select
                       value={categoryFilter}
                       onChange={(event) => setCategoryFilter(event.target.value)}
@@ -556,9 +563,9 @@ export default function FundingPage() {
                 </label>
 
                 <label className="flex items-center gap-3 px-5 py-3">
-                  <CalendarDays className="h-5 w-5 text-gray-500" />
+                  <CalendarDays className="h-5 w-5 text-[#98a2b3]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-extrabold text-gray-950">Stage</span>
+                    <span className="block text-xs font-extrabold text-[#111111]">Stage</span>
                     <select
                       value={stageFilter}
                       onChange={(event) => setStageFilter(event.target.value)}
@@ -575,7 +582,7 @@ export default function FundingPage() {
                 <button
                   type="button"
                   onClick={() => setSortOrder((current) => current === 'desc' ? 'asc' : 'desc')}
-                  className="m-2 inline-flex items-center justify-center gap-2 rounded-full bg-gray-950 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-black"
+                  className="m-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#ff5a5f] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#f0444f]"
                 >
                   {sortOrder === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}
                   Sort
@@ -584,7 +591,7 @@ export default function FundingPage() {
             </div>
           </section>
 
-          <section className="sticky top-[52px] z-20 -mx-5 border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur md:-mx-8 md:px-8 lg:-mx-10 lg:px-10">
+          <section className="sticky top-[52px] z-20 -mx-5 border-b border-[#eeeeee] bg-white/95 px-5 py-4 backdrop-blur md:-mx-8 md:px-8 lg:-mx-10 lg:px-10">
             <div className="no-scrollbar flex items-center gap-3 overflow-x-auto">
               {DISCOVERY_TABS.map((tab) => (
                 <button
@@ -593,8 +600,8 @@ export default function FundingPage() {
                   onClick={() => setCategoryFilter(tab)}
                   className={`shrink-0 rounded-full border px-5 py-2.5 text-sm font-extrabold transition ${
                     categoryFilter === tab
-                      ? 'border-gray-950 bg-gray-950 text-white'
-                      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-950'
+                      ? 'border-[#ff5a5f] bg-[#ff5a5f] text-white shadow-lg shadow-[#ff5a5f]/15'
+                      : 'border-[#e5e7eb] bg-white text-[#3f4552] hover:border-[#ff5a5f] hover:text-[#ff5a5f]'
                   }`}
                 >
                   {tab === 'ALL' ? 'All funding' : tab}
@@ -602,7 +609,7 @@ export default function FundingPage() {
               ))}
 
               <div className="ml-auto hidden shrink-0 items-center gap-3 lg:flex">
-                <label className="flex min-w-72 items-center gap-3 rounded-full border border-gray-200 px-4 py-2 text-xs font-bold text-gray-500">
+                <label className="flex min-w-72 items-center gap-3 rounded-full border border-[#e5e7eb] px-4 py-2 text-xs font-bold text-[#667085]">
                   <SlidersHorizontal className="h-4 w-4" />
                   <span>Minimum {formatAmount(minAmount)}</span>
                   <input
@@ -612,13 +619,13 @@ export default function FundingPage() {
                     step="50"
                     value={minAmount}
                     onChange={(event) => setMinAmount(parseInt(event.target.value))}
-                    className="w-28 accent-[#ff385c]"
+                    className="w-28 accent-[#ff5a5f]"
                   />
                 </label>
                 <select
                   value={sortBy}
                   onChange={(event) => setSortBy(event.target.value as 'amount' | 'company' | 'date')}
-                  className="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-xs font-extrabold text-gray-700 outline-none hover:border-gray-950"
+                  className="rounded-full border border-[#e5e7eb] bg-white px-4 py-2.5 text-xs font-extrabold text-[#3f4552] outline-none hover:border-[#ff5a5f]"
                 >
                   <option value="amount">Round size</option>
                   <option value="company">Company</option>
@@ -629,13 +636,13 @@ export default function FundingPage() {
           </section>
 
           {isLogFormOpen && (
-            <form onSubmit={handleLogTransaction} className="mt-8 rounded-[28px] border border-gray-200 bg-white p-5 shadow-2xl shadow-black/10">
+            <form onSubmit={handleLogTransaction} className="mt-8 rounded-[24px] border border-[#e8e8e8] bg-white p-5 shadow-2xl shadow-black/10">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-black text-gray-950">Add a funding round</h2>
-                  <p className="mt-1 text-sm font-medium text-gray-500">It appears immediately in the collection below.</p>
+                  <h2 className="text-xl font-black text-[#111111]">Add a funding round</h2>
+                  <p className="mt-1 text-sm font-medium text-[#9aa3b2]">It appears immediately in the collection below.</p>
                 </div>
-                <button type="button" onClick={() => setIsLogFormOpen(false)} className="rounded-full border border-gray-200 p-2 hover:border-gray-950">
+                <button type="button" onClick={() => setIsLogFormOpen(false)} className="rounded-full border border-[#e8e8e8] p-2 hover:border-[#ff5a5f] hover:text-[#ff5a5f]">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -646,9 +653,9 @@ export default function FundingPage() {
                   onChange={(event) => setNewCompany(event.target.value)}
                   required
                   placeholder="Company"
-                  className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold outline-none focus:border-[#ff385c]"
+                  className="rounded-2xl border border-[#e8e8e8] px-4 py-3 text-sm font-bold outline-none focus:border-[#ff5a5f]"
                 />
-                <select value={newCategory} onChange={(event) => setNewCategory(event.target.value)} className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold outline-none">
+                <select value={newCategory} onChange={(event) => setNewCategory(event.target.value)} className="rounded-2xl border border-[#e8e8e8] px-4 py-3 text-sm font-bold outline-none focus:border-[#ff5a5f]">
                   <option>Generative AI</option>
                   <option>AI Infrastructure</option>
                   <option>Enterprise Agents</option>
@@ -660,7 +667,7 @@ export default function FundingPage() {
                   <option>Voice AI</option>
                   <option>AI Robotics</option>
                 </select>
-                <select value={newStage} onChange={(event) => setNewStage(event.target.value)} className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold outline-none">
+                <select value={newStage} onChange={(event) => setNewStage(event.target.value)} className="rounded-2xl border border-[#e8e8e8] px-4 py-3 text-sm font-bold outline-none focus:border-[#ff5a5f]">
                   <option>Seed Stage</option>
                   <option>Series A</option>
                   <option>Series B</option>
@@ -677,44 +684,59 @@ export default function FundingPage() {
                   step="0.1"
                   type="number"
                   placeholder="$M"
-                  className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold outline-none focus:border-[#ff385c]"
+                  className="rounded-2xl border border-[#e8e8e8] px-4 py-3 text-sm font-bold outline-none focus:border-[#ff5a5f]"
                 />
                 <input
                   value={newLeadInvestor}
                   onChange={(event) => setNewLeadInvestor(event.target.value)}
                   placeholder="Lead investor"
-                  className="rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold outline-none focus:border-[#ff385c]"
+                  className="rounded-2xl border border-[#e8e8e8] px-4 py-3 text-sm font-bold outline-none focus:border-[#ff5a5f]"
                 />
               </div>
 
-              <button type="submit" className="mt-4 rounded-full bg-gray-950 px-6 py-3 text-sm font-extrabold text-white hover:bg-black">
+              <button type="submit" className="mt-4 rounded-full bg-[#ff5a5f] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#f0444f]">
                 Save round
               </button>
             </form>
           )}
 
-          <section className="grid grid-cols-1 gap-5 py-8 md:grid-cols-3">
-            <div>
-              <p className="text-sm font-bold text-gray-500">Filtered capital</p>
-              <strong className="mt-1 block text-3xl font-black text-gray-950">{formatAmount(metrics.totalRaised)}</strong>
+          <section className="my-8 grid grid-cols-1 overflow-hidden rounded-[24px] border border-[#e8e8e8] bg-white md:grid-cols-3 md:divide-x md:divide-[#eeeeee]">
+            <div className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#fff0f1] text-[#ff5a5f]">
+                <CircleDollarSign className="h-5 w-5" />
+              </div>
+              <div>
+                <strong className="block text-3xl font-black leading-none text-[#111111]">{formatAmount(metrics.totalRaised)}</strong>
+                <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Filtered capital</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold text-gray-500">Average round</p>
-              <strong className="mt-1 block text-3xl font-black text-gray-950">{formatAmount(metrics.averageRound)}</strong>
+            <div className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#fff7ed] text-[#f59e0b]">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <div>
+                <strong className="block text-3xl font-black leading-none text-[#111111]">{formatAmount(metrics.averageRound)}</strong>
+                <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Average round</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold text-gray-500">Largest visible round</p>
-              <strong className="mt-1 block text-3xl font-black text-gray-950">
-                {metrics.largestRound ? metrics.largestRound.company : 'No matches'}
-              </strong>
+            <div className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#eef4ff] text-[#3b82f6]">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <strong className="block truncate text-3xl font-black leading-none text-[#111111]">
+                  {metrics.largestRound ? metrics.largestRound.company : 'No matches'}
+                </strong>
+                <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Largest visible round</p>
+              </div>
             </div>
           </section>
 
           <section className="mb-10">
             <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
-                <h2 className="text-2xl font-black text-gray-950">AI product signals</h2>
-                <p className="mt-1 max-w-2xl text-sm font-semibold leading-6 text-gray-500">
+                <h2 className="text-[34px] font-black leading-tight text-[#111111]">AI product signals</h2>
+                <p className="mt-2 max-w-2xl text-base font-medium leading-7 text-[#9aa3b2]">
                   Product momentum mapped into active funding categories and investor demand.
                 </p>
               </div>
@@ -726,7 +748,7 @@ export default function FundingPage() {
                   setStageFilter('ALL');
                   setMinAmount(0);
                 }}
-                className="w-fit rounded-full bg-[#ff385c] px-5 py-3 text-sm font-black text-white shadow-lg shadow-rose-100 transition hover:bg-[#e83152]"
+                className="w-fit rounded-full bg-[#ff5a5f] px-5 py-3 text-sm font-black text-white shadow-lg shadow-[#ff5a5f]/15 transition hover:bg-[#f0444f]"
               >
                 Apply signal to funding
               </button>
@@ -738,14 +760,14 @@ export default function FundingPage() {
                   key={signal.product}
                   type="button"
                   onClick={() => setSelectedSignalIndex(index)}
-                  className={`group min-h-[330px] rounded-[28px] border bg-white p-5 text-left transition duration-200 ${
+                  className={`group min-h-[330px] rounded-[24px] border bg-white p-5 text-left transition duration-200 ${
                     selectedSignalIndex === index
-                      ? 'border-gray-200 shadow-2xl shadow-black/10'
-                      : 'border-gray-200/80 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/10'
+                      ? 'border-[#ffb7ba] shadow-[0_18px_45px_rgba(255,90,95,0.14)]'
+                      : 'border-[#e8e8e8] hover:-translate-y-1 hover:border-[#ffb7ba] hover:shadow-[0_18px_45px_rgba(17,17,17,0.08)]'
                   }`}
                 >
                   <div
-                    className="relative -mx-5 -mt-5 flex h-36 items-center rounded-t-[28px] px-7"
+                    className="relative -mx-5 -mt-5 flex h-36 items-center rounded-t-[24px] px-7"
                     style={{ background: signal.gradient }}
                   >
                     <div className="relative flex h-16 w-16 items-center justify-center rounded-[18px] bg-white p-3 shadow-lg shadow-black/15">
@@ -763,14 +785,14 @@ export default function FundingPage() {
                   </div>
 
                   <div className="pt-6">
-                    <h3 className="text-xl font-black leading-tight text-[#171717]">{signal.product}</h3>
-                    <p className="mt-1 text-base font-medium text-[#9ca3af]">{signal.company}</p>
-                    <p className="mt-5 text-base font-medium leading-7 text-[#6b7280]">{signal.description}</p>
+                    <h3 className="text-xl font-black leading-tight text-[#111111]">{signal.product}</h3>
+                    <p className="mt-1 text-base font-medium text-[#9aa3b2]">{signal.company}</p>
+                    <p className="mt-5 text-base font-medium leading-7 text-[#667085]">{signal.description}</p>
                     <div className="mt-7 flex items-center justify-between">
                       <span className={`rounded-full px-4 py-1.5 text-sm font-black ${signal.pill}`}>
                         {signal.category}
                       </span>
-                      <span className="rounded-full bg-gray-950 px-3 py-1.5 text-xs font-black text-white">
+                      <span className="rounded-full bg-[#111111] px-3 py-1.5 text-xs font-black text-white">
                         SI {signal.signal}
                       </span>
                     </div>
@@ -780,22 +802,22 @@ export default function FundingPage() {
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.35fr]">
-              <div className="rounded-[28px] border border-gray-200 bg-white p-6">
+              <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ff385c] text-white">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ff5a5f] text-white">
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-[#ff385c]">Advanced Signal Intelligence</p>
-                    <h3 className="mt-1 text-2xl font-black text-gray-950">{selectedSignal.product}</h3>
-                    <p className="mt-2 text-sm font-semibold leading-6 text-gray-600">
+                    <p className="text-sm font-black text-[#ff5a5f]">Advanced Signal Intelligence</p>
+                    <h3 className="mt-1 text-2xl font-black text-[#111111]">{selectedSignal.product}</h3>
+                    <p className="mt-2 text-sm font-semibold leading-6 text-[#667085]">
                       {selectedSignal.company} momentum maps into {selectedSignal.fundingCategory}, where GraphOne is tracking {signalForecast.roundCount} comparable rounds.
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-[28px] border border-gray-200 bg-[#111111] p-6 text-white">
+              <div className="rounded-[24px] border border-[#ffb7ba] bg-gradient-to-br from-[#ff5a5f] to-[#b91c1c] p-6 text-white">
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                   <div>
                     <p className="text-sm font-bold text-white/50">Capital tracked</p>
@@ -812,7 +834,7 @@ export default function FundingPage() {
                 </div>
                 <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-white/15">
                   <div
-                    className="h-full rounded-full bg-[#ff385c]"
+                    className="h-full rounded-full bg-white"
                     style={{ width: `${signalForecast.projectedDemand}%` }}
                   />
                 </div>
@@ -820,15 +842,15 @@ export default function FundingPage() {
             </div>
           </section>
 
-          <section className="mb-10 rounded-[32px] bg-[#f7f7f7] p-5 md:p-7">
+          <section className="mb-10 rounded-[28px] border border-[#ffe0e1] bg-gradient-to-br from-[#fff7f7] via-white to-white p-5 md:p-7">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#ff385c] shadow-sm">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#fff0f1] px-3 py-1.5 text-xs font-black text-[#ff5a5f]">
                   <Sparkles className="h-3.5 w-3.5" />
                   AI deal concierge
                 </div>
-                <h2 className="mt-4 text-2xl font-black tracking-normal text-gray-950">Best matches from this funding view</h2>
-                <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-gray-600">
+                <h2 className="mt-4 text-[32px] font-black tracking-normal text-[#111111]">Best matches from this funding view</h2>
+                <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-[#667085]">
                   Ranked from your active search using investor quality, sector momentum, round stage, and funding velocity.
                 </p>
               </div>
@@ -843,7 +865,7 @@ export default function FundingPage() {
                     setMinAmount(0);
                   }
                 }}
-                className="w-fit rounded-full bg-white px-5 py-3 text-sm font-black text-gray-950 shadow-sm transition hover:shadow-md"
+                className="w-fit rounded-full border border-[#ff5a5f] bg-white px-5 py-3 text-sm font-black text-[#ff5a5f] transition hover:bg-[#ff5a5f] hover:text-white"
               >
                 Focus top pick
               </button>
@@ -851,18 +873,18 @@ export default function FundingPage() {
 
             <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
               {aiRecommendations.map((round) => (
-                <article key={`ai-${round.id}`} className="rounded-[24px] bg-white p-4 shadow-sm">
+                <article key={`ai-${round.id}`} className="rounded-[22px] border border-[#eeeeee] bg-white p-4 shadow-sm">
                   <div className="flex items-start gap-4">
                     <CompanyLogo round={round} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="truncate text-lg font-black text-gray-950">{round.company}</h3>
-                        <span className="shrink-0 rounded-full bg-gray-950 px-2.5 py-1 text-xs font-black text-white">
+                        <h3 className="truncate text-lg font-black text-[#111111]">{round.company}</h3>
+                        <span className="shrink-0 rounded-full bg-[#ff5a5f] px-2.5 py-1 text-xs font-black text-white">
                           {round.recommendationScore}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm font-bold text-gray-500">{round.category} · {round.stage}</p>
-                      <p className="mt-3 text-sm font-semibold leading-6 text-gray-700">
+                      <p className="mt-1 text-sm font-bold text-[#9aa3b2]">{round.category} · {round.stage}</p>
+                      <p className="mt-3 text-sm font-semibold leading-6 text-[#667085]">
                         {round.aiReason || 'Strong investor attention across the selected funding view.'}
                       </p>
                     </div>
@@ -875,10 +897,14 @@ export default function FundingPage() {
           <section>
             <div className="mb-5 flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-black text-gray-950">Funding rounds</h2>
-                <p className="mt-1 text-sm font-semibold text-gray-500">{metrics.count} rounds available{metrics.userAddedCount ? `, ${metrics.userAddedCount} added this session` : ''}</p>
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#fff0f1] px-3 py-1.5 text-xs font-black uppercase text-[#ff5a5f]">
+                  <span className="h-2 w-2 rounded-full bg-[#ff5a5f]" />
+                  Trending now
+                </div>
+                <h2 className="mt-4 text-[34px] font-black text-[#111111]">Funding rounds</h2>
+                <p className="mt-1 text-base font-medium text-[#9aa3b2]">{metrics.count} rounds available{metrics.userAddedCount ? `, ${metrics.userAddedCount} added this session` : ''}</p>
               </div>
-              <button type="button" onClick={() => setMinAmount(0)} className="hidden rounded-full border border-gray-200 px-4 py-2 text-sm font-extrabold text-gray-700 hover:border-gray-950 sm:inline-flex">
+              <button type="button" onClick={() => setMinAmount(0)} className="hidden rounded-full border border-[#ff5a5f] px-5 py-3 text-sm font-extrabold text-[#ff5a5f] hover:bg-[#ff5a5f] hover:text-white sm:inline-flex">
                 Reset filters
               </button>
             </div>
@@ -891,41 +917,41 @@ export default function FundingPage() {
                       <div className="absolute inset-0 flex items-center justify-center">
                         <CompanyLogo round={round} />
                       </div>
-                      <div className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-black text-gray-950 shadow-sm">
+                      <div className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-black text-[#111111] shadow-sm">
                         {round.stage}
                       </div>
                       {round.signalScore && (
-                        <div className="absolute left-3 bottom-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-black text-gray-950 shadow-sm">
+                        <div className="absolute left-3 bottom-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-black text-[#ff5a5f] shadow-sm">
                           AI {round.signalScore}
                         </div>
                       )}
-                      <div className="absolute bottom-3 right-3 rounded-full bg-gray-950 px-3 py-1.5 text-sm font-black text-white shadow-sm">
+                      <div className="absolute bottom-3 right-3 rounded-full bg-[#111111] px-3 py-1.5 text-sm font-black text-white shadow-sm">
                         {formatAmount(round.amount)}
                       </div>
                     </div>
 
                     <div className="mt-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="truncate text-base font-black text-gray-950">{round.company}</h3>
-                        <p className="mt-1 truncate text-sm font-semibold text-gray-500">{round.category}</p>
-                        <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-gray-500">
+                        <h3 className="truncate text-base font-black text-[#111111]">{round.company}</h3>
+                        <p className="mt-1 truncate text-sm font-semibold text-[#9aa3b2]">{round.category}</p>
+                        <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-[#9aa3b2]">
                           <MapPin className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">{round.headquarters || round.leadInvestor}</span>
                         </p>
                       </div>
                       <a
                         href={`#round-${round.id}`}
-                        className="rounded-full border border-gray-200 p-2 text-gray-700 opacity-0 transition group-hover:opacity-100 hover:border-gray-950"
+                        className="rounded-full border border-[#e8e8e8] p-2 text-[#3f4552] opacity-0 transition group-hover:opacity-100 hover:border-[#ff5a5f] hover:text-[#ff5a5f]"
                         aria-label={`Open ${round.company}`}
                       >
                         <ArrowUpRight className="h-4 w-4" />
                       </a>
                     </div>
-                    <p id={`round-${round.id}`} className="mt-2 text-sm font-bold text-gray-800">
+                    <p id={`round-${round.id}`} className="mt-2 text-sm font-bold text-[#3f4552]">
                       Led by {round.leadInvestor} · {round.date}
                     </p>
                     {round.aiReason && (
-                      <p className="mt-2 line-clamp-2 text-sm font-semibold leading-6 text-gray-500">
+                      <p className="mt-2 line-clamp-2 text-sm font-semibold leading-6 text-[#667085]">
                         {round.aiReason}
                       </p>
                     )}
@@ -939,8 +965,8 @@ export default function FundingPage() {
               </div>
             ) : (
               <div className="rounded-[28px] border border-dashed border-gray-300 px-6 py-16 text-center">
-                <h3 className="text-xl font-black text-gray-950">No rounds match these filters</h3>
-                <p className="mt-2 text-sm font-semibold text-gray-500">Try another stage, sector, or lower the minimum check size.</p>
+                <h3 className="text-xl font-black text-[#111111]">No rounds match these filters</h3>
+                <p className="mt-2 text-sm font-semibold text-[#9aa3b2]">Try another stage, sector, or lower the minimum check size.</p>
               </div>
             )}
           </section>
@@ -949,8 +975,8 @@ export default function FundingPage() {
             <div>
               <div className="mb-5 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-black text-gray-950">Investor funds</h2>
-                  <p className="mt-1 text-sm font-semibold text-gray-500">Funds with active deal rooms across the AI economy.</p>
+                  <h2 className="text-[34px] font-black text-[#111111]">Investor funds</h2>
+                  <p className="mt-1 text-base font-medium text-[#9aa3b2]">Funds with active deal rooms across the AI economy.</p>
                 </div>
               </div>
 
@@ -960,8 +986,8 @@ export default function FundingPage() {
                     key={fund.name}
                     type="button"
                     onClick={() => setSelectedFundIndex(index)}
-                    className={`rounded-[24px] border p-4 text-left transition ${
-                      selectedFundIndex === index ? 'border-gray-950 shadow-lg shadow-black/10' : 'border-gray-200 hover:border-gray-950'
+                    className={`rounded-[24px] border bg-white p-4 text-left transition ${
+                      selectedFundIndex === index ? 'border-[#ff5a5f] shadow-lg shadow-[#ff5a5f]/10' : 'border-[#e8e8e8] hover:border-[#ff5a5f]'
                     }`}
                   >
                     <div className={`flex h-36 items-center justify-center rounded-[18px] ${fund.tone}`}>
@@ -980,40 +1006,40 @@ export default function FundingPage() {
                     </div>
                     <div className="mt-4 flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-black text-gray-950">{fund.name}</h3>
-                        <p className="mt-1 text-sm font-semibold text-gray-500">{fund.focus}</p>
+                        <h3 className="font-black text-[#111111]">{fund.name}</h3>
+                        <p className="mt-1 text-sm font-semibold text-[#9aa3b2]">{fund.focus}</p>
                       </div>
-                      <span className="rounded-full bg-gray-950 px-3 py-1 text-xs font-black text-white">${fund.deployed.toFixed(1)}B</span>
+                      <span className="rounded-full bg-[#111111] px-3 py-1 text-xs font-black text-white">${fund.deployed.toFixed(1)}B</span>
                     </div>
-                    <p className="mt-3 text-sm font-bold text-gray-700">{fund.active} active rounds · {fund.deals.toLocaleString()} portfolio companies</p>
+                    <p className="mt-3 text-sm font-bold text-[#667085]">{fund.active} active rounds · {fund.deals.toLocaleString()} portfolio companies</p>
                   </button>
                 ))}
               </div>
             </div>
 
             <aside className="space-y-6">
-              <div className="rounded-[28px] border border-gray-200 p-6">
-                <p className="text-sm font-bold text-[#ff385c]">{selectedFund.fund}</p>
-                <h2 className="mt-2 text-2xl font-black text-gray-950">{selectedFund.name}</h2>
-                <p className="mt-3 text-sm font-semibold leading-6 text-gray-600">
+              <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
+                <p className="text-sm font-bold text-[#ff5a5f]">{selectedFund.fund}</p>
+                <h2 className="mt-2 text-2xl font-black text-[#111111]">{selectedFund.name}</h2>
+                <p className="mt-3 text-sm font-semibold leading-6 text-[#667085]">
                   {selectedFund.focus} focus with {selectedFund.active} active commitments and {selectedFund.deals.toLocaleString()} companies tracked.
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs font-bold text-gray-500">Deployed</p>
-                    <strong className="mt-1 block text-2xl font-black text-gray-950">${selectedFund.deployed.toFixed(1)}B</strong>
+                    <p className="text-xs font-bold text-[#9aa3b2]">Deployed</p>
+                    <strong className="mt-1 block text-2xl font-black text-[#111111]">${selectedFund.deployed.toFixed(1)}B</strong>
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-gray-500">Active rooms</p>
-                    <strong className="mt-1 block text-2xl font-black text-gray-950">{selectedFund.active}</strong>
+                    <p className="text-xs font-bold text-[#9aa3b2]">Active rooms</p>
+                    <strong className="mt-1 block text-2xl font-black text-[#111111]">{selectedFund.active}</strong>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-[28px] border border-gray-200 p-6">
+              <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <div className="flex items-center gap-2">
-                  <CircleDollarSign className="h-5 w-5 text-[#ff385c]" />
-                  <h2 className="text-xl font-black text-gray-950">Check estimator</h2>
+                  <CircleDollarSign className="h-5 w-5 text-[#ff5a5f]" />
+                  <h2 className="text-xl font-black text-[#111111]">Check estimator</h2>
                 </div>
                 <div className="mt-6 space-y-5">
                   {[
@@ -1022,7 +1048,7 @@ export default function FundingPage() {
                     { label: 'Lead share', value: syndicateShare, setter: setSyndicateShare, min: 10, max: 80, suffix: '%' },
                   ].map((control) => (
                     <label key={control.label} className="block">
-                      <span className="flex justify-between text-sm font-extrabold text-gray-800">
+                      <span className="flex justify-between text-sm font-extrabold text-[#3f4552]">
                         <span>{control.label}</span>
                         <span>{control.value}{control.suffix}</span>
                       </span>
@@ -1032,12 +1058,12 @@ export default function FundingPage() {
                         max={control.max}
                         value={control.value}
                         onChange={(event) => control.setter(Number(event.target.value))}
-                        className="mt-2 w-full accent-[#ff385c]"
+                        className="mt-2 w-full accent-[#ff5a5f]"
                       />
                     </label>
                   ))}
                 </div>
-                <div className="mt-6 rounded-[22px] bg-gray-950 p-5 text-white">
+                <div className="mt-6 rounded-[22px] bg-gradient-to-br from-[#ff5a5f] to-[#b91c1c] p-5 text-white">
                   <p className="text-sm font-bold text-white/60">Estimated lead check</p>
                   <strong className="mt-1 block text-4xl font-black">${estimatedCheckSize.toFixed(1)}M</strong>
                   <p className="mt-3 text-sm font-semibold text-white/70">
@@ -1046,15 +1072,15 @@ export default function FundingPage() {
                 </div>
               </div>
 
-              <div className="rounded-[28px] border border-gray-200 p-6">
+              <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-emerald-600" />
-                  <h2 className="text-xl font-black text-gray-950">Market pulse</h2>
+                  <h2 className="text-xl font-black text-[#111111]">Market pulse</h2>
                 </div>
                 <div className="mt-5 space-y-4">
                   {['AI Infrastructure demand is strongest', 'Enterprise agents are moving faster', 'Seed rounds remain selective'].map((signal) => (
-                    <div key={signal} className="flex items-center gap-3 text-sm font-bold text-gray-700">
-                      <span className="h-2 w-2 rounded-full bg-[#ff385c]" />
+                    <div key={signal} className="flex items-center gap-3 text-sm font-bold text-[#3f4552]">
+                      <span className="h-2 w-2 rounded-full bg-[#ff5a5f]" />
                       {signal}
                     </div>
                   ))}

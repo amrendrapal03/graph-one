@@ -72,6 +72,14 @@ const Icons = {
       <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill="none" />
     </svg>
   ),
+  Coins: ({ color }: { color: string }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <ellipse cx="12" cy="6" rx="7" ry="3" fill={color} fillOpacity="0.14" stroke={color} strokeWidth="1.65" />
+      <path d="M5 6v5c0 1.66 3.13 3 7 3s7-1.34 7-3V6" stroke={color} strokeWidth="1.65" strokeLinecap="round" fill="none" />
+      <path d="M5 11v5c0 1.66 3.13 3 7 3s7-1.34 7-3v-5" stroke={color} strokeWidth="1.65" strokeLinecap="round" fill="none" />
+      <path d="M8 14.5c1.1.55 2.5.85 4 .85s2.9-.3 4-.85" stroke={color} strokeWidth="1.45" strokeLinecap="round" fill="none" />
+    </svg>
+  ),
   Briefcase: ({ color }: { color: string }) => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
       <rect x="2" y="7" width="20" height="14" rx="2" fill={color} fillOpacity="0.12" stroke={color} strokeWidth="1.65" />
@@ -103,6 +111,7 @@ const NAV_MAIN = [
   { href: "/startups",  label: "AI Startups", color: "#3B82F6", icon: "Rocket"    },
   { href: "/products",  label: "AI Products", color: "#10B981", icon: "Cube"      },
   { href: "/investors", label: "Investors",   color: "#F59E0B", icon: "Users"     },
+  { href: "/funding",   label: "Funding",     color: "#22C55E", icon: "Coins"     },
   { href: "/jobs",      label: "Jobs",        color: "#0EA5E9", icon: "Briefcase" },
   { href: "/news",      label: "News",        color: "#8B5CF6", icon: "Newspaper" },
 ] as const;

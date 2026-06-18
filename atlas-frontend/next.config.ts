@@ -1,3 +1,15 @@
 import type { NextConfig } from "next";
-const nextConfig: NextConfig = { images: { domains: ["logo.clearbit.com","cdn.brandfetch.io"] } };
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    root: process.cwd(),
+  },
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "logo.clearbit.com" },
+      { protocol: "https", hostname: "cdn.brandfetch.io" },
+    ],
+  },
+};
+
 export default nextConfig;

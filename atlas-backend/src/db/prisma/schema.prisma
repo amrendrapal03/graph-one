@@ -37,9 +37,7 @@ model Startup {
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
-  
-  
-
+  founderLinks     StartupFounder[]
   @@index([primaryCategoryId])
   @@index([hqLocationId])
 }
@@ -425,6 +423,7 @@ model SourceClaim {
   reviewItems     AdminReviewItem[]
   ingestionRunId  String?           @map("ingestion_run_id")
   ingestionRun    IngestionRun?     @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
+  startupFounders StartupFounder[]
 
   @@index([entityType, entityId, fieldName])
   @@index([entityType, entityName, fieldName])
@@ -506,6 +505,7 @@ model Location {
   investors Investor[]
   startups  Startup[]
   jobs      Job[]
+  founders  Founder[]
 
   @@map("locations")
 }
@@ -586,4 +586,53 @@ model FundingParticipant {
   @@index([investorId])
   @@index([fundingRoundId])
   @@map("funding_participants")
+}
+
+model Founder {
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  fullName          String
+  bio               String?
+  linkedinUrl       String?
+  twitterUrl        String?
+  personalWebsite   String?
+  currentRole       String?
+  locationId        String?
+  educationJson     Json?
+  careerHistoryJson Json?
+  dataQualityScore  Float     @default(0)
+  lastVerifiedAt    DateTime?
+  status            String?
+  publishedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  location     Location?        @relation(fields: [locationId], references: [id])
+  startupLinks StartupFounder[]
+
+  @@index([locationId])
+  @@index([dataQualityScore])
+  @@index([fullName])
+  @@map("founders")
+}
+
+model StartupFounder {
+  startupId     String
+  founderId     String
+  roleTitle     String?
+  startDate     DateTime? @db.Date
+  endDate       DateTime? @db.Date
+  isCurrent     Boolean   @default(false)
+  sourceClaimId String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  startup     Startup      @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  founder     Founder      @relation(fields: [founderId], references: [id], onDelete: Cascade)
+  sourceClaim SourceClaim? @relation(fields: [sourceClaimId], references: [id], onDelete: SetNull)
+
+  @@id([startupId, founderId])
+  @@index([founderId])
+  @@index([startupId])
+  @@map("startup_founders")
 }

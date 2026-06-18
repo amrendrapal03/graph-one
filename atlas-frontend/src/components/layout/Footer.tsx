@@ -123,11 +123,11 @@ const SOCIALS = [
   },
 ];
 
-export default function Footer() {
+export default function Footer({ plClassName = "lg:pl-[200px]" }: { plClassName?: string }) {
   return (
     // NEW
 <footer style={{ background: "#1A2E35" }}>
-  <div className="w-full lg:pl-[200px]">
+  <div className={`w-full ${plClassName}`}>
       {/* ── Top section ── */}
       <div className="px-6 lg:px-10 pt-10 pb-8">
         <div

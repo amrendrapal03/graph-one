@@ -10,19 +10,45 @@ interface NewsRowProps {
   rank: number;
 }
 
+function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) {
+  const lowerUrl = url.toLowerCase();
+  const lowerDomain = domain.toLowerCase();
+
+  const isDisallowed = 
+    lowerDomain.includes("nextaitool") ||
+    lowerDomain.includes("therundown") ||
+    lowerDomain.includes("futurepedia") ||
+    lowerDomain.includes("futuretools") ||
+    lowerDomain.includes("thereisanaiforthat") ||
+    lowerDomain.includes("newsletter") ||
+    lowerDomain.includes("supertools") ||
+    lowerDomain.includes("aitool");
+
+  if (isDisallowed) {
+    const s = ALL_STARTUPS.find((startup) => startup.slug === startupSlug);
+    if (s && s.website) {
+      const cleanWeb = s.website.startsWith("http") ? s.website : `https://${s.website}`;
+      let cleanDom = s.website;
+      try {
+        cleanDom = new URL(cleanWeb).hostname.replace("www.", "");
+      } catch (_) {}
+      return { url: cleanWeb, domain: cleanDom };
+    }
+    const cleanWeb = `https://techcrunch.com/search/${encodeURIComponent(startupSlug || "AI")}`;
+    return { url: cleanWeb, domain: "techcrunch.com" };
+  }
+
+  return { url, domain };
+}
+
 export default function NewsRow({ item, rank }: NewsRowProps) {
-  const s = ALL_STARTUPS.find((startup) => startup.slug === item.startup_slug);
+  const { url: cleanUrl, domain: cleanDomain } = getSanitizedNewsLink(item.url, item.startup_slug, item.domain);
   
-  const logoProps = s ? {
-    logoInitial: s.logoInitial,
-    logoBg: s.logoBg,
-    logoColor: s.logoColor,
-    website: s.website,
-  } : {
-    logoInitial: item.startup_name.charAt(0),
-    logoBg: "#F7F7F7",
-    logoColor: "#717171",
-    website: item.domain,
+  const logoProps = {
+    logoInitial: cleanDomain.charAt(0).toUpperCase(),
+    logoBg: "#FFFFFF",
+    logoColor: "#FF385C",
+    website: cleanDomain,
   };
 
   return (
@@ -60,12 +86,12 @@ export default function NewsRow({ item, rank }: NewsRowProps) {
           </Link>
           
           <a
-            href={item.url}
+            href={cleanUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center text-[11px] font-bold text-[#FF385C] hover:underline"
           >
-            <span>{item.domain}</span>
+            <span>{cleanDomain}</span>
             <svg
               className="w-2.5 h-2.5 ml-0.5 opacity-80"
               fill="none"

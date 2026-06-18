@@ -24,7 +24,7 @@ export default function NewsPage() {
   const [sortBy, setSortBy] = useState<"hot" | "latest" | "discussed">("hot");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const itemsPerPage = 100;
 
   // Reset page when filters change
   useEffect(() => {

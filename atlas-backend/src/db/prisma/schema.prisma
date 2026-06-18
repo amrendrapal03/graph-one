@@ -37,8 +37,8 @@ model Startup {
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
-  category         Category?           @relation(fields: [primaryCategoryId], references: [id])
-  jobs             Job[]
+  
+  
 
   @@index([primaryCategoryId])
   @@index([hqLocationId])

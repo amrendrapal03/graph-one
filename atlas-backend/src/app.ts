@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
 import { ModuleError } from './modules/admin-review/errors.js'
+import type { UserRecord } from './modules/auth/repository.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { buildAuthModule } from './modules/auth/index.js'
 import { newsRoutes } from './modules/news/index.js'
@@ -15,6 +16,7 @@ import { jobsApp } from './modules/jobs/jobs.routes.js'
 
 type Variables = {
   prisma: PrismaClient
+  user: UserRecord
 }
 
 export type AppEnv = {

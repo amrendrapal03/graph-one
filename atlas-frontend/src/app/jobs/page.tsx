@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 
@@ -1890,7 +1891,7 @@ function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?
 
 function SectionHeader({ title, linkText, onClick }: { title: string; linkText: string; onClick?: () => void }) {
   return (
-    <div className="flex items-center justify-between mt-10 mb-2.5 pb-2.5 border-b border-[#eaecf0]">
+    <div className="flex items-center justify-between mt-6 mb-2.5 pb-2.5 border-b border-[#eaecf0]">
       <h2 className="text-[18px] font-extrabold text-[#101828] tracking-tight">{title}</h2>
       <button 
         onClick={onClick}
@@ -1937,19 +1938,61 @@ const matchLocation = (jobLocation: string, filter: string | null) => {
   return loc.includes(f);
 };
 
-// ─── Main Jobs Page ───
-export default function JobsPage() {
+// ─── Main Jobs Page Content ───
+function JobsContent() {
   const [email, setEmail] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeExpertise, setActiveExpertise] = useState<string | null>(null);
   const [activeLocation, setActiveLocation] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
-  const handleJobClick = (jobId: string, fromView: 'dashboard' | 'directory') => {
+  const searchParams = useSearchParams();
+
+  // Check URL params on parameter changes (handles back/forward and sidebar navigation)
+  useEffect(() => {
+    const jobId = searchParams.get("jobId");
+    const category = searchParams.get("category");
+    
+    if (jobId) {
+      setActiveJobId(jobId);
+    } else {
+      setActiveJobId(null);
+    }
+    
+    if (category) {
+      setSelectedCategory(category);
+      if (category === "engineering") {
+        setActiveExpertise("Engineering");
+      } else if (category === "product") {
+        setActiveExpertise("Product");
+      } else if (category === "design") {
+        setActiveExpertise("Design & Creative");
+      } else {
+        setActiveExpertise(null);
+      }
+    } else {
+      setSelectedCategory(null);
+      setActiveExpertise(null);
+    }
+  }, [searchParams]);
+
+  const handleJobClick = (jobId: string, fromView?: 'dashboard' | 'directory') => {
     setActiveJobId(jobId);
+    const params = new URLSearchParams(window.location.search);
+    params.set("jobId", jobId);
     if (fromView) {
       // Silence eslint unused warning
     }
+    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
+  };
+
+  const handleBackToJobs = () => {
+    setActiveJobId(null);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("jobId");
+    const searchStr = params.toString();
+    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
+    window.history.pushState(null, "", newUrl);
   };
 
   // Helper to open details view with proper initial filters
@@ -1965,6 +2008,24 @@ export default function JobsPage() {
       setActiveExpertise(null);
     }
     setActiveLocation(null);
+
+    const params = new URLSearchParams(window.location.search);
+    params.set("category", category);
+    params.delete("jobId"); // Clear job detail if changing category
+    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
+  };
+
+  const handleBackToDashboard = () => {
+    setSelectedCategory(null);
+    setActiveExpertise(null);
+    setActiveLocation(null);
+    
+    const params = new URLSearchParams(window.location.search);
+    params.delete("category");
+    params.delete("jobId");
+    const searchStr = params.toString();
+    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
+    window.history.pushState(null, "", newUrl);
   };
 
   // Filter companies and jobs dynamically based on sidebar filter states
@@ -1988,17 +2049,13 @@ export default function JobsPage() {
         <TopBar />
         
         {/* Content Wrapper */}
-        <div className="pt-[88px] p-6 md:p-8 max-w-[1280px] mx-auto w-full flex flex-col gap-8">
+        <div className="pt-[76px] px-6 md:px-8 pb-8 max-w-[1280px] mx-auto w-full flex flex-col gap-8">
       
       {activeJobId ? (
         <JobDetailView 
           jobId={activeJobId} 
-          onBack={() => {
-            setActiveJobId(null);
-          }}
-          onJobSelect={(id) => {
-            setActiveJobId(id);
-          }}
+          onBack={handleBackToJobs}
+          onJobSelect={handleJobClick}
         />
       ) : selectedCategory ? (
         // ─── Wellfound-Style Jobs Directory Page (Category Detail View) ───
@@ -2006,11 +2063,7 @@ export default function JobsPage() {
           {/* Header Bar */}
           <div className="bg-white border-b border-[#eaecf0] py-4 px-6 md:px-10 flex items-center justify-end shadow-sm sticky top-[64px] z-20">
             <button 
-              onClick={() => {
-                setSelectedCategory(null);
-                setActiveExpertise(null);
-                setActiveLocation(null);
-              }}
+              onClick={handleBackToDashboard}
               className="flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold text-[#475467] hover:text-[#f2135d] border border-[#eaecf0] rounded-xl hover:bg-[#f9fafb] transition-all cursor-pointer shadow-sm bg-white"
             >
               <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="mr-0.5">
@@ -2020,7 +2073,7 @@ export default function JobsPage() {
             </button>
           </div>
 
-          <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-10 w-full">
+          <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-2 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               
               {/* Left Column: Company list cards (75% split) */}
@@ -2263,7 +2316,7 @@ export default function JobsPage() {
         </div>
       ) : (
         // ─── Main Dashboard Page View ───
-        <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-10">
+        <div className="max-w-[1240px] mx-auto px-4 md:px-8 py-2">
           
           {/* Top Grid Layout (75/25 split: 9 cols left, 3 cols right in a 12-column grid) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -2391,7 +2444,7 @@ export default function JobsPage() {
                 </div>
 
                 {/* Load more button */}
-                <div className="flex justify-center mt-10 mb-4">
+                <div className="flex justify-center mt-6 mb-4">
                   <button 
                     onClick={() => handleCategorySelect("all")}
                     className="flex items-center gap-2 px-6 py-2.5 text-[13.5px] font-bold text-[#344054] bg-white border border-[#d0d5dd] rounded-xl shadow-sm hover:bg-[#f9fafb] hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
@@ -2522,3 +2575,15 @@ export default function JobsPage() {
     </div>
   );
 } 
+
+export default function JobsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#F8F9FB] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#f2135d]"></div>
+      </div>
+    }>
+      <JobsContent />
+    </Suspense>
+  );
+}

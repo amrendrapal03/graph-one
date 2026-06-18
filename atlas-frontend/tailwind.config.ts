@@ -16,7 +16,7 @@ export default {
           "border-light": "#F2F2F2"
         }
       },
-      fontFamily: { sans: ["Inter","sans-serif"] },
+      fontFamily: { sans: ["Plus Jakarta Sans","sans-serif"] },
       fontSize: { "2xs": "10px" }
     }
   },

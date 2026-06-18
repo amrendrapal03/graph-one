@@ -435,7 +435,7 @@ export default function CategoryPage({ params }: { params: Promise<{ id: string 
             </div>
           )}
         </main>
-        <Footer />
+        <Footer plClassName="lg:pl-0" />
       </div>
     </div>
   );

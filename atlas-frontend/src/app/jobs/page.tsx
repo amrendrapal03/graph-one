@@ -1151,7 +1151,52 @@ const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
   );
 };
 
-const findJobById = (jobId: string) => {
+const findJobById = (jobId: string, customJobs?: any[]) => {
+  if (customJobs) {
+    const found = customJobs.find(j => j.id === jobId);
+    if (found) {
+      let category: "engineering" | "product" | "design" | "sales" | "marketing" | "other" = "other";
+      const rf = (found.roleFamily || '').toLowerCase();
+      const title = found.title.toLowerCase();
+      if (rf.includes("engineer") || rf.includes("tech") || rf.includes("dev") || title.includes("engineer") || title.includes("developer")) category = "engineering";
+      else if (rf.includes("product") || rf.includes("pm") || title.includes("product")) category = "product";
+      else if (rf.includes("design") || rf.includes("ux") || rf.includes("creative") || title.includes("designer")) category = "design";
+      
+      const salaryMin = found.salaryMinUsd;
+      const salaryMax = found.salaryMaxUsd;
+      const salaryStr = (salaryMin && salaryMax) 
+        ? `$${Math.round(salaryMin/1000)}k–$${Math.round(salaryMax/1000)}k`
+        : (salaryMin ? `$${Math.round(salaryMin/1000)}k+` : (salaryMax ? `Up to $${Math.round(salaryMax/1000)}k` : "$100k–$150k"));
+      
+      const locStr = found.location ? `${found.location.city || ''}, ${found.location.country}` : "Remote";
+      
+      let postedTime = "today";
+      try {
+        const pDate = new Date(found.postedAt);
+        const now = new Date();
+        const diffMs = now.getTime() - pDate.getTime();
+        const diffDays = Math.floor(diffMs / 86400000);
+        if (diffDays === 0) postedTime = "today";
+        else if (diffDays === 1) postedTime = "1 day ago";
+        else postedTime = `${diffDays} days ago`;
+      } catch (_) {}
+
+      return {
+        id: found.id,
+        title: found.title,
+        company: found.startup.name,
+        logo: getCompanyLogo(found.startup.name),
+        salary: salaryStr,
+        location: locStr,
+        postedTime,
+        type: found.isRemote ? "Remote" : "Full-time",
+        equity: undefined,
+        experience: undefined,
+        category
+      };
+    }
+  }
+
   const trending = TRENDING_JOBS.find(j => j.id === jobId);
   if (trending) {
     return {
@@ -1336,14 +1381,15 @@ interface JobDetailViewProps {
   jobId: string;
   onBack: () => void;
   onJobSelect: (id: string) => void;
+  apiJobs?: any[];
 }
 
-function JobDetailView({ jobId, onBack, onJobSelect }: JobDetailViewProps) {
+function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewProps) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [jobId]);
 
-  const job = findJobById(jobId);
+  const job = findJobById(jobId, apiJobs);
   if (!job) {
     return (
       <div className="min-h-screen bg-[#f8f9fb] flex items-center justify-center">
@@ -1945,8 +1991,150 @@ function JobsContent() {
   const [activeExpertise, setActiveExpertise] = useState<string | null>(null);
   const [activeLocation, setActiveLocation] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [apiJobs, setApiJobs] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const searchParams = useSearchParams();
+
+  const formatSalary = (min?: number | null, max?: number | null): string => {
+    if (min && max) return `$${Math.round(min/1000)}k–$${Math.round(max/1000)}k`;
+    if (min) return `$${Math.round(min/1000)}k+`;
+    if (max) return `Up to $${Math.round(max/1000)}k`;
+    return "$100k–$150k";
+  };
+
+  const getJobPostedTime = (dateStr: string): string => {
+    try {
+      const pDate = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now.getTime() - pDate.getTime();
+      const diffDays = Math.floor(diffMs / 86400000);
+      if (diffDays === 0) return "today";
+      if (diffDays === 1) return "1 day ago";
+      return `${diffDays} days ago`;
+    } catch (_) {
+      return "today";
+    }
+  };
+
+  useEffect(() => {
+    const fetchJobs = async () => {
+      try {
+        console.log("Fetching jobs from Cloudflare Worker API...");
+        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/jobs");
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        const json = await res.json();
+        const data = json.data || [];
+        console.log(`Fetched ${data.length} jobs.`);
+        setApiJobs(data);
+      } catch (err) {
+        console.error("Failed to fetch jobs from API, using fallback preseeded jobs:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchJobs();
+  }, []);
+
+  // Map API jobs to UI Job format
+  const mappedApiJobs: Job[] = apiJobs.map((job: any) => ({
+    id: job.id,
+    title: job.title,
+    company: job.startup.name,
+    logo: getCompanyLogo(job.startup.name),
+    workMode: job.isRemote ? "Remote" : "In office",
+    location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
+    salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
+    postedTime: getJobPostedTime(job.postedAt)
+  }));
+
+  // Build merged datasets
+  const mergedTrendingJobs = [...mappedApiJobs, ...TRENDING_JOBS];
+
+  const mergedEngineeringJobs = [
+    ...mappedApiJobs.filter(j => {
+      const found = apiJobs.find(x => x.id === j.id);
+      if (found) {
+        const rf = (found.roleFamily || '').toLowerCase();
+        const title = found.title.toLowerCase();
+        return rf.includes("engineer") || rf.includes("tech") || rf.includes("dev") || title.includes("engineer") || title.includes("developer");
+      }
+      return false;
+    }),
+    ...ENGINEERING_JOBS
+  ];
+
+  const mergedProductJobs = [
+    ...mappedApiJobs.filter(j => {
+      const found = apiJobs.find(x => x.id === j.id);
+      if (found) {
+        const rf = (found.roleFamily || '').toLowerCase();
+        const title = found.title.toLowerCase();
+        return rf.includes("product") || rf.includes("pm") || title.includes("product");
+      }
+      return false;
+    }),
+    ...PRODUCT_JOBS
+  ];
+
+  const mergedDesignJobs = [
+    ...mappedApiJobs.filter(j => {
+      const found = apiJobs.find(x => x.id === j.id);
+      if (found) {
+        const rf = (found.roleFamily || '').toLowerCase();
+        const title = found.title.toLowerCase();
+        return rf.includes("design") || rf.includes("ux") || rf.includes("creative") || title.includes("designer");
+      }
+      return false;
+    }),
+    ...DESIGN_JOBS
+  ];
+
+  // Group API jobs by company to construct CompanyHiring entries
+  const groupedCompanies: Record<string, CompanyHiring> = {};
+  apiJobs.forEach((job: any) => {
+    const startup = job.startup;
+    const startupName = startup.name;
+    if (!groupedCompanies[startupName]) {
+      groupedCompanies[startupName] = {
+        id: startup.id,
+        name: startupName,
+        logo: getCompanyLogo(startupName),
+        tagline: startup.shortDescription || `${startupName} is building the future of AI.`,
+        size: startup.employeeRange || "11-50 Employees",
+        badges: [
+          startup.companyStage || "Early Stage",
+          startup.totalFundingUsd ? `$${Math.round(startup.totalFundingUsd / 1000000)}M Funding` : "Venture Backed",
+          "AI Focus"
+        ],
+        jobs: []
+      };
+    }
+    
+    let category: "engineering" | "product" | "design" | "sales" | "marketing" | "other" = "other";
+    const rf = (job.roleFamily || '').toLowerCase();
+    const title = job.title.toLowerCase();
+    if (rf.includes("engineer") || rf.includes("tech") || rf.includes("dev") || title.includes("engineer") || title.includes("developer")) category = "engineering";
+    else if (rf.includes("product") || rf.includes("pm") || title.includes("product")) category = "product";
+    else if (rf.includes("design") || rf.includes("ux") || rf.includes("creative") || title.includes("designer")) category = "design";
+    else if (rf.includes("sales") || rf.includes("growth")) category = "sales";
+    else if (rf.includes("marketing")) category = "marketing";
+
+    groupedCompanies[startupName].jobs.push({
+      id: job.id,
+      title: job.title,
+      type: job.isRemote ? "Remote" : "Full-time",
+      salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
+      location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
+      postedTime: getJobPostedTime(job.postedAt),
+      category
+    });
+  });
+
+  const apiCompanyJobs: CompanyHiring[] = Object.values(groupedCompanies);
+  const mergedCompanyJobs = [...apiCompanyJobs, ...COMPANY_JOBS];
 
   // Check URL params on parameter changes (handles back/forward and sidebar navigation)
   useEffect(() => {
@@ -2029,7 +2217,7 @@ function JobsContent() {
   };
 
   // Filter companies and jobs dynamically based on sidebar filter states
-  const filteredCompanies = COMPANY_JOBS.map(company => {
+  const filteredCompanies = mergedCompanyJobs.map(company => {
     const matchingJobs = company.jobs.filter(job => {
       const expMatch = matchExpertise(job.title, job.category, activeExpertise);
       const locMatch = matchLocation(job.location, activeLocation);
@@ -2056,6 +2244,7 @@ function JobsContent() {
           jobId={activeJobId} 
           onBack={handleBackToJobs}
           onJobSelect={handleJobClick}
+          apiJobs={apiJobs}
         />
       ) : selectedCategory ? (
         // ─── Wellfound-Style Jobs Directory Page (Category Detail View) ───
@@ -2407,8 +2596,8 @@ function JobsContent() {
                 <div>
                   <SectionHeader title="Trending startup jobs" linkText="View all jobs" onClick={() => handleCategorySelect("trending")}/>
                   <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
-                    {TRENDING_JOBS.slice(0, 5).map((job, idx) => (
-                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    {mergedTrendingJobs.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === Math.min(4, mergedTrendingJobs.length - 1)} onClick={() => handleJobClick(job.id, 'dashboard')}/>
                     ))}
                   </div>
                 </div>
@@ -2417,8 +2606,8 @@ function JobsContent() {
                 <div>
                   <SectionHeader title="Engineering jobs" linkText="View all engineering jobs" onClick={() => handleCategorySelect("engineering")}/>
                   <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
-                    {ENGINEERING_JOBS.slice(0, 5).map((job, idx) => (
-                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    {mergedEngineeringJobs.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === Math.min(4, mergedEngineeringJobs.length - 1)} onClick={() => handleJobClick(job.id, 'dashboard')}/>
                     ))}
                   </div>
                 </div>
@@ -2427,8 +2616,8 @@ function JobsContent() {
                 <div>
                   <SectionHeader title="Product jobs" linkText="View all product jobs" onClick={() => handleCategorySelect("product")}/>
                   <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
-                    {PRODUCT_JOBS.slice(0, 5).map((job, idx) => (
-                      <JobRow key={job.id} job={job} isLast={idx === 4} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    {mergedProductJobs.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === Math.min(4, mergedProductJobs.length - 1)} onClick={() => handleJobClick(job.id, 'dashboard')}/>
                     ))}
                   </div>
                 </div>
@@ -2437,8 +2626,8 @@ function JobsContent() {
                 <div>
                   <SectionHeader title="Design jobs" linkText="View all design jobs" onClick={() => handleCategorySelect("design")}/>
                   <div className="bg-white border border-[#eaecf0] rounded-2xl px-6 py-1 shadow-sm mt-3">
-                    {DESIGN_JOBS.map((job, idx) => (
-                      <JobRow key={job.id} job={job} isLast={idx === DESIGN_JOBS.length - 1} onClick={() => handleJobClick(job.id, 'dashboard')}/>
+                    {mergedDesignJobs.slice(0, 5).map((job, idx) => (
+                      <JobRow key={job.id} job={job} isLast={idx === Math.min(4, mergedDesignJobs.length - 1)} onClick={() => handleJobClick(job.id, 'dashboard')}/>
                     ))}
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
+import { cors } from 'hono/cors'
 import { ModuleError } from './modules/admin-review/errors.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { newsRoutes } from './modules/news/index.js'
@@ -33,6 +34,7 @@ if (!('toJSON' in BigInt.prototype)) {
 
 const app = new Hono<AppEnv>()
 
+app.use('*', cors())
 app.use('*', prismaMiddleware)
 
 app.onError((error, c) => {

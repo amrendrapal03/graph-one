@@ -39,7 +39,8 @@
     "prisma": "^6.19.3",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
-    "vitest": "^3.2.3"
+    "vitest": "^3.2.3",
+    "wrangler": "^4.101.0"
   },
   "prisma": {
     "schema": "src/db/prisma/schema.prisma",

@@ -85,10 +85,10 @@ app.get('/health', async (c) => {
 
 // Feature routes
 app.route('/api/v1/news', newsRoutes)
-app.route('/api/startups', startupRoutes)
-app.route('/api/investors', investorRoutes)
-app.route('/api/founders', founderRoutes)
-app.route('/api/search', searchRouter)
+app.route('/api/v1/startups', startupRoutes)
+app.route('/api/v1/investors', investorRoutes)
+app.route('/api/v1/founders', founderRoutes)
+app.route('/api/v1/search', searchRouter)
 app.route('/api', buildAdminReviewModule())
 app.route('/api/v1/ingestion', ingestionRoutes)
 app.route('/api/v1/categories', categoriesApp)

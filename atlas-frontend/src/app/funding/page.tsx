@@ -218,6 +218,64 @@ const AI_PRODUCT_SIGNALS = [
   },
 ] as const;
 
+const AI_FUNDING_FEATURES = [
+  {
+    title: 'AI Startup Scoring',
+    description: 'Scores traction, team, funding history, market size, strengths, and risks from 0-100.',
+    metric: '0-100',
+  },
+  {
+    title: 'Funding Recommendation Engine',
+    description: 'Matches startups with best-fit investors by industry, stage, geography, and portfolio history.',
+    metric: 'Investor fit',
+  },
+  {
+    title: 'Pitch Deck Analyzer',
+    description: 'Reviews problem clarity, market opportunity, revenue model, advantage, and suggested edits.',
+    metric: 'Deck review',
+  },
+  {
+    title: 'Due Diligence Assistant',
+    description: 'Summarizes financials, team background, market research, risk signals, and report notes.',
+    metric: 'DD report',
+  },
+  {
+    title: 'Startup Summary Generator',
+    description: 'Creates an elevator pitch, short company summary, and investor-focused narrative.',
+    metric: '3 formats',
+  },
+  {
+    title: 'Market Opportunity Analyzer',
+    description: 'Estimates TAM, SAM, SOM, growth trends, and sector timing for each opportunity.',
+    metric: 'TAM/SAM/SOM',
+  },
+  {
+    title: 'Competitor Discovery',
+    description: 'Finds comparable startups and contrasts funding, valuation, team size, and growth metrics.',
+    metric: 'Auto comps',
+  },
+  {
+    title: 'Investor Chat Assistant',
+    description: 'Answers questions about startup details, rounds, market data, and team information.',
+    metric: 'Chat ready',
+  },
+  {
+    title: 'Valuation Estimator',
+    description: 'Predicts valuation using revenue, growth rate, benchmarks, and funding history.',
+    metric: 'Forecast',
+  },
+  {
+    title: 'Risk Detection',
+    description: 'Flags weak models, burn pressure, market saturation, and regulatory exposure.',
+    metric: 'Risk flags',
+  },
+  {
+    title: 'News & Trend Tracker',
+    description: 'Tracks startup news and emerging sectors across AI, climate, space, and fintech.',
+    metric: 'Live trends',
+  },
+] as const;
+
 const logoUrlFor = (company: string, website?: string) => {
   const normalized = company.toLowerCase();
   const profile = COMPANY_PROFILES[normalized];
@@ -500,12 +558,12 @@ export default function FundingPage() {
                   Live AI funding
                 </div>
                 <h1
-                  className="mt-6 max-w-4xl text-[42px] font-black leading-[1.08] tracking-normal text-[#0b0b0f] md:text-[58px] lg:text-[68px]"
+                  className="mt-5 max-w-4xl text-[34px] font-black leading-[1.12] tracking-normal text-[#0b0b0f] md:text-[44px] lg:text-[54px]"
                   style={{ fontFamily: FUNDING_FONT_STACK }}
                 >
                   The intelligence layer for <span className="text-[#ff5a5f]">AI funding.</span>
                 </h1>
-                <p className="mt-5 max-w-2xl text-[18px] font-medium leading-[1.65] text-[#9aa3b2]">
+                <p className="mt-4 max-w-2xl text-[16px] font-medium leading-7 text-[#9aa3b2]">
                   Discover funding rounds, active investors, product signals, and capital flows across the AI economy.
                 </p>
               </div>
@@ -706,7 +764,7 @@ export default function FundingPage() {
                 <CircleDollarSign className="h-5 w-5" />
               </div>
               <div>
-                <strong className="block text-3xl font-black leading-none text-[#111111]">{formatAmount(metrics.totalRaised)}</strong>
+                <strong className="block text-2xl font-black leading-none text-[#111111]">{formatAmount(metrics.totalRaised)}</strong>
                 <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Filtered capital</p>
               </div>
             </div>
@@ -715,7 +773,7 @@ export default function FundingPage() {
                 <TrendingUp className="h-5 w-5" />
               </div>
               <div>
-                <strong className="block text-3xl font-black leading-none text-[#111111]">{formatAmount(metrics.averageRound)}</strong>
+                <strong className="block text-2xl font-black leading-none text-[#111111]">{formatAmount(metrics.averageRound)}</strong>
                 <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Average round</p>
               </div>
             </div>
@@ -724,7 +782,7 @@ export default function FundingPage() {
                 <Sparkles className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <strong className="block truncate text-3xl font-black leading-none text-[#111111]">
+                <strong className="block truncate text-2xl font-black leading-none text-[#111111]">
                   {metrics.largestRound ? metrics.largestRound.company : 'No matches'}
                 </strong>
                 <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Largest visible round</p>
@@ -732,11 +790,50 @@ export default function FundingPage() {
             </div>
           </section>
 
+          <section className="mb-10 rounded-[26px] border border-[#ffe0e1] bg-gradient-to-br from-[#fff8f8] via-white to-white p-5 md:p-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#fff0f1] px-3 py-1.5 text-[11px] font-black uppercase text-[#ff5a5f]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  AI funding suite
+                </div>
+                <h2 className="mt-4 text-[26px] font-black leading-tight text-[#111111]">AI tools for smarter funding decisions</h2>
+                <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#9aa3b2]">
+                  Scoring, investor matching, pitch review, due diligence, valuation, risk, and market intelligence in one funding workspace.
+                </p>
+              </div>
+              <div className="rounded-full border border-[#e8e8e8] bg-white px-4 py-2 text-sm font-extrabold text-[#3f4552]">
+                {AI_FUNDING_FEATURES.length} AI features
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {AI_FUNDING_FEATURES.map((feature, index) => (
+                <article key={feature.title} className="rounded-[20px] border border-[#eeeeee] bg-white p-4 transition hover:border-[#ffb7ba] hover:shadow-[0_14px_35px_rgba(17,17,17,0.06)]">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#fff0f1] text-sm font-black text-[#ff5a5f]">
+                      {index + 1}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-[15px] font-black leading-tight text-[#111111]">{feature.title}</h3>
+                        <span className="rounded-full bg-[#f8fafc] px-2.5 py-1 text-[11px] font-extrabold text-[#667085]">
+                          {feature.metric}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[13px] font-medium leading-5 text-[#667085]">{feature.description}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
           <section className="mb-10">
             <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
-                <h2 className="text-[34px] font-black leading-tight text-[#111111]">AI product signals</h2>
-                <p className="mt-2 max-w-2xl text-base font-medium leading-7 text-[#9aa3b2]">
+                <h2 className="text-[26px] font-black leading-tight text-[#111111]">AI product signals</h2>
+                <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#9aa3b2]">
                   Product momentum mapped into active funding categories and investor demand.
                 </p>
               </div>
@@ -760,7 +857,7 @@ export default function FundingPage() {
                   key={signal.product}
                   type="button"
                   onClick={() => setSelectedSignalIndex(index)}
-                  className={`group min-h-[330px] rounded-[24px] border bg-white p-5 text-left transition duration-200 ${
+                  className={`group min-h-[300px] rounded-[24px] border bg-white p-5 text-left transition duration-200 ${
                     selectedSignalIndex === index
                       ? 'border-[#ffb7ba] shadow-[0_18px_45px_rgba(255,90,95,0.14)]'
                       : 'border-[#e8e8e8] hover:-translate-y-1 hover:border-[#ffb7ba] hover:shadow-[0_18px_45px_rgba(17,17,17,0.08)]'
@@ -785,9 +882,9 @@ export default function FundingPage() {
                   </div>
 
                   <div className="pt-6">
-                    <h3 className="text-xl font-black leading-tight text-[#111111]">{signal.product}</h3>
-                    <p className="mt-1 text-base font-medium text-[#9aa3b2]">{signal.company}</p>
-                    <p className="mt-5 text-base font-medium leading-7 text-[#667085]">{signal.description}</p>
+                    <h3 className="text-lg font-black leading-tight text-[#111111]">{signal.product}</h3>
+                    <p className="mt-1 text-sm font-medium text-[#9aa3b2]">{signal.company}</p>
+                    <p className="mt-4 text-sm font-medium leading-6 text-[#667085]">{signal.description}</p>
                     <div className="mt-7 flex items-center justify-between">
                       <span className={`rounded-full px-4 py-1.5 text-sm font-black ${signal.pill}`}>
                         {signal.category}
@@ -809,7 +906,7 @@ export default function FundingPage() {
                   </div>
                   <div>
                     <p className="text-sm font-black text-[#ff5a5f]">Advanced Signal Intelligence</p>
-                    <h3 className="mt-1 text-2xl font-black text-[#111111]">{selectedSignal.product}</h3>
+                    <h3 className="mt-1 text-xl font-black text-[#111111]">{selectedSignal.product}</h3>
                     <p className="mt-2 text-sm font-semibold leading-6 text-[#667085]">
                       {selectedSignal.company} momentum maps into {selectedSignal.fundingCategory}, where GraphOne is tracking {signalForecast.roundCount} comparable rounds.
                     </p>
@@ -821,15 +918,15 @@ export default function FundingPage() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                   <div>
                     <p className="text-sm font-bold text-white/50">Capital tracked</p>
-                    <strong className="mt-2 block text-3xl font-black">{formatAmount(signalForecast.totalCategoryCapital)}</strong>
+                    <strong className="mt-2 block text-2xl font-black">{formatAmount(signalForecast.totalCategoryCapital)}</strong>
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white/50">Avg signal</p>
-                    <strong className="mt-2 block text-3xl font-black">{signalForecast.averageSignalScore}</strong>
+                    <strong className="mt-2 block text-2xl font-black">{signalForecast.averageSignalScore}</strong>
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white/50">Demand forecast</p>
-                    <strong className="mt-2 block text-3xl font-black">{signalForecast.projectedDemand}%</strong>
+                    <strong className="mt-2 block text-2xl font-black">{signalForecast.projectedDemand}%</strong>
                   </div>
                 </div>
                 <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-white/15">
@@ -849,7 +946,7 @@ export default function FundingPage() {
                   <Sparkles className="h-3.5 w-3.5" />
                   AI deal concierge
                 </div>
-                <h2 className="mt-4 text-[32px] font-black tracking-normal text-[#111111]">Best matches from this funding view</h2>
+                <h2 className="mt-4 text-[26px] font-black tracking-normal text-[#111111]">Best matches from this funding view</h2>
                 <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-[#667085]">
                   Ranked from your active search using investor quality, sector momentum, round stage, and funding velocity.
                 </p>
@@ -878,7 +975,7 @@ export default function FundingPage() {
                     <CompanyLogo round={round} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="truncate text-lg font-black text-[#111111]">{round.company}</h3>
+                        <h3 className="truncate text-base font-black text-[#111111]">{round.company}</h3>
                         <span className="shrink-0 rounded-full bg-[#ff5a5f] px-2.5 py-1 text-xs font-black text-white">
                           {round.recommendationScore}
                         </span>
@@ -901,8 +998,8 @@ export default function FundingPage() {
                   <span className="h-2 w-2 rounded-full bg-[#ff5a5f]" />
                   Trending now
                 </div>
-                <h2 className="mt-4 text-[34px] font-black text-[#111111]">Funding rounds</h2>
-                <p className="mt-1 text-base font-medium text-[#9aa3b2]">{metrics.count} rounds available{metrics.userAddedCount ? `, ${metrics.userAddedCount} added this session` : ''}</p>
+                <h2 className="mt-4 text-[28px] font-black text-[#111111]">Funding rounds</h2>
+                <p className="mt-1 text-sm font-medium text-[#9aa3b2]">{metrics.count} rounds available{metrics.userAddedCount ? `, ${metrics.userAddedCount} added this session` : ''}</p>
               </div>
               <button type="button" onClick={() => setMinAmount(0)} className="hidden rounded-full border border-[#ff5a5f] px-5 py-3 text-sm font-extrabold text-[#ff5a5f] hover:bg-[#ff5a5f] hover:text-white sm:inline-flex">
                 Reset filters
@@ -975,8 +1072,8 @@ export default function FundingPage() {
             <div>
               <div className="mb-5 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-[34px] font-black text-[#111111]">Investor funds</h2>
-                  <p className="mt-1 text-base font-medium text-[#9aa3b2]">Funds with active deal rooms across the AI economy.</p>
+                  <h2 className="text-[28px] font-black text-[#111111]">Investor funds</h2>
+                  <p className="mt-1 text-sm font-medium text-[#9aa3b2]">Funds with active deal rooms across the AI economy.</p>
                 </div>
               </div>
 
@@ -1020,18 +1117,18 @@ export default function FundingPage() {
             <aside className="space-y-6">
               <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <p className="text-sm font-bold text-[#ff5a5f]">{selectedFund.fund}</p>
-                <h2 className="mt-2 text-2xl font-black text-[#111111]">{selectedFund.name}</h2>
+                <h2 className="mt-2 text-xl font-black text-[#111111]">{selectedFund.name}</h2>
                 <p className="mt-3 text-sm font-semibold leading-6 text-[#667085]">
                   {selectedFund.focus} focus with {selectedFund.active} active commitments and {selectedFund.deals.toLocaleString()} companies tracked.
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <div>
                     <p className="text-xs font-bold text-[#9aa3b2]">Deployed</p>
-                    <strong className="mt-1 block text-2xl font-black text-[#111111]">${selectedFund.deployed.toFixed(1)}B</strong>
+                    <strong className="mt-1 block text-xl font-black text-[#111111]">${selectedFund.deployed.toFixed(1)}B</strong>
                   </div>
                   <div>
                     <p className="text-xs font-bold text-[#9aa3b2]">Active rooms</p>
-                    <strong className="mt-1 block text-2xl font-black text-[#111111]">{selectedFund.active}</strong>
+                    <strong className="mt-1 block text-xl font-black text-[#111111]">{selectedFund.active}</strong>
                   </div>
                 </div>
               </div>
@@ -1039,7 +1136,7 @@ export default function FundingPage() {
               <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <div className="flex items-center gap-2">
                   <CircleDollarSign className="h-5 w-5 text-[#ff5a5f]" />
-                  <h2 className="text-xl font-black text-[#111111]">Check estimator</h2>
+                  <h2 className="text-lg font-black text-[#111111]">Check estimator</h2>
                 </div>
                 <div className="mt-6 space-y-5">
                   {[
@@ -1065,7 +1162,7 @@ export default function FundingPage() {
                 </div>
                 <div className="mt-6 rounded-[22px] bg-gradient-to-br from-[#ff5a5f] to-[#b91c1c] p-5 text-white">
                   <p className="text-sm font-bold text-white/60">Estimated lead check</p>
-                  <strong className="mt-1 block text-4xl font-black">${estimatedCheckSize.toFixed(1)}M</strong>
+                  <strong className="mt-1 block text-3xl font-black">${estimatedCheckSize.toFixed(1)}M</strong>
                   <p className="mt-3 text-sm font-semibold text-white/70">
                     {formatAmount(estimatedRoundSize)} round · {((roundDilution * syndicateShare) / 100).toFixed(2)}% target stake
                   </p>
@@ -1075,7 +1172,7 @@ export default function FundingPage() {
               <div className="rounded-[24px] border border-[#e8e8e8] bg-white p-6">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-emerald-600" />
-                  <h2 className="text-xl font-black text-[#111111]">Market pulse</h2>
+                  <h2 className="text-lg font-black text-[#111111]">Market pulse</h2>
                 </div>
                 <div className="mt-5 space-y-4">
                   {['AI Infrastructure demand is strongest', 'Enterprise agents are moving faster', 'Seed rounds remain selective'].map((signal) => (

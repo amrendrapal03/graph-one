@@ -17,7 +17,7 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) {
+function getSanitizedNewsLink(url: string, startupSlug: string, domain: string, title?: string) {
   const lowerUrl = url.toLowerCase();
   const lowerDomain = domain.toLowerCase();
 
@@ -32,16 +32,8 @@ function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) 
     lowerDomain.includes("aitool");
 
   if (isDisallowed) {
-    const s = ALL_STARTUPS.find((startup) => startup.slug === startupSlug);
-    if (s && s.website) {
-      const cleanWeb = s.website.startsWith("http") ? s.website : `https://${s.website}`;
-      let cleanDom = s.website;
-      try {
-        cleanDom = new URL(cleanWeb).hostname.replace("www.", "");
-      } catch (_) {}
-      return { url: cleanWeb, domain: cleanDom };
-    }
-    const cleanWeb = `https://techcrunch.com/search/${encodeURIComponent(startupSlug || "AI")}`;
+    const searchString = title || startupSlug || "AI";
+    const cleanWeb = `https://techcrunch.com/search/${encodeURIComponent(searchString)}`;
     return { url: cleanWeb, domain: "techcrunch.com" };
   }
 
@@ -99,7 +91,7 @@ export default function CommentsPage({ params }: PageProps) {
   }
 
   // Sanitize URL and domain
-  const { url: cleanUrl, domain: cleanDomain } = getSanitizedNewsLink(item.url, item.startup_slug, item.domain);
+  const { url: cleanUrl, domain: cleanDomain } = getSanitizedNewsLink(item.url, item.startup_slug, item.domain, item.title);
 
   // Fallback to static initialNewsItems comments if state comments are empty but comments_count > 0
   const displayComments = (item.comments && item.comments.length > 0)
@@ -286,28 +278,6 @@ export default function CommentsPage({ params }: PageProps) {
                     </div>
                   </div>
                 </div>
-
-                {/* Comment Form */}
-                <form onSubmit={handleCommentSubmit} className="pt-6 border-t border-[#F0F0F0] space-y-4">
-                  <div className="relative">
-                    <textarea
-                      rows={3}
-                      required
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Share your thoughts on this AI signal..."
-                      className="w-full text-[14px] border border-[#E2E8F0] focus:border-[#FF385C] focus:ring-2 focus:ring-[#FF385C]/10 rounded-xl px-4 py-3 bg-[#FAFBFD] focus:bg-white focus:outline-none transition-all resize-none shadow-inner"
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      className="bg-[#FF385C] hover:bg-[#E31C5F] active:scale-95 text-white font-extrabold px-6 py-2.5 rounded-xl text-xs transition-all shadow-md shadow-[#FF385C]/15 cursor-pointer"
-                    >
-                      Post Comment
-                    </button>
-                  </div>
-                </form>
               </div>
 
               {/* AI Summary Card */}
@@ -328,12 +298,35 @@ export default function CommentsPage({ params }: PageProps) {
               </div>
 
               {/* Comments Section */}
-              <div className="space-y-6 pt-6">
+              <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 md:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] space-y-6">
                 <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                   <h3 className="text-sm font-extrabold tracking-tight text-[#1A1A1A]">
                     Comments ({item.comments_count})
                   </h3>
                 </div>
+
+                {/* Comment Input Form (Moved below summary) */}
+                <form onSubmit={handleCommentSubmit} className="space-y-4 pb-6 border-b border-[#F0F0F0]">
+                  <div className="relative">
+                    <textarea
+                      rows={3}
+                      required
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      placeholder="Share your thoughts on this AI signal..."
+                      className="w-full text-[14px] border border-[#E2E8F0] focus:border-[#FF385C] focus:ring-2 focus:ring-[#FF385C]/10 rounded-xl px-4 py-3 bg-[#FAFBFD] focus:bg-white focus:outline-none transition-all resize-none shadow-inner"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="bg-[#FF385C] hover:bg-[#E31C5F] active:scale-95 text-white font-extrabold px-6 py-2.5 rounded-xl text-xs transition-all shadow-md shadow-[#FF385C]/15 cursor-pointer"
+                    >
+                      Post Comment
+                    </button>
+                  </div>
+                </form>
+
                 <div className="space-y-4">
                   {renderComments(displayComments)}
                 </div>

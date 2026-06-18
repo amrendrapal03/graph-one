@@ -21,7 +21,7 @@ const getGroupHeader = (timeStr: string): "Today" | "Yesterday" | "Earlier This 
 
 export default function NewsPage() {
   const { news, searchTerm, subCategory, setSubCategory } = useSignals();
-  const [sortBy, setSortBy] = useState<"hot" | "latest" | "discussed">("hot");
+  const [sortBy, setSortBy] = useState<"hot" | "latest" | "discussed">("latest");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 100;

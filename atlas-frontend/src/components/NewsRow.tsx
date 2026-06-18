@@ -10,7 +10,7 @@ interface NewsRowProps {
   rank: number;
 }
 
-function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) {
+function getSanitizedNewsLink(url: string, startupSlug: string, domain: string, title?: string) {
   const lowerUrl = url.toLowerCase();
   const lowerDomain = domain.toLowerCase();
 
@@ -25,16 +25,8 @@ function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) 
     lowerDomain.includes("aitool");
 
   if (isDisallowed) {
-    const s = ALL_STARTUPS.find((startup) => startup.slug === startupSlug);
-    if (s && s.website) {
-      const cleanWeb = s.website.startsWith("http") ? s.website : `https://${s.website}`;
-      let cleanDom = s.website;
-      try {
-        cleanDom = new URL(cleanWeb).hostname.replace("www.", "");
-      } catch (_) {}
-      return { url: cleanWeb, domain: cleanDom };
-    }
-    const cleanWeb = `https://techcrunch.com/search/${encodeURIComponent(startupSlug || "AI")}`;
+    const searchString = title || startupSlug || "AI";
+    const cleanWeb = `https://techcrunch.com/search/${encodeURIComponent(searchString)}`;
     return { url: cleanWeb, domain: "techcrunch.com" };
   }
 
@@ -42,7 +34,7 @@ function getSanitizedNewsLink(url: string, startupSlug: string, domain: string) 
 }
 
 export default function NewsRow({ item, rank }: NewsRowProps) {
-  const { url: cleanUrl, domain: cleanDomain } = getSanitizedNewsLink(item.url, item.startup_slug, item.domain);
+  const { url: cleanUrl, domain: cleanDomain } = getSanitizedNewsLink(item.url, item.startup_slug, item.domain, item.title);
   
   const logoProps = {
     logoInitial: cleanDomain.charAt(0).toUpperCase(),
@@ -138,6 +130,28 @@ export default function NewsRow({ item, rank }: NewsRowProps) {
           </Link>
         </div>
 
+      </div>
+
+      {/* Right Column: Source Link Button */}
+      <div className="ml-4 shrink-0 select-none">
+        <a
+          href={cleanUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-[#FFF0F2] border border-[#FF385C]/12 hover:bg-[#FF385C] text-[#FF385C] hover:text-white text-[11px] font-extrabold rounded-xl transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.02)] group/source cursor-pointer"
+          title="Read original source"
+        >
+          <span>Source</span>
+          <svg
+            className="w-3.5 h-3.5 transform group-hover/source:translate-x-0.5 group-hover/source:-translate-y-0.5 transition-transform"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+          </svg>
+        </a>
       </div>
 
     </div>

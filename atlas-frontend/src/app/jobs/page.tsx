@@ -2030,7 +2030,7 @@ function JobsContent() {
         console.log(`Fetched ${data.length} jobs.`);
         setApiJobs(data);
       } catch (err) {
-        console.error("Failed to fetch jobs from API, using fallback preseeded jobs:", err);
+        console.warn("Failed to fetch jobs from API, using fallback preseeded jobs:", err);
       } finally {
         setIsLoading(false);
       }

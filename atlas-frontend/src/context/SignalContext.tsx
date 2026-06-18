@@ -239,7 +239,7 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
         const combined = [...localUserItems, ...mappedNews];
         setNews(combined);
       } catch (err) {
-        console.error("Failed to fetch news from API, falling back to local preseeded news:", err);
+        console.warn("Failed to fetch news from API, falling back to local preseeded news:", err);
         loadFallbackNews();
       }
     };

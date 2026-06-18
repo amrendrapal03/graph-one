@@ -6,6 +6,7 @@ export interface Startup {
   id: string;
   name: string;
   logo: string; // Tailwind color or emoji
+  logoUrl?: string;
   website: string;
   description: string;
   headquarters: string;

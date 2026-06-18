@@ -179,7 +179,7 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
     const fetchNewsFromApi = async () => {
       try {
         console.log("Fetching news from Cloudflare Worker API...");
-        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/news");
+        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/news?limit=500");
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }

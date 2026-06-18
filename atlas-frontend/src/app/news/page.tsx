@@ -60,8 +60,11 @@ export default function NewsPage() {
     if (sortBy === "discussed") {
       return b.comments_count - a.comments_count;
     }
-    // Default to rank/id order (matching mockup)
-    return a.id - b.id;
+    if (sortBy === "latest") {
+      return news.indexOf(a) - news.indexOf(b);
+    }
+    // Default to "hot" (upvotes descending)
+    return b.upvotes - a.upvotes;
   });
 
   const totalItems = sortedNews.length;
@@ -83,6 +86,13 @@ export default function NewsPage() {
     const group = getGroupHeader(item.time);
     groupedNews[group].push(item);
   });
+
+  // Flat array of currently rendered items in chronological display order
+  const renderedOnPage = [
+    ...groupedNews.Today,
+    ...groupedNews.Yesterday,
+    ...groupedNews["Earlier This Week"]
+  ];
 
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
@@ -271,7 +281,8 @@ export default function NewsPage() {
                         {/* Unified Feed Container */}
                         <div className="bg-white border border-[#EBEBEB] rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
                           {groupItems.map((item) => {
-                            const globalRank = sortedNews.findIndex((n) => n.id === item.id) + 1;
+                            const pageIndex = renderedOnPage.findIndex((n) => n.id === item.id);
+                            const globalRank = (currentPage - 1) * itemsPerPage + pageIndex + 1;
                             return <NewsRow key={item.id} item={item} rank={globalRank} />;
                           })}
                         </div>

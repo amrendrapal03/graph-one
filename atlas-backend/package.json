@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "seed:startup": "node scripts/run-seed.mjs src/db/seed/startup.seed.ts",
     "seed:investor": "node scripts/run-seed.mjs src/db/seed/investor.seed.ts",
-    "seed:all": "node scripts/run-seed.mjs src/db/seed/startup.seed.ts && node scripts/run-seed.mjs src/db/seed/investor.seed.ts",
+    "seed:founder": "node scripts/run-seed.mjs src/db/seed/founder.seed.ts",
+    "seed:all": "node scripts/run-seed.mjs src/db/seed/startup.seed.ts && node scripts/run-seed.mjs src/db/seed/investor.seed.ts && node scripts/run-seed.mjs src/db/seed/founder.seed.ts",
     "prisma:generate": "node scripts/run-prisma.mjs generate",
     "prisma:migrate": "node scripts/run-prisma.mjs migrate deploy"
   },

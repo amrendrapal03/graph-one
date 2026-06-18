@@ -63,6 +63,13 @@ async function getEntityName(prisma: PrismaClient, entityId: string, entityType:
     });
     if (startup) return startup.name;
   }
+  if (normalizedType === 'FOUNDER' && prismaAny.founder) {
+    const founder = await prismaAny.founder.findUnique({
+      where: { id: entityId },
+      select: { fullName: true },
+    });
+    if (founder) return founder.fullName;
+  }
   return `${entityType} (${entityId})`;
 }
 

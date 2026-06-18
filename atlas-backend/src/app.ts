@@ -7,6 +7,7 @@ import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { newsRoutes } from './modules/news/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { investorRoutes } from './modules/investor/investor.routes.js'
+import { founderRoutes } from './modules/founder/founder.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
@@ -86,9 +87,10 @@ app.get('/health', async (c) => {
 
 // Feature routes
 app.route('/api/v1/news', newsRoutes)
-app.route('/api/startups', startupRoutes)
-app.route('/api/investors', investorRoutes)
-app.route('/api/search', searchRouter)
+app.route('/api/v1/startups', startupRoutes)
+app.route('/api/v1/investors', investorRoutes)
+app.route('/api/v1/founders', founderRoutes)
+app.route('/api/v1/search', searchRouter)
 app.route('/api', buildAdminReviewModule())
 app.route('/api/v1/ingestion', ingestionRoutes)
 app.route('/api/v1/categories', categoriesApp)

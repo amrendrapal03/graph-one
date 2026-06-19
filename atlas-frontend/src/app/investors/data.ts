@@ -244,5 +244,41 @@ export const STARTUP_PRESETS: StartupPreset[] = [
     ],
     exitStrategy: 'Potential acquisition by database, cloud, or compliance infrastructure vendor.',
     expectedROI: '5.0x to 8.5x projected investment multiple.'
+  },
+  {
+    id: 'orbital-systems',
+    name: 'Orbital Systems',
+    category: 'SpaceTech',
+    subcategory: 'Autonomous Satellite Operations',
+    description: 'Space operations software company automating satellite tasking, anomaly detection, and ground-station scheduling for commercial constellations.',
+    logo: 'ORB',
+    annualRevenue: 10.9,
+    monthlyGrowthRate: 22.4,
+    activeCustomers: 165,
+    burnRate: 6.7,
+    fundingRaised: 33,
+    tam: 47,
+    valuationMultiple: 15.6,
+    confidenceBase: 87,
+    competitors: [
+      { name: 'SkyRelay', valuation: 510, growth: 18.6, position: 'Constellation Peer' },
+      { name: 'GroundGrid', valuation: 295, growth: 13.9, position: 'Ground Ops Rival' },
+      { name: 'VectorFlight', valuation: 420, growth: 16.8, position: 'Mission Software' }
+    ],
+    opportunities: [
+      'Bundle autonomous task planning with ground-station marketplace access',
+      'Expand into defense-adjacent monitoring workflows',
+      'Offer predictive maintenance modules for satellite operators'
+    ],
+    advantages: [
+      'Mission-critical workflow position creates durable usage',
+      'Operational data loops improve anomaly detection accuracy'
+    ],
+    risks: [
+      'Customer concentration can be high in early constellation markets',
+      'Regulatory and launch delays can slow deployment timelines'
+    ],
+    exitStrategy: 'Strategic acquisition by aerospace software, defense technology, or satellite infrastructure platform.',
+    expectedROI: '6.5x to 10.5x projected investment multiple.'
   }
 ];

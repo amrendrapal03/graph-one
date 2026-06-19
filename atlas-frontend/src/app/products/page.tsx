@@ -3,18 +3,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
 
-<<<<<<< HEAD
-// Brand icon backgrounds
-const ICON_BG: Record<string, string> = {
-  black: "background:#15161A;color:#fff",
-  whiteb: "background:#fff;color:#15161A;border:1px solid #E8E9EE",
-  orange: "background:#D97757;color:#fff",
-  purple: "background:#8B4DF6;color:#fff",
-  pink: "background:linear-gradient(135deg,#FF7A93,#FF4D6D);color:#fff",
-  blue: "background:#2F6FED;color:#fff",
-  teal: "background:linear-gradient(135deg,#19C6C6,#2BA9D9);color:#fff",
-  skyblue: "background:#EAF2FF;color:#2F6FED",
-=======
 interface ProductAlternative {
   name: string;
   maker: string;
@@ -157,7 +145,6 @@ const ALL_PRODUCTS: Record<string, ProductDetail> = {
     alternatives: [{ name: "Figma AI", maker: "Figma", domain: "figma.com" }, { name: "Adobe Firefly", maker: "Adobe", domain: "firefly.adobe.com" }, { name: "Framer AI", maker: "Framer", domain: "framer.com" }, { name: "Galileo AI", maker: "Galileo", domain: "usegalileo.ai" }, { name: "Looka", maker: "Looka", domain: "looka.com" }],
     allCategories: ["Design", "Creative Tools", "AI Graphics", "Marketing"],
   },
->>>>>>> c3f30de (initial change)
 };
 
 function bgStyle(key: string): React.CSSProperties {

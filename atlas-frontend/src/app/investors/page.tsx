@@ -1740,7 +1740,7 @@ export default function FundingAnalytics() {
             </div>
 
             <div className="space-y-2 max-h-[140px] overflow-y-auto select-none scrollbar-none">
-              {['All', 'Enterprise Automation', 'Bio-Computing', 'Information Tech', 'Cybersecurity', 'Climate-Tech'].map((cat) => {
+              {['All', 'Enterprise Automation', 'Bio-Computing', 'Information Tech', 'Cybersecurity', 'Climate-Tech', 'SpaceTech'].map((cat) => {
                 const count = cat === 'All' 
                   ? STARTUP_PRESETS.length 
                   : STARTUP_PRESETS.filter(p => p.category === cat).length;
@@ -1764,6 +1764,7 @@ export default function FundingAnalytics() {
                   >
                     <span className="truncate">{cat === 'All' ? '📁 Aggregate All Sectors' : cat}</span>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[9px] font-mono opacity-70">{percentage}%</span>
                       <span className="text-[9px] font-mono opacity-85">{count} Deals</span>
                     </div>
                   </button>

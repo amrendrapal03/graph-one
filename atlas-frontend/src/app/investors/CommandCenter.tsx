@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, TrendingUp, AlertTriangle, Play, ShieldCheck, HelpCircle } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface CommandCenterProps {
   activeStartup: StartupPreset;
@@ -95,13 +95,13 @@ export default function CommandCenter({ activeStartup, onSelectStartup, allStart
             <div className="flex flex-wrap gap-1.5">
               <button 
                 onClick={() => setSentimentScore(88)} 
-                className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-650 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
+                className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
               >
                 + Aggressive Buy
               </button>
               <button 
                 onClick={() => setSentimentScore(64)} 
-                className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-650 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
+                className="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl text-[10px] font-bold transition-all cursor-pointer"
               >
                 - Cool Off
               </button>
@@ -190,7 +190,7 @@ export default function CommandCenter({ activeStartup, onSelectStartup, allStart
                         <div className="text-[9px] text-emerald-600 font-bold font-sans">+{st.monthlyGrowthRate}% growth</div>
                       </div>
                       
-                      <button className="p-1 rounded-lg bg-white shadow-3xs shrink-0 text-slate-400 hover:text-blue-600">
+                      <button className="p-1 rounded-lg bg-white shadow-sm shrink-0 text-slate-400 hover:text-blue-600">
                         <Play className="w-3 h-3 fill-current" />
                       </button>
                     </div>
@@ -200,7 +200,7 @@ export default function CommandCenter({ activeStartup, onSelectStartup, allStart
             </div>
           </div>
 
-          <div className="pt-3 flex items-center justify-between text-[10px] text-slate-405 font-semibold">
+          <div className="pt-3 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
             <span>Select a sector card or startup block above to focus evaluation targets.</span>
             <span className="text-[#2563EB] cursor-pointer hover:underline">Configure Scan Rules &rarr;</span>
           </div>
@@ -209,7 +209,7 @@ export default function CommandCenter({ activeStartup, onSelectStartup, allStart
         {/* Trending Sectors Bento list - NO BORDERS */}
         <div className="bg-white p-6 rounded-3xl shadow-sm text-left lg:col-span-1 flex flex-col justify-between">
           <div className="space-y-4">
-            <span className="text-[10px] font-bold text-slate-405 uppercase tracking-widest block">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
               Trending Sector Indices
             </span>
 
@@ -218,13 +218,13 @@ export default function CommandCenter({ activeStartup, onSelectStartup, allStart
                 <div key={i} className="flex items-center justify-between p-2.5 bg-slate-50/50 hover:bg-slate-50 rounded-2xl transition-all">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold text-slate-800 block">{sector.name}</span>
-                    <span className="text-[9px] text-slate-450 font-bold block">{sector.flow} Capital Inflow</span>
+                    <span className="text-[9px] text-slate-400 font-bold block">{sector.flow} Capital Inflow</span>
                    </div>
                   <div className="text-right">
                     <span className="text-xs font-mono font-black text-emerald-600 block">{sector.growth}</span>
                     <span className={`text-[9px] font-bold block ${
                       sector.status === 'Superheated' ? 'text-rose-500' :
-                      sector.status === 'High Conviction' ? 'text-blue-600' : 'text-slate-450'
+                      sector.status === 'High Conviction' ? 'text-blue-600' : 'text-slate-400'
                     }`}>{sector.status}</span>
                   </div>
                 </div>

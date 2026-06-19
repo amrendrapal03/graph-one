@@ -1,570 +1,230 @@
 "use client";
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
-import TopBar from "@/components/layout/TopBar";
 
-const ALL_PRODUCTS: Record<string, any> = {
-  cursor: {
-    name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", maker: "Anysphere",
-    domain: "cursor.sh", logoBg: "#1F2430",
-    categories: ["Code", "Developer Tools", "IDE"], saves: "8.3K", trending: "#1", collections: 34, launched: "Mar 2023",
-    about: "Cursor is an AI-first code editor built on VS Code that integrates AI deeply into the editing experience. It offers chat-based editing, codebase-wide context, and intelligent code completion to make developers significantly more productive.",
-    features: ["AI-powered code completion", "Chat-based code editing", "Codebase-wide context", "Multi-file editing"],
-    useCases: ["Software development", "Code refactoring", "Debugging", "Learning new codebases"],
-    website: "cursor.sh", company: "Anysphere", founded: "2022", country: "United States", status: "Active", twitter: "@cursor_ai", linkedin: "Anysphere",
-    alternatives: [{ name: "GitHub Copilot", maker: "GitHub", domain: "github.com" }, { name: "Replit", maker: "Replit", domain: "replit.com" }, { name: "Cody", maker: "Sourcegraph", domain: "sourcegraph.com" }, { name: "Tabnine", maker: "Tabnine", domain: "tabnine.com" }, { name: "v0", maker: "Vercel", domain: "v0.dev" }],
-    allCategories: ["Code Editors", "Developer Tools", "AI Coding", "Productivity"],
-  },
-  claude: {
-    name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", maker: "Anthropic",
-    domain: "claude.ai", logoBg: "#D97706",
-    categories: ["Chat", "Productivity", "AI Assistant"], saves: "6.7K", trending: "#2", collections: 41, launched: "Mar 2023",
-    about: "Claude is an AI assistant built by Anthropic that excels at long documents, careful reasoning, and natural conversation. It's designed to be helpful, harmless, and honest.",
-    features: ["Long context understanding", "Careful reasoning", "Document analysis", "Code generation"],
-    useCases: ["Research and analysis", "Writing assistance", "Code explanation", "Document summarization"],
-    website: "claude.ai", company: "Anthropic", founded: "2021", country: "United States", status: "Active", twitter: "@AnthropicAI", linkedin: "Anthropic",
-    alternatives: [{ name: "ChatGPT", maker: "OpenAI", domain: "chat.openai.com" }, { name: "Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Perplexity", maker: "Perplexity", domain: "perplexity.ai" }, { name: "Pi", maker: "Inflection", domain: "pi.ai" }, { name: "Copilot", maker: "Microsoft", domain: "copilot.microsoft.com" }],
-    allCategories: ["AI Chatbots", "Productivity", "Research", "Writing"],
-  },
-  midjourney: {
-    name: "Midjourney", tagline: "AI image generator for creators and designers.", maker: "Midjourney",
-    domain: "midjourney.com", logoBg: "#1F2430",
-    categories: ["Image", "Design", "Generative AI"], saves: "5.5K", trending: "#3", collections: 52, launched: "Jul 2022",
-    about: "Midjourney is an AI image generation tool that creates highly stylized, artistic images from text prompts. It's known for its distinctive aesthetic quality and creative outputs.",
-    features: ["Text-to-image generation", "Style control", "High-resolution output", "Variation generation"],
-    useCases: ["Concept art", "Marketing visuals", "Creative exploration", "Design inspiration"],
-    website: "midjourney.com", company: "Midjourney", founded: "2021", country: "United States", status: "Active", twitter: "@midaborney", linkedin: "Midjourney",
-    alternatives: [{ name: "DALL·E 3", maker: "OpenAI", domain: "openai.com" }, { name: "Stable Diffusion", maker: "Stability AI", domain: "stability.ai" }, { name: "Adobe Firefly", maker: "Adobe", domain: "firefly.adobe.com" }, { name: "Leonardo AI", maker: "Leonardo", domain: "leonardo.ai" }, { name: "Ideogram", maker: "Ideogram", domain: "ideogram.ai" }],
-    allCategories: ["Image Generation", "Design", "Creative Tools", "Generative AI"],
-  },
-  chatgpt: {
-    name: "ChatGPT", tagline: "Conversational AI for any question or task.", maker: "OpenAI",
-    domain: "chat.openai.com", logoBg: "#10A37F",
-    categories: ["AI Chatbot", "Productivity", "Artificial Intelligence"], saves: "10.5K", trending: "#1", collections: 48, launched: "Nov 30, 2022",
-    about: "ChatGPT is an AI chatbot developed by OpenAI that helps users with writing, coding, brainstorming, learning, and more. It understands natural language and generates human-like responses in real time.",
-    features: ["Human-like conversations", "Writing and content generation", "Code explanation and generation", "Problem solving and brainstorming"],
-    useCases: ["Writing assistance", "Coding help", "Learning and tutoring", "Research and summarization"],
-    website: "openai.com", company: "OpenAI", founded: "2015", country: "United States", status: "Active", twitter: "@OpenAI", linkedin: "OpenAI",
-    alternatives: [{ name: "Claude", maker: "Anthropic", domain: "claude.ai" }, { name: "Google Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Microsoft Copilot", maker: "Microsoft", domain: "copilot.microsoft.com" }, { name: "Perplexity AI", maker: "Perplexity", domain: "perplexity.ai" }, { name: "DeepSeek", maker: "DeepSeek", domain: "deepseek.com" }],
-    allCategories: ["AI Chatbots", "Productivity", "Artificial Intelligence", "Education"],
-  },
-  runway: {
-    name: "Runway", tagline: "AI video creation platform for everyone.", maker: "Runway",
-    domain: "runwayml.com", logoBg: "#4F46E5",
-    categories: ["Video", "Audio", "Creative Tools"], saves: "3.9K", trending: "#5", collections: 29, launched: "2022",
-    about: "Runway is an AI video generation and editing suite built for filmmakers and creators. It enables text-to-video generation, motion tracking, and advanced video editing with AI assistance.",
-    features: ["Text-to-video generation", "Motion tracking", "AI video editing", "Green screen removal"],
-    useCases: ["Film production", "Content creation", "Music videos", "Marketing videos"],
-    website: "runwayml.com", company: "Runway", founded: "2018", country: "United States", status: "Active", twitter: "@runwayml", linkedin: "RunwayML",
-    alternatives: [{ name: "Sora", maker: "OpenAI", domain: "openai.com" }, { name: "Pika", maker: "Pika Labs", domain: "pika.art" }, { name: "Synthesia", maker: "Synthesia", domain: "synthesia.io" }, { name: "HeyGen", maker: "HeyGen", domain: "heygen.com" }, { name: "Luma", maker: "Luma AI", domain: "lumalabs.ai" }],
-    allCategories: ["Video Generation", "Creative Tools", "AI Editing", "Content Creation"],
-  },
-  elevenlabs: {
-    name: "ElevenLabs", tagline: "AI voice synthesis and audio tools.", maker: "ElevenLabs",
-    domain: "elevenlabs.io", logoBg: "#1F2430",
-    categories: ["Voice", "Audio", "Speech"], saves: "3.2K", trending: "#6", collections: 22, launched: "2022",
-    about: "ElevenLabs provides realistic AI voice generation and cloning for narration, dubbing, and audio content. Their technology produces some of the most natural-sounding AI speech available.",
-    features: ["Voice cloning", "Text-to-speech", "Multi-language support", "Voice design"],
-    useCases: ["Podcast production", "Audiobook narration", "Video dubbing", "Accessibility"],
-    website: "elevenlabs.io", company: "ElevenLabs", founded: "2022", country: "United States", status: "Active", twitter: "@elevaboratory", linkedin: "ElevenLabs",
-    alternatives: [{ name: "Murf AI", maker: "Murf", domain: "murf.ai" }, { name: "Play.ht", maker: "PlayHT", domain: "play.ht" }, { name: "WellSaid", maker: "WellSaid Labs", domain: "wellsaidlabs.com" }, { name: "Resemble AI", maker: "Resemble", domain: "resemble.ai" }, { name: "Speechify", maker: "Speechify", domain: "speechify.com" }],
-    allCategories: ["Voice AI", "Audio", "Speech Synthesis", "Content Creation"],
-  },
-  perplexity: {
-    name: "Perplexity", tagline: "AI search engine for real-time answers.", maker: "Perplexity AI",
-    domain: "perplexity.ai", logoBg: "#2563EB",
-    categories: ["Search", "Productivity", "Research"], saves: "2.9K", trending: "#7", collections: 35, launched: "2022",
-    about: "Perplexity is an AI-powered answer engine that searches the web and provides cited, accurate answers to questions. It combines search with AI to deliver researched responses.",
-    features: ["Web-sourced answers", "Citation support", "Follow-up questions", "Focus modes"],
-    useCases: ["Research", "Fact-checking", "Learning", "Quick answers"],
-    website: "perplexity.ai", company: "Perplexity AI", founded: "2022", country: "United States", status: "Active", twitter: "@peraborityai", linkedin: "Perplexity AI",
-    alternatives: [{ name: "ChatGPT", maker: "OpenAI", domain: "chat.openai.com" }, { name: "You.com", maker: "You.com", domain: "you.com" }, { name: "Phind", maker: "Phind", domain: "phind.com" }, { name: "Google Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Bing AI", maker: "Microsoft", domain: "bing.com" }],
-    allCategories: ["Search Engines", "AI Research", "Productivity", "Knowledge"],
-  },
-  "notion-ai": {
-    name: "Notion AI", tagline: "AI notes, docs and knowledge workspace.", maker: "Notion",
-    domain: "notion.so", logoBg: "#1F2430",
-    categories: ["Productivity", "Writing", "Knowledge"], saves: "2.6K", trending: "#8", collections: 28, launched: "2023",
-    about: "Notion AI integrates artificial intelligence directly into the Notion workspace, helping users write, summarize, brainstorm, and organize notes and documents more efficiently.",
-    features: ["AI writing assistance", "Summarization", "Translation", "Action item extraction"],
-    useCases: ["Note-taking", "Project management", "Documentation", "Team collaboration"],
-    website: "notion.so", company: "Notion", founded: "2013", country: "United States", status: "Active", twitter: "@NotionHQ", linkedin: "Notion",
-    alternatives: [{ name: "Coda AI", maker: "Coda", domain: "coda.io" }, { name: "Craft", maker: "Craft", domain: "craft.do" }, { name: "Mem", maker: "Mem", domain: "mem.ai" }, { name: "Obsidian", maker: "Obsidian", domain: "obsidian.md" }, { name: "Roam", maker: "Roam Research", domain: "roamresearch.com" }],
-    allCategories: ["Productivity", "Note-taking", "AI Writing", "Collaboration"],
-  },
-  descript: {
-    name: "DescriptAI", tagline: "Edit audio & video like a doc.", maker: "Descript",
-    domain: "descript.com", logoBg: "#7C3AED",
-    categories: ["Video", "Audio", "Editing"], saves: "2.3K", trending: "#9", collections: 19, launched: "2019",
-    about: "Descript lets you edit audio and video as easily as editing a text document. It uses AI for transcription, filler word removal, and voice cloning.",
-    features: ["Text-based video editing", "AI transcription", "Filler word removal", "Screen recording"],
-    useCases: ["Podcast editing", "Video production", "Meeting recordings", "Content repurposing"],
-    website: "descript.com", company: "Descript", founded: "2017", country: "United States", status: "Active", twitter: "@DescriptApp", linkedin: "Descript",
-    alternatives: [{ name: "Riverside", maker: "Riverside", domain: "riverside.fm" }, { name: "Kapwing", maker: "Kapwing", domain: "kapwing.com" }, { name: "Opus Clip", maker: "Opus", domain: "opus.pro" }, { name: "Otter.ai", maker: "Otter", domain: "otter.ai" }, { name: "Runway", maker: "Runway", domain: "runwayml.com" }],
-    allCategories: ["Video Editing", "Audio Editing", "Podcasting", "Content Creation"],
-  },
-  "canva-ai": {
-    name: "Canva AI", tagline: "Design anything with AI, together.", maker: "Canva",
-    domain: "canva.com", logoBg: "#00C4CC",
-    categories: ["Design", "Productivity", "Creative Tools"], saves: "2.1K", trending: "#10", collections: 31, launched: "2023",
-    about: "Canva AI (Magic Studio) brings generative AI tools into the Canva design editor, including text-to-image, background removal, magic resize, and AI-powered design suggestions.",
-    features: ["Magic Design", "Text-to-image", "Background remover", "Magic Resize"],
-    useCases: ["Social media graphics", "Presentations", "Marketing materials", "Brand design"],
-    website: "canva.com", company: "Canva", founded: "2012", country: "Australia", status: "Active", twitter: "@canva", linkedin: "Canva",
-    alternatives: [{ name: "Figma AI", maker: "Figma", domain: "figma.com" }, { name: "Adobe Firefly", maker: "Adobe", domain: "firefly.adobe.com" }, { name: "Framer AI", maker: "Framer", domain: "framer.com" }, { name: "Galileo AI", maker: "Galileo", domain: "usegalileo.ai" }, { name: "Looka", maker: "Looka", domain: "looka.com" }],
-    allCategories: ["Design", "Creative Tools", "AI Graphics", "Marketing"],
-  },
-};
+// Brand icon backgrounds
+function bgStyle(key: string): React.CSSProperties {
+  const map: Record<string, React.CSSProperties> = {
+    black: { background: "#15161A" },
+    whiteb: { background: "#fff", border: "1px solid #E8E9EE" },
+    orange: { background: "#D97757" },
+    purple: { background: "#8B4DF6" },
+    pink: { background: "linear-gradient(135deg,#FF7A93,#FF4D6D)" },
+    blue: { background: "#2F6FED" },
+    teal: { background: "linear-gradient(135deg,#19C6C6,#2BA9D9)" },
+    skyblue: { background: "#EAF2FF" },
+  };
+  return map[key] || map.whiteb;
+}
 
-export default function ProductDetailPage() {
-  const params = useParams();
-  const slug = params?.slug as string;
-  const product = ALL_PRODUCTS[slug];
-  const [saved, setSaved] = useState(false);
-
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-white">
-        <Sidebar />
-        <TopBar />
-        <main className="lg:pl-[250px] pt-[52px] flex items-center justify-center h-[60vh]">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#1F2430] mb-2">Product not found</h1>
-            <p className="text-[#6B7280] mb-4">The product you&apos;re looking for doesn&apos;t exist.</p>
-            <Link href="/products" className="text-[#FF5A5F] font-medium hover:underline">← Back to Products</Link>
-          </div>
-        </main>
-      </div>
-    );
+function BrandIcon({ name, size = 46, radius = 13 }: { name: string; size?: number; radius?: number }) {
+  const s = Math.round(size * 0.42);
+  const wrap = (bg: string, inner: React.ReactNode, extra: React.CSSProperties = {}) => (
+    <div style={{ width: size, height: size, borderRadius: radius, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, ...bgStyle(bg), ...extra }}>{inner}</div>
+  );
+  switch (name) {
+    case "Cursor":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="none"><path d="M5 2 21 12 12 13l-2 7L5 2Z" fill="#fff"/></svg>);
+    case "Claude":
+      return wrap("orange", <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4.2 4.2M14.8 14.8 19 19M19 5l-4.2 4.2M9.2 14.8 5 19"/></svg>);
+    case "Midjourney":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v10"/><path d="M12 4 6 14h6V4Z"/><path d="M12 6 17 14h-5V6Z"/><path d="M3.5 17c1.1-1 2.2-1 3.3 0s2.2 1 3.3 0 2.2-1 3.3 0 2.2 1 3.3 0 2.2-1 3.3 0"/><path d="M5 20h14"/></svg>);
+    case "ChatGPT": case "OpenAI":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="#fff"><path d="M22.28 9.82a5.98 5.98 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.51 2.9A5.98 5.98 0 0 0 13.26 24a6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07Z"/></svg>);
+    case "Runway":
+      return wrap("purple", <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="3" fill="#fff" stroke="none"/></svg>);
+    case "ElevenLabs":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="#fff"><rect x="8" y="4" width="3" height="16" rx="1.5"/><rect x="13" y="4" width="3" height="16" rx="1.5"/></svg>);
+    case "Perplexity":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="#fff"><circle cx="7" cy="7" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="7" r="1.8"/><circle cx="7" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="17" cy="12" r="1.8"/><circle cx="7" cy="17" r="1.8"/><circle cx="12" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>);
+    case "Notion AI":
+      return wrap("black", <svg width={s} height={s} viewBox="0 0 24 24" fill="#fff"><path d="M4 4.5h2.5L14 16V5h2.5v14H14L6.5 7.5V19H4V4.5Z"/></svg>);
+    case "Descript": case "DescriptAI":
+      return wrap("purple", <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"><path d="M3 12h2l2-6 3 14 3-11 2 5h6"/></svg>);
+    case "Canva AI":
+      return wrap("teal", <svg width={s} height={s} viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/><path d="M9 10h6M9 14h4" stroke="#19C6C6" strokeWidth="2" strokeLinecap="round"/></svg>);
+    default:
+      return wrap("black", <span style={{ color: "#fff", fontWeight: 800, fontSize: size * 0.36 }}>{name.charAt(0)}</span>);
   }
+}
+
+// ── Custom TopBar ──
+function GPTopBar() {
+  return (
+    <header className="fixed top-0 right-0 left-0 lg:left-[250px] h-[60px] bg-white border-b border-[#EBEBEB] z-30 flex items-center gap-2 sm:gap-4 px-2 sm:px-5">
+      <button className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-[#F3F4F6] flex-shrink-0" aria-label="Menu">
+        <svg width="20" height="20" fill="none" stroke="#4B5563" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div className="flex-1 max-w-[200px] sm:max-w-[560px] mx-auto relative min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 h-11 px-3 sm:px-4 rounded-full border border-[#EBEBEB] bg-[#FAFAFA] overflow-hidden">
+          <svg width="16" height="16" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input className="flex-1 bg-transparent outline-none text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF] truncate min-w-0" placeholder="Search startups, products, investors, jobs and news" />
+          <kbd className="hidden sm:inline-flex items-center justify-center w-5 h-5 rounded border border-[#E5E7EB] bg-white text-[11px] text-[#9CA3AF]">/</kbd>
+          <button className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#EF3050" }}>
+            <svg width="13" height="13" fill="none" stroke="white" strokeWidth="2.2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <button className="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center hover:bg-[#F3F4F6] transition-colors">
+          <svg width="18" height="18" fill="none" stroke="#4B5563" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span className="absolute top-1.5 right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#EF3050] text-white text-[9px] font-bold flex items-center justify-center">12</span>
+        </button>
+        <button className="flex items-center gap-1.5">
+          <img src="https://i.pravatar.cc/64?img=12" alt="Profile" className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover" />
+          <svg className="hidden sm:block" width="14" height="14" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+    </header>
+  );
+}
+
+const products = [
+  { id: 1, slug: "cursor", name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", categories: ["Code", "Developer Tools"], badge: "🔥 Trending in Coding", likes: "8.3K", comments: "173", domain: "cursor.sh" },
+  { id: 2, slug: "claude", name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", categories: ["Chat", "Productivity"], badge: "❤️ Most used this week", likes: "6.7K", comments: "89", domain: "claude.ai" },
+  { id: 3, slug: "midjourney", name: "Midjourney", tagline: "AI image generator for creators and designers.", categories: ["Image", "Design"], badge: "⭐ Top rated in Image", likes: "5.5K", comments: "386", domain: "midjourney.com" },
+  { id: 4, slug: "chatgpt", name: "ChatGPT", tagline: "Conversational AI for any question or task.", categories: ["Chat", "Artificial Intelligence"], badge: "❤️ Most used this week", likes: "5.1K", comments: "341", domain: "chat.openai.com" },
+  { id: 5, slug: "runway", name: "Runway", tagline: "AI video creation platform for everyone.", categories: ["Video", "Audio"], badge: "⬆️ Fastest growing", likes: "3.9K", comments: "210", domain: "runwayml.com" },
+  { id: 6, slug: "elevenlabs", name: "ElevenLabs", tagline: "AI voice synthesis and audio tools.", categories: ["Voice", "Audio"], badge: "🔥 Trending in Voice", likes: "3.2K", comments: "175", domain: "elevenlabs.io" },
+  { id: 7, slug: "perplexity", name: "Perplexity", tagline: "AI search engine for real-time answers.", categories: ["Search", "Productivity"], badge: "❤️ Most used this week", likes: "2.9K", comments: "144", domain: "perplexity.ai" },
+  { id: 8, slug: "notion-ai", name: "Notion AI", tagline: "AI notes, docs and knowledge workspace.", categories: ["Productivity", "Writing"], badge: "", likes: "2.6K", comments: "128", domain: "notion.so" },
+  { id: 9, slug: "descript", name: "DescriptAI", tagline: "Edit audio & video like a doc.", categories: ["Video", "Audio"], badge: "", likes: "2.3K", comments: "98", domain: "descript.com" },
+  { id: 10, slug: "canva-ai", name: "Canva AI", tagline: "Design anything with AI, together.", categories: ["Design", "Productivity"], badge: "", likes: "2.1K", comments: "86", domain: "canva.com" },
+];
+
+const categories = ["All", "Chat", "Code", "Agents", "Image", "Video", "Voice", "Productivity"];
+
+export default function ProductsPage() {
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredProducts = (() => {
+    let list = activeCategory === "All"
+      ? products
+      : products.filter((p) => p.categories.some((c) => c.toLowerCase().includes(activeCategory.toLowerCase())));
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
+    }
+    return list;
+  })();
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white font-sans">
       <Sidebar />
-      <TopBar />
+      <GPTopBar />
 
-      <main className="lg:pl-[250px] pt-[52px]">
+      <main className="lg:pl-[250px] pt-[60px]">
         <div className="flex">
-          {/* Main Content */}
-          <div className="flex-1 max-w-full xl:max-w-[calc(100%-280px)] p-6 md:p-8">
-            {/* Breadcrumb */}
-            <nav className="flex items-center gap-1 text-sm text-[#9CA3AF] mb-6">
-              <Link href="/" className="hover:text-[#6B7280]">
-                Home
-              </Link>
-              <span>&gt;</span>
-              <Link href="/products" className="hover:text-[#6B7280]">
-                AI Products
-              </Link>
-              <span>&gt;</span>
-              <span className="text-[#6B7280]">{product.name}</span>
-            </nav>
-
-            {/* Product Header */}
-            <div className="flex flex-col sm:flex-row gap-5 mb-6">
-              <div
-                className="w-[80px] h-[80px] rounded-2xl flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: product.logoBg }}
-              >
-                <img
-                  src={`https://www.google.com/s2/favicons?sz=128&domain=${product.domain}`}
-                  alt={product.name}
-                  className="w-12 h-12 rounded-lg"
-                />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-2xl font-bold text-[#1F2430]">
-                    {product.name}
-                  </h1>
-                  <span className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                    <svg
-                      className="w-3 h-3 text-white"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </span>
-                </div>
-                <p className="text-[#6B7280] text-sm mb-3">
-                  {product.tagline}
+          <div className="flex-1 min-w-0">
+            {/* Hero Section */}
+            <section className="px-4 pt-8 pb-6 sm:px-6 sm:pt-10 sm:pb-8 lg:px-10" style={{ background: "linear-gradient(160deg, #FFFCFB 0%, #FFF6F4 50%, #FFFCFB 100%)" }}>
+              <div className="max-w-3xl">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#1F2430] mb-2">
+                  Discover AI Products
+                </h1>
+                <p className="text-sm sm:text-base text-[#6B7280] mb-6">
+                  Explore the best AI tools, apps and platforms curated for builders, creators, and teams.
                 </p>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {product.categories.map((cat: string) => (
-                    <span
-                      key={cat}
-                      className="px-3 py-1 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-full"
-                    >
-                      {cat}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-3 mb-5">
-                  <a
-                    href={`https://${product.domain}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-5 py-2 bg-[#FF5A5F] text-white text-sm font-medium rounded-full hover:bg-[#e54e53] transition-colors flex items-center gap-1"
-                  >
-                    Visit Website
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
-                  <button
-                    onClick={() => setSaved(!saved)}
-                    className={`px-5 py-2 text-sm font-medium rounded-full border transition-colors flex items-center gap-1 ${
-                      saved
-                        ? "bg-[#FF5A5F] text-white border-[#FF5A5F]"
-                        : "border-[#EBEBEB] text-[#6B7280] hover:border-[#FF5A5F] hover:text-[#FF5A5F]"
-                    }`}
-                  >
-                    ❤️ Save
-                  </button>
-                </div>
-                {/* Stats Row */}
-                <div className="flex flex-wrap gap-6 text-center">
-                  <div className="flex flex-col items-center">
-                    <svg className="w-4 h-4 text-[#9CA3AF] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                    <span className="text-sm font-semibold text-[#1F2430]">{product.saves}</span>
-                    <span className="text-xs text-[#9CA3AF]">Saves</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <svg className="w-4 h-4 text-[#9CA3AF] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    <span className="text-sm font-semibold text-[#1F2430]">{product.trending}</span>
-                    <span className="text-xs text-[#9CA3AF]">Trending</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <svg className="w-4 h-4 text-[#9CA3AF] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span className="text-sm font-semibold text-[#1F2430]">{product.collections}</span>
-                    <span className="text-xs text-[#9CA3AF]">Collections</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <svg className="w-4 h-4 text-[#9CA3AF] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span className="text-sm font-semibold text-[#1F2430]">{product.launched}</span>
-                    <span className="text-xs text-[#9CA3AF]">Launched</span>
-                  </div>
+                <div className="flex items-center gap-2 h-11 px-4 rounded-full border border-[#EBEBEB] bg-white max-w-md">
+                  <svg width="16" height="16" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                  <input
+                    className="flex-1 bg-transparent outline-none text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF]"
+                    placeholder="Search products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
                 </div>
               </div>
-            </div>
-
-            {/* About Section */}
-            <div className="border-t border-[#EBEBEB] pt-6 mb-8">
-              <h2 className="text-base font-bold text-[#1F2430] mb-3">
-                About {product.name}
-              </h2>
-              <p className="text-sm text-[#6B7280] leading-relaxed">
-                {product.about}
-              </p>
-            </div>
-
-            {/* Key Features + Use Cases */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-              {/* Key Features */}
-              <div className="border border-[#EBEBEB] rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-[#1F2430] mb-3">
-                  Key Features
-                </h3>
-                <ul className="space-y-2">
-                  {product.features.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2 text-sm text-[#6B7280]"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A5F] mt-1.5 flex-shrink-0" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Use Cases */}
-              <div className="border border-[#EBEBEB] rounded-xl p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-[#1F2430] mb-3">
-                  Use Cases
-                </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {product.useCases.map((useCase) => (
-                    <span
-                      key={useCase}
-                      className="px-3 py-1.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-full text-center"
-                    >
-                      {useCase}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Product Screenshots */}
-            <div className="mb-8">
-              <h2 className="text-base font-bold text-[#1F2430] mb-4">
-                Product Screenshots
-              </h2>
-              <div className="flex gap-4 overflow-x-auto pb-2">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="w-[260px] h-[160px] bg-gray-800 rounded-xl flex-shrink-0 flex items-center justify-center"
-                  >
-                    <span className="text-gray-500 text-sm">Screenshot {i}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Alternatives */}
-            <div className="mb-8">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-base font-bold text-[#1F2430]">
-                  Alternatives
-                </h2>
-                <Link
-                  href="/products"
-                  className="text-sm text-[#FF5A5F] hover:underline flex items-center gap-1"
-                >
-                  View all →
-                </Link>
-              </div>
-              <p className="text-xs text-[#9CA3AF] mb-4">
-                Similar products in the same category.
-              </p>
-              <div className="flex gap-4 overflow-x-auto pb-2">
-                {product.alternatives.map((alt) => (
-                  <div
-                    key={alt.name}
-                    className="flex flex-col items-center gap-2 min-w-[120px] p-3 border border-[#EBEBEB] rounded-xl shadow-sm"
-                  >
-                    <img
-                      src={`https://www.google.com/s2/favicons?sz=64&domain=${alt.domain}`}
-                      alt={alt.name}
-                      className="w-10 h-10 rounded-lg"
-                    />
-                    <span className="text-sm font-medium text-[#1F2430] text-center">
-                      {alt.name}
-                    </span>
-                    <span className="text-xs text-[#9CA3AF]">{alt.maker}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Product Details */}
-            <div className="mb-8">
-              <h2 className="text-base font-bold text-[#1F2430] mb-4">
-                Product Details
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Launched</p>
-                    <p className="text-sm font-medium text-[#1F2430]">{product.launched}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                  </svg>
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Website</p>
-                    <p className="text-sm font-medium text-[#1F2430]">{product.website}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                  </svg>
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Company</p>
-                    <p className="text-sm font-medium text-[#1F2430]">{product.company}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Status</p>
-                    <p className="text-sm font-medium text-green-600">{product.status}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Founded</p>
-                    <p className="text-sm font-medium text-[#1F2430]">{product.founded}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <div>
-                    <p className="text-xs text-[#9CA3AF]">Country</p>
-                    <p className="text-sm font-medium text-[#1F2430]">{product.country}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </section>
 
             {/* Categories */}
-            <div className="mb-8">
-              <h2 className="text-base font-bold text-[#1F2430] mb-2">
-                Categories
-              </h2>
-              <p className="text-xs text-[#9CA3AF] mb-3">
-                This product is listed under the following categories.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {product.allCategories.map((cat) => (
-                  <span
+            <div className="px-4 sm:px-6 lg:px-10 py-4 border-b border-[#EBEBEB]">
+              <div className="flex items-center gap-2 overflow-x-auto">
+                {categories.map((cat) => (
+                  <button
                     key={cat}
-                    className="px-3 py-1.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-full"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-colors ${
+                      activeCategory === cat
+                        ? "bg-[#1F2430] text-white border-[#1F2430]"
+                        : "bg-white text-[#6B7280] border-[#EBEBEB] hover:border-[#1F2430] hover:text-[#1F2430]"
+                    }`}
                   >
                     {cat}
-                  </span>
+                  </button>
                 ))}
               </div>
             </div>
+
+            {/* Sort + Count */}
+            <div className="px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-4">
+              <span className="text-sm font-medium text-[#1F2430] pb-1 border-b-2 border-[#1F2430]">Popular</span>
+              <span className="text-sm font-medium text-[#9CA3AF] pb-1 border-b-2 border-transparent hover:text-[#6B7280] cursor-pointer">Newest</span>
+              <span className="ml-auto text-xs text-[#9CA3AF]">{filteredProducts.length} products</span>
+            </div>
+
+            {/* Product List */}
+            <div className="px-4 sm:px-6 lg:px-10 pb-10">
+              <div className="divide-y divide-[#F3F4F6]">
+                {filteredProducts.map((product, idx) => (
+                  <Link
+                    key={product.id}
+                    href={`/products/${product.slug}`}
+                    className="flex items-center gap-4 py-4 px-3 rounded-xl -mx-3 hover:bg-[#FAFAFA] transition-colors"
+                  >
+                    <span className="text-sm font-medium text-[#9CA3AF] w-5 text-center flex-shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div className="flex-shrink-0">
+                      <BrandIcon name={product.name} size={44} radius={12} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="text-sm font-semibold text-[#1F2430] truncate">
+                          {product.name}
+                        </span>
+                        {product.badge && (
+                          <span className="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-[#FFF1F0] text-[#EF3050] font-medium whitespace-nowrap">
+                            {product.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#6B7280] truncate">{product.tagline}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        {product.categories.map((cat: string) => (
+                          <span key={cat} className="text-[10px] px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#6B7280]">
+                            {cat}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="hidden sm:flex items-center gap-4 flex-shrink-0">
+                      <div className="flex items-center gap-1 text-xs text-[#9CA3AF]">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                        </svg>
+                        {product.likes}
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-[#9CA3AF]">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                        </svg>
+                        {product.comments}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              {filteredProducts.length === 0 && (
+                <div className="text-center py-16">
+                  <p className="text-[#9CA3AF] text-sm">No products found matching your search.</p>
+                </div>
+              )}
+            </div>
           </div>
-
-          {/* Right Sidebar */}
-          <aside className="hidden xl:block w-[280px] flex-shrink-0 p-6 border-l border-[#EBEBEB]">
-            {/* Added to Collections */}
-            <div className="border border-[#EBEBEB] rounded-xl p-4 shadow-sm mb-4">
-              <h3 className="text-sm font-bold text-[#1F2430] mb-2">
-                Added to Collections
-              </h3>
-              <p className="text-xs text-[#9CA3AF] mb-3">
-                This product is part of the following collections.
-              </p>
-              <ul className="space-y-3">
-                <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  <div>
-                    <p className="text-sm text-[#1F2430]">Top AI Tools</p>
-                    <p className="text-xs text-[#9CA3AF]">32 products</p>
-                  </div>
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  <div>
-                    <p className="text-sm text-[#1F2430]">AI Writing Tools</p>
-                    <p className="text-xs text-[#9CA3AF]">18 products</p>
-                  </div>
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  <div>
-                    <p className="text-sm text-[#1F2430]">Most Popular</p>
-                    <p className="text-xs text-[#9CA3AF]">59 products</p>
-                  </div>
-                </li>
-              </ul>
-              <Link
-                href="/products"
-                className="text-xs text-[#FF5A5F] hover:underline mt-3 inline-block"
-              >
-                View all collections →
-              </Link>
-            </div>
-
-            {/* Links */}
-            <div className="border border-[#EBEBEB] rounded-xl p-4 shadow-sm mb-4">
-              <h3 className="text-sm font-bold text-[#1F2430] mb-3">Links</h3>
-              <ul className="space-y-2">
-                <li>
-                  <a
-                    href={`https://${product.website}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1F2430]"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                    </svg>
-                    {product.website}
-                    <svg className="w-3 h-3 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`https://twitter.com/${product.twitter.replace("@", "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1F2430]"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
-                    </svg>
-                    {product.twitter}
-                    <svg className="w-3 h-3 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`https://linkedin.com/company/${product.linkedin.toLowerCase()}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#1F2430]"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                    </svg>
-                    {product.linkedin}
-                    <svg className="w-3 h-3 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Submit Info */}
-            <div className="border border-[#EBEBEB] rounded-xl p-4 shadow-sm">
-              <h3 className="text-sm font-bold text-[#1F2430] mb-2">
-                Submit Info
-              </h3>
-              <p className="text-xs text-[#9CA3AF] mb-3">
-                Help us keep information accurate. Submit missing or incorrect
-                details.
-              </p>
-              <button className="w-full px-4 py-2 text-sm font-medium text-[#FF5A5F] border border-[#FF5A5F] rounded-full hover:bg-[#FF5A5F] hover:text-white transition-colors flex items-center justify-center gap-1">
-                Submit Update
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-              </button>
-            </div>
-          </aside>
         </div>
       </main>
     </div>

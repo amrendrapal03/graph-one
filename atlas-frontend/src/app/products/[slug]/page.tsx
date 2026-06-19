@@ -5,7 +5,38 @@ import { useParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 
-const ALL_PRODUCTS: Record<string, any> = {
+interface ProductAlternative {
+  name: string;
+  maker: string;
+  domain: string;
+}
+
+interface ProductDetail {
+  name: string;
+  tagline: string;
+  maker: string;
+  domain: string;
+  logoBg: string;
+  categories: string[];
+  saves: string;
+  trending: string;
+  collections: number;
+  launched: string;
+  about: string;
+  features: string[];
+  useCases: string[];
+  website: string;
+  company: string;
+  founded: string;
+  country: string;
+  status: string;
+  twitter: string;
+  linkedin: string;
+  alternatives: ProductAlternative[];
+  allCategories: string[];
+}
+
+const ALL_PRODUCTS: Record<string, ProductDetail> = {
   cursor: {
     name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", maker: "Anysphere",
     domain: "cursor.sh", logoBg: "#1F2430",

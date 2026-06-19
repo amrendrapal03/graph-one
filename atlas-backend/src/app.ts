@@ -3,18 +3,22 @@ import { Hono } from 'hono'
 import { prismaMiddleware, type Env } from './config/db.js'
 import { cors } from 'hono/cors'
 import { ModuleError } from './modules/admin-review/errors.js'
+import type { UserRecord } from './modules/auth/repository.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
+import { buildAuthModule } from './modules/auth/index.js'
 import { newsRoutes } from './modules/news/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { investorRoutes } from './modules/investor/investor.routes.js'
 import { founderRoutes } from './modules/founder/founder.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
+import { buildUsersModule } from './modules/users/index.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp } from './modules/jobs/jobs.routes.js'
 
 type Variables = {
   prisma: PrismaClient
+  user: UserRecord
 }
 
 export type AppEnv = {
@@ -86,6 +90,8 @@ app.get('/health', async (c) => {
 })
 
 // Feature routes
+app.route('/api/v1/auth', buildAuthModule())
+app.route('/api/v1/users', buildUsersModule())
 app.route('/api/v1/news', newsRoutes)
 app.route('/api/v1/startups', startupRoutes)
 app.route('/api/v1/investors', investorRoutes)

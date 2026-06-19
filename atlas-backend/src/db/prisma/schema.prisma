@@ -38,7 +38,6 @@ model Startup {
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
-
   @@index([primaryCategoryId])
   @@index([hqLocationId])
 }
@@ -118,6 +117,17 @@ enum OutboxStatus {
   FAILED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserPlan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
 enum InvestorType {
   VENTURE_CAPITAL
   ANGEL
@@ -170,6 +180,58 @@ enum FundingStage {
   PUBLIC
 }
 
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  name         String?
+  imageUrl     String?
+
+  role      UserRole  @default(USER)
+  plan      UserPlan  @default(FREE)
+
+  sessions  Session[]
+  apiKeys   ApiKey[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Session {
+  id             String    @id @default(cuid())
+  userId         String
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  lastAccessedAt DateTime?
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([prefix])
+}
+
 model Category {
   id              String  @id @default(uuid())
   name            String  @unique
@@ -191,24 +253,23 @@ model Job {
   id         String    @id @default(uuid())
   slug       String    @unique
   title      String
-  roleFamily String? // Added: Crucial for "AI Engineering" vs "Research" filtering
-  seniority  String? // Added: e.g., "Senior", "Lead"
+  roleFamily String?
+  seniority  String?
   status     JobStatus @default(ACTIVE)
 
-  salaryMinUsd Int? // Standardized to USD per PRD
+  salaryMinUsd Int?
   salaryMaxUsd Int?
 
   isRemote  Boolean @default(false)
-  sourceUrl String // Replaces applyUrl to act as the source of truth
+  sourceUrl String
 
   postedAt  DateTime  @default(now())
-  expiresAt DateTime? // Added: Required for the Job Freshness Cron job
+  expiresAt DateTime?
 
-  // Foreign keys
   startupId String
   startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
 
-  locationId String? // Changed to relation instead of raw string
+  locationId String?
   location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   categoryId String?
@@ -218,20 +279,20 @@ model Job {
   updatedAt DateTime @updatedAt
 
   @@index([startupId])
-  @@index([roleFamily]) // Added index for fast job filtering
+  @@index([roleFamily])
   @@index([isRemote])
   @@index([status])
-  @@index([postedAt]) // Added index for cron job freshness checks
+  @@index([postedAt])
 }
 
 model DuplicateCandidate {
   id             String    @id @default(cuid())
-  entityType     String // e.g., "JOB"
-  entityIdA      String // Existing active job ID
-  entityIdB      String // New incoming job ID
-  matchScore     Float // e.g., 0.95
-  matchingFields Json // e.g., { "title": "AI Engineer", "startupId": "123" }
-  status         String    @default("PENDING") // PENDING, RESOLVED_MERGE, RESOLVED_IGNORE
+  entityType     String
+  entityIdA      String
+  entityIdB      String
+  matchScore     Float
+  matchingFields Json
+  status         String    @default("PENDING")
   resolvedBy     String?
   resolvedAt     DateTime?
   createdAt      DateTime  @default(now())

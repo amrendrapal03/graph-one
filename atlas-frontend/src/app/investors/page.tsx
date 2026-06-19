@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Sparkles, Sliders, Play, Award, TrendingUp, AlertTriangle, ShieldCheck, 
@@ -7,7 +9,7 @@ import {
   PlusCircle, BarChart2, Upload, CheckCircle, RefreshCw, X 
 } from 'lucide-react';
 
-import { STARTUP_PRESETS, StartupPreset } from '../data/startups';
+import { STARTUP_PRESETS, type StartupPreset } from './data';
 
 // ==========================================
 // INTERFACES

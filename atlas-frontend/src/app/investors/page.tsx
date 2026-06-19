@@ -9,6 +9,9 @@ import {
   PlusCircle, BarChart2, Upload, CheckCircle, RefreshCw, X 
 } from 'lucide-react';
 
+import Sidebar from '@/components/layout/Sidebar';
+import TopBar from '@/components/layout/TopBar';
+import Footer from '@/components/layout/Footer';
 import { STARTUP_PRESETS, type StartupPreset } from './data';
 
 // ==========================================
@@ -1620,7 +1623,11 @@ export default function FundingAnalytics() {
   };
 
   return (
-    <div className="space-y-8 pb-16 font-sans">
+    <div className="min-h-screen bg-slate-50 font-sans" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <Sidebar />
+      <TopBar />
+      <main className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+        <div className="space-y-8 px-4 sm:px-6 md:px-8 lg:px-8 xl:px-10 py-8 pb-16 max-w-[1600px] mx-auto">
       {/* Executive Header Controls */}
       <div id="executive-control-panel" className="bg-white rounded-3xl p-6 space-y-6 shadow-sm text-left">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100/60">
@@ -1925,6 +1932,9 @@ export default function FundingAnalytics() {
         activeStartup={activeStartup} 
         calculatedMetrics={calculatedMetrics}
       />
+        </div>
+      </main>
+      <Footer />
     </div>
   );
 }

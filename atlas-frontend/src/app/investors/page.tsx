@@ -1,22 +1,26 @@
+'use client';
+
 import React, { useState, useMemo } from 'react';
 import { Sparkles, Sliders, Play, Award } from 'lucide-react';
+import Sidebar from '@/components/layout/Sidebar';
+import TopBar from '@/components/layout/TopBar';
 
-import { STARTUP_PRESETS, StartupPreset } from '../data/startups';
+import { STARTUP_PRESETS } from './investorData';
 
 // Import our newly modeled modular Intelligence Center subcomponents
-import CommandCenter from './investor/CommandCenter';
-import IntelligenceEngine from './investor/IntelligenceEngine';
-import ThesisGenerator from './investor/ThesisGenerator';
-import EcosystemMap from './investor/EcosystemMap';
-import CompsAnalysis from './investor/CompsAnalysis';
-import SimulationLab from './investor/SimulationLab';
-import MarketFeed from './investor/MarketFeed';
-import PredictiveAnalytics from './investor/PredictiveAnalytics';
-import DueDiligenceWorkspace from './investor/DueDiligenceWorkspace';
-import DecisionCenter from './investor/DecisionCenter';
+import CommandCenter from './CommandCenter';
+import IntelligenceEngine from './IntelligenceEngine';
+import ThesisGenerator from './ThesisGenerator';
+import EcosystemMap from './EcosystemMap';
+import CompsAnalysis from './CompsAnalysis';
+import SimulationLab from './SimulationLab';
+import MarketFeed from './MarketFeed';
+import PredictiveAnalytics from './PredictiveAnalytics';
+import DueDiligenceWorkspace from './DueDiligenceWorkspace';
+import DecisionCenter from './DecisionCenter';
 
 export default function FundingAnalytics() {
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('veridian-ai');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('openai');
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -183,7 +187,12 @@ export default function FundingAnalytics() {
   };
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="min-h-screen bg-slate-50" style={{ maxWidth: '100vw', overflowX: 'hidden' }}>
+      <Sidebar />
+      <TopBar />
+
+      <main className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: '100vw', overflowX: 'hidden' }}>
+        <div className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 pb-16 sm:px-6 lg:px-8">
       
       {/* ⚠️ RULE EXPLICIT COMPLIANCE: NO BORDERLINES configured on cards, grids! */}
       
@@ -247,7 +256,7 @@ export default function FundingAnalytics() {
                     setSearchTerm(e.target.value);
                     setIsCustomMode(false);
                   }}
-                  className="w-full pl-8 pr-8 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500/20 shadow-2xs outline-none"
+                  className="w-full pl-8 pr-8 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200/80 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500/20 shadow-sm outline-none"
                 />
                 {searchTerm && (
                   <button
@@ -271,24 +280,16 @@ export default function FundingAnalytics() {
                       handleSelectStartupId(val);
                     }
                   }}
-                  className="w-full appearance-none px-4 py-2.5 bg-white border border-slate-200/80 text-xs font-bold text-slate-800 rounded-xl pr-10 focus:outline-none focus:ring-1 focus:ring-blue-500/20 shadow-2xs cursor-pointer outline-none"
+                  className="w-full appearance-none px-4 py-2.5 bg-white border border-slate-200/80 text-xs font-bold text-slate-800 rounded-xl pr-10 focus:outline-none focus:ring-1 focus:ring-blue-500/20 shadow-sm cursor-pointer outline-none"
                 >
                   {isCustomMode && <option value="sandbox-custom">⚡ Apex Autonomous Lab (Sandbox)</option>}
                   {/* Startups listed matching the search constraint */}
-                  {STARTUP_PRESETS.filter(p => 
-                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    p.subcategory.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    p.category.toLowerCase().includes(searchTerm.toLowerCase())
-                  ).map((preset) => (
+                  {filteredPresets.map((preset) => (
                     <option key={preset.id} value={preset.id}>
                       {preset.logo} {preset.name} ({preset.category})
                     </option>
                   ))}
-                  {STARTUP_PRESETS.filter(p => 
-                    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    p.subcategory.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    p.category.toLowerCase().includes(searchTerm.toLowerCase())
-                  ).length === 0 && (
+                  {filteredPresets.length === 0 && (
                     <option disabled>No matching presets found</option>
                   )}
                 </select>
@@ -303,18 +304,18 @@ export default function FundingAnalytics() {
               <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-wide">Suggested Hot Targets:</span>
               <div className="flex flex-wrap gap-1">
                 {[
-                  { id: 'veridian-ai', logo: '🤖', name: 'Veridian' },
-                  { id: 'aether-bio', logo: '🧬', name: 'Aether' },
-                  { id: 'sentinel-robotics', logo: '🦾', name: 'Sentinel' },
-                  { id: 'solaris-fusion', logo: '⚛️', name: 'Solaris' }
+                  { id: 'openai', logo: 'O', name: 'OpenAI' },
+                  { id: 'anthropic', logo: 'A', name: 'Anthropic' },
+                  { id: 'cursor', logo: 'C', name: 'Cursor' },
+                  { id: 'mistral', logo: 'M', name: 'Mistral' }
                 ].map((hl) => (
                   <button
                     key={hl.id}
                     onClick={() => handleSelectStartupId(hl.id)}
                     className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer outline-none ${
                       selectedPresetId === hl.id && !isCustomMode
-                        ? 'bg-blue-600 text-white shadow-3xs'
-                        : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-150/40'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/40'
                     }`}
                   >
                     <span>{hl.logo}</span>
@@ -332,7 +333,7 @@ export default function FundingAnalytics() {
                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block font-mono">
                   02 // Sector Density
                 </span>
-                <span className="text-[10px] font-bold text-indigo-750 bg-indigo-50 px-2 py-0.5 rounded uppercase">
+                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded uppercase">
                   Heat Metric
                 </span>
               </div>
@@ -344,7 +345,7 @@ export default function FundingAnalytics() {
 
             {/* Density micro metric indicators */}
             <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1 select-none scrollbar-none">
-              {['All', 'Enterprise Automation', 'Bio-Computing', 'Information Tech', 'Cybersecurity', 'Climate-Tech'].map((cat) => {
+              {categories.map((cat) => {
                 const count = cat === 'All' 
                   ? STARTUP_PRESETS.length 
                   : STARTUP_PRESETS.filter(p => p.category === cat).length;
@@ -366,7 +367,7 @@ export default function FundingAnalytics() {
                     }}
                     className={`w-full p-2 rounded-xl transition text-left flex items-center justify-between gap-3 text-[10px] font-bold border-none cursor-pointer outline-none ${
                       isSelected 
-                        ? 'bg-slate-900 text-white shadow-3xs' 
+                        ? 'bg-slate-900 text-white shadow-sm' 
                         : 'bg-white hover:bg-slate-100 text-slate-600'
                     }`}
                   >
@@ -445,7 +446,7 @@ export default function FundingAnalytics() {
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
-            <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 shadow-3xs ${calculatedMetrics.recommendationStyle}`}>
+            <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 shadow-sm ${calculatedMetrics.recommendationStyle}`}>
               <Award className="w-3.5 h-3.5" /> AI HIGHLIGHT: {calculatedMetrics.recommendationBadge}
             </span>
             <div className="space-y-0.5">
@@ -460,13 +461,13 @@ export default function FundingAnalytics() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="bg-slate-50 p-4.5 rounded-2xl min-w-[140px]">
+            <div className="bg-slate-50 p-[18px] rounded-2xl min-w-[140px]">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">AI VALUATION</span>
               <strong className="text-2xl font-black text-slate-800 font-mono">${calculatedMetrics.estimatedValuation}M</strong>
               <span className="text-[9px] text-[#2563EB] font-bold block mt-1">Sovereign Target</span>
             </div>
 
-            <div className="bg-slate-50 p-4.5 rounded-2xl min-w-[100px]">
+            <div className="bg-slate-50 p-[18px] rounded-2xl min-w-[100px]">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">AI VALUE SCORE</span>
               <div className="flex items-baseline gap-0.5 mt-1.5 leading-none">
                 <strong className="text-2xl font-black text-slate-800 font-mono">{calculatedMetrics.aiInvestmentScore}</strong>
@@ -490,7 +491,7 @@ export default function FundingAnalytics() {
             </div>
             <button 
               onClick={() => handleToggleSandbox(false)}
-              className="text-xs font-bold text-slate-400 hover:text-slate-605 flex items-center gap-1 cursor-pointer outline-none"
+              className="text-xs font-bold text-slate-400 hover:text-slate-600 flex items-center gap-1 cursor-pointer outline-none"
             >
               Reset to Preset &times;
             </button>
@@ -504,16 +505,16 @@ export default function FundingAnalytics() {
                   type="text" 
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 bg-white shadow-2xs"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 bg-white shadow-sm"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-605 block mb-1">Subcategory Target Segment</label>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Subcategory Target Segment</label>
                 <input 
                   type="text" 
                   value={customSubcategory}
                   onChange={(e) => setCustomSubcategory(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 bg-white shadow-2xs"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 bg-white shadow-sm"
                 />
               </div>
             </div>
@@ -637,6 +638,8 @@ export default function FundingAnalytics() {
         calculatedMetrics={calculatedMetrics}
       />
 
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Layers, HelpCircle, ArrowUpRight, TrendingUp, DollarSign } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface CompsAnalysisProps {
   activeStartup: StartupPreset;
@@ -70,7 +70,7 @@ export default function CompsAnalysis({ activeStartup, allStartups }: CompsAnaly
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             <Layers className="w-5 h-5 text-emerald-600" /> AI Comparable Companies Analysis
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Dynamic competitive analysis ranking Similar startups relative to {activeStartup.name} across 5 core VC indices.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function CompsAnalysis({ activeStartup, allStartups }: CompsAnaly
         <div className="lg:col-span-2 overflow-x-auto">
           <table className="w-full text-left font-sans text-xs border-none">
             <thead>
-              <tr className="bg-slate-50 text-slate-450 font-black uppercase text-[9px] tracking-wider">
+              <tr className="bg-slate-50 text-slate-400 font-black uppercase text-[9px] tracking-wider">
                 <th className="py-3 px-4 rounded-l-2xl">Company / Asset</th>
                 <th className="py-3 px-3">Valuation (Est.)</th>
                 <th className="py-3 px-3 text-center">ARR (Est.)</th>

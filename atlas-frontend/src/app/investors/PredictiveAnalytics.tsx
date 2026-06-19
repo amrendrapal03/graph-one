@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Sparkles, BarChart2, TrendingUp, AlertTriangle, ShieldCheck } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface PredictiveAnalyticsProps {
   activeStartup: StartupPreset;
@@ -58,7 +58,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             <BarChart2 className="w-5 h-5 text-indigo-600 animate-pulse" /> Predictive Analytics Section
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             AI-modeled metrics mapping unicorn vectors, growth trajectory curves and estimated exit timelines based on dynamic cash cycles.
           </p>
         </div>
@@ -81,7 +81,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-700 block">Startup Success Probability</span>
-                <span className="text-[10px] text-slate-450">Proprietary VC calculation index</span>
+                <span className="text-[10px] text-slate-400">Proprietary VC calculation index</span>
               </div>
               <strong className="text-lg font-mono font-black text-emerald-600">
                 {calculatedMetrics.successProbability}%
@@ -92,7 +92,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-700 block">Unicorn ($1B+) Probability</span>
-                <span className="text-[10px] text-slate-455">Total Addressable Market correlation</span>
+                <span className="text-[10px] text-slate-400">Total Addressable Market correlation</span>
               </div>
               <strong className="text-lg font-mono font-black text-blue-600">
                 {predictions.unicornProb}%
@@ -103,7 +103,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-700 block">Current Operating Exposure</span>
-                <span className="text-[10px] text-slate-450">{predictions.failRisk}</span>
+                <span className="text-[10px] text-slate-400">{predictions.failRisk}</span>
               </div>
               <span className="text-[10px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded">
                 Moderate
@@ -114,13 +114,13 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-slate-700 block">Exit Stage Horizon</span>
-                <span className="text-[10px] text-slate-450">{predictions.exitTimeline}</span>
+                <span className="text-[10px] text-slate-400">{predictions.exitTimeline}</span>
               </div>
               <ShieldCheck className="w-5 h-5 text-[#059669]" />
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-200 mt-4 text-[10px] text-slate-410 leading-normal">
+          <div className="pt-3 border-t border-slate-200 mt-4 text-[10px] text-slate-400 leading-normal">
             Likelihood weights adjusted automatically based on sandbox runrate adjustments.
           </div>
         </div>
@@ -169,7 +169,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             </svg>
           </div>
 
-          <div className="flex justify-between items-center text-[9px] text-slate-400 font-mono font-bold pt-2 border-t border-slate-150">
+          <div className="flex justify-between items-center text-[9px] text-slate-400 font-mono font-bold pt-2 border-t border-slate-200">
             <span>Y1: ${predictions.revSeries[0]}M</span>
             <span>Y3: ${predictions.revSeries[2]}M</span>
             <span>Y5: ${predictions.revSeries[4]}M</span>
@@ -181,7 +181,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
           <div className="space-y-2 text-left">
             <span className="text-[9px] font-bold text-[#10b981] uppercase tracking-widest block">Client Nodes Expansion</span>
             <div className="flex items-baseline gap-1">
-              <span className="text-lg font-black text-slate-800 font-mono">{(predictions.clientSeries[4]).toLocaleString()}</span>
+              <span className="text-lg font-black text-slate-800 font-mono">{predictions.clientSeries[4].toLocaleString('en-US')}</span>
               <span className="text-[9px] text-emerald-600 font-bold uppercase">Accounts</span>
             </div>
           </div>
@@ -219,7 +219,7 @@ export default function PredictiveAnalytics({ activeStartup, calculatedMetrics }
             </svg>
           </div>
 
-          <div className="flex justify-between items-center text-[9px] text-slate-400 font-mono font-bold pt-2 border-t border-slate-150">
+          <div className="flex justify-between items-center text-[9px] text-slate-400 font-mono font-bold pt-2 border-t border-slate-200">
             <span>Y1: {predictions.clientSeries[0]}</span>
             <span>Y3: {predictions.clientSeries[2]}</span>
             <span>Y5: {predictions.clientSeries[4]}</span>

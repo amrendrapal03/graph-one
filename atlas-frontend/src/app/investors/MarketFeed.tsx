@@ -69,7 +69,7 @@ export default function MarketFeed() {
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             <Activity className="w-5 h-5 text-blue-600 animate-spin" style={{ animationDuration: '6s' }} /> AI Market Intelligence Feed
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Real-time deal telemetry monitoring funding rounds, mergers, acquisitions and core macro trending signals.
           </p>
         </div>
@@ -79,7 +79,7 @@ export default function MarketFeed() {
           <button 
             onClick={() => setFilterType('all')}
             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer outline-none ${
-              filterType === 'all' ? 'bg-white text-slate-900 shadow-3xs' : 'text-slate-450 hover:text-slate-700'
+              filterType === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-700'
             }`}
           >
             All Signal
@@ -87,7 +87,7 @@ export default function MarketFeed() {
           <button 
             onClick={() => setFilterType('deal')}
             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer outline-none ${
-              filterType === 'deal' ? 'bg-white text-[#2563EB] shadow-3xs' : 'text-slate-450 hover:text-slate-700'
+              filterType === 'deal' ? 'bg-white text-[#2563EB] shadow-sm' : 'text-slate-400 hover:text-slate-700'
             }`}
           >
             Funding Deals
@@ -95,7 +95,7 @@ export default function MarketFeed() {
           <button 
             onClick={() => setFilterType('mna')}
             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer outline-none ${
-              filterType === 'mna' ? 'bg-white text-purple-600 shadow-3xs' : 'text-slate-450 hover:text-slate-700'
+              filterType === 'mna' ? 'bg-white text-purple-600 shadow-sm' : 'text-slate-400 hover:text-slate-700'
             }`}
           >
             M&A Exits
@@ -103,7 +103,7 @@ export default function MarketFeed() {
           <button 
             onClick={() => setFilterType('trend')}
             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer outline-none ${
-              filterType === 'trend' ? 'bg-white text-[#059669] shadow-3xs' : 'text-slate-450 hover:text-slate-700'
+              filterType === 'trend' ? 'bg-white text-[#059669] shadow-sm' : 'text-slate-400 hover:text-slate-700'
             }`}
           >
             Macro Trends
@@ -141,7 +141,7 @@ export default function MarketFeed() {
 
               {item.cap !== 'N/A' && (
                 <div className="text-right shrink-0">
-                  <span className="text-xs font-mono font-black text-slate-800 bg-white/80 p-2 py-1 rounded-lg block shadow-3xs">
+                  <span className="text-xs font-mono font-black text-slate-800 bg-white/80 p-2 py-1 rounded-lg block shadow-sm">
                     {item.cap}
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export default function MarketFeed() {
               Dry-powder deployments focus heavily on defensive enterprise layers.
             </h4>
 
-            <p className="text-xs text-slate-650 leading-relaxed font-semibold">
+            <p className="text-xs text-slate-600 leading-relaxed font-semibold">
               The aggregate deal scanner indicates that late-stage series checkout multiples hover at optimal historically protected bounds. The emergence of zero-knowledge and protein sequences represents a high-conviction momentum sector likely to experience aggressive buyout consolidation from global incumbents like Okta or Lockheed.
             </p>
           </div>

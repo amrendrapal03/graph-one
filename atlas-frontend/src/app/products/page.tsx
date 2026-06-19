@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
 
+<<<<<<< HEAD
 // Brand icon backgrounds
 const ICON_BG: Record<string, string> = {
   black: "background:#15161A;color:#fff",
@@ -13,6 +14,150 @@ const ICON_BG: Record<string, string> = {
   blue: "background:#2F6FED;color:#fff",
   teal: "background:linear-gradient(135deg,#19C6C6,#2BA9D9);color:#fff",
   skyblue: "background:#EAF2FF;color:#2F6FED",
+=======
+interface ProductAlternative {
+  name: string;
+  maker: string;
+  domain: string;
+}
+
+interface ProductDetail {
+  name: string;
+  tagline: string;
+  maker: string;
+  domain: string;
+  logoBg: string;
+  categories: string[];
+  saves: string;
+  trending: string;
+  collections: number;
+  launched: string;
+  about: string;
+  features: string[];
+  useCases: string[];
+  website: string;
+  company: string;
+  founded: string;
+  country: string;
+  status: string;
+  twitter: string;
+  linkedin: string;
+  alternatives: ProductAlternative[];
+  allCategories: string[];
+}
+
+const ALL_PRODUCTS: Record<string, ProductDetail> = {
+  cursor: {
+    name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", maker: "Anysphere",
+    domain: "cursor.sh", logoBg: "#1F2430",
+    categories: ["Code", "Developer Tools", "IDE"], saves: "8.3K", trending: "#1", collections: 34, launched: "Mar 2023",
+    about: "Cursor is an AI-first code editor built on VS Code that integrates AI deeply into the editing experience. It offers chat-based editing, codebase-wide context, and intelligent code completion to make developers significantly more productive.",
+    features: ["AI-powered code completion", "Chat-based code editing", "Codebase-wide context", "Multi-file editing"],
+    useCases: ["Software development", "Code refactoring", "Debugging", "Learning new codebases"],
+    website: "cursor.sh", company: "Anysphere", founded: "2022", country: "United States", status: "Active", twitter: "@cursor_ai", linkedin: "Anysphere",
+    alternatives: [{ name: "GitHub Copilot", maker: "GitHub", domain: "github.com" }, { name: "Replit", maker: "Replit", domain: "replit.com" }, { name: "Cody", maker: "Sourcegraph", domain: "sourcegraph.com" }, { name: "Tabnine", maker: "Tabnine", domain: "tabnine.com" }, { name: "v0", maker: "Vercel", domain: "v0.dev" }],
+    allCategories: ["Code Editors", "Developer Tools", "AI Coding", "Productivity"],
+  },
+  claude: {
+    name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", maker: "Anthropic",
+    domain: "claude.ai", logoBg: "#D97706",
+    categories: ["Chat", "Productivity", "AI Assistant"], saves: "6.7K", trending: "#2", collections: 41, launched: "Mar 2023",
+    about: "Claude is an AI assistant built by Anthropic that excels at long documents, careful reasoning, and natural conversation. It's designed to be helpful, harmless, and honest.",
+    features: ["Long context understanding", "Careful reasoning", "Document analysis", "Code generation"],
+    useCases: ["Research and analysis", "Writing assistance", "Code explanation", "Document summarization"],
+    website: "claude.ai", company: "Anthropic", founded: "2021", country: "United States", status: "Active", twitter: "@AnthropicAI", linkedin: "Anthropic",
+    alternatives: [{ name: "ChatGPT", maker: "OpenAI", domain: "chat.openai.com" }, { name: "Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Perplexity", maker: "Perplexity", domain: "perplexity.ai" }, { name: "Pi", maker: "Inflection", domain: "pi.ai" }, { name: "Copilot", maker: "Microsoft", domain: "copilot.microsoft.com" }],
+    allCategories: ["AI Chatbots", "Productivity", "Research", "Writing"],
+  },
+  midjourney: {
+    name: "Midjourney", tagline: "AI image generator for creators and designers.", maker: "Midjourney",
+    domain: "midjourney.com", logoBg: "#1F2430",
+    categories: ["Image", "Design", "Generative AI"], saves: "5.5K", trending: "#3", collections: 52, launched: "Jul 2022",
+    about: "Midjourney is an AI image generation tool that creates highly stylized, artistic images from text prompts. It's known for its distinctive aesthetic quality and creative outputs.",
+    features: ["Text-to-image generation", "Style control", "High-resolution output", "Variation generation"],
+    useCases: ["Concept art", "Marketing visuals", "Creative exploration", "Design inspiration"],
+    website: "midjourney.com", company: "Midjourney", founded: "2021", country: "United States", status: "Active", twitter: "@midaborney", linkedin: "Midjourney",
+    alternatives: [{ name: "DALL·E 3", maker: "OpenAI", domain: "openai.com" }, { name: "Stable Diffusion", maker: "Stability AI", domain: "stability.ai" }, { name: "Adobe Firefly", maker: "Adobe", domain: "firefly.adobe.com" }, { name: "Leonardo AI", maker: "Leonardo", domain: "leonardo.ai" }, { name: "Ideogram", maker: "Ideogram", domain: "ideogram.ai" }],
+    allCategories: ["Image Generation", "Design", "Creative Tools", "Generative AI"],
+  },
+  chatgpt: {
+    name: "ChatGPT", tagline: "Conversational AI for any question or task.", maker: "OpenAI",
+    domain: "chat.openai.com", logoBg: "#10A37F",
+    categories: ["AI Chatbot", "Productivity", "Artificial Intelligence"], saves: "10.5K", trending: "#1", collections: 48, launched: "Nov 30, 2022",
+    about: "ChatGPT is an AI chatbot developed by OpenAI that helps users with writing, coding, brainstorming, learning, and more. It understands natural language and generates human-like responses in real time.",
+    features: ["Human-like conversations", "Writing and content generation", "Code explanation and generation", "Problem solving and brainstorming"],
+    useCases: ["Writing assistance", "Coding help", "Learning and tutoring", "Research and summarization"],
+    website: "openai.com", company: "OpenAI", founded: "2015", country: "United States", status: "Active", twitter: "@OpenAI", linkedin: "OpenAI",
+    alternatives: [{ name: "Claude", maker: "Anthropic", domain: "claude.ai" }, { name: "Google Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Microsoft Copilot", maker: "Microsoft", domain: "copilot.microsoft.com" }, { name: "Perplexity AI", maker: "Perplexity", domain: "perplexity.ai" }, { name: "DeepSeek", maker: "DeepSeek", domain: "deepseek.com" }],
+    allCategories: ["AI Chatbots", "Productivity", "Artificial Intelligence", "Education"],
+  },
+  runway: {
+    name: "Runway", tagline: "AI video creation platform for everyone.", maker: "Runway",
+    domain: "runwayml.com", logoBg: "#4F46E5",
+    categories: ["Video", "Audio", "Creative Tools"], saves: "3.9K", trending: "#5", collections: 29, launched: "2022",
+    about: "Runway is an AI video generation and editing suite built for filmmakers and creators. It enables text-to-video generation, motion tracking, and advanced video editing with AI assistance.",
+    features: ["Text-to-video generation", "Motion tracking", "AI video editing", "Green screen removal"],
+    useCases: ["Film production", "Content creation", "Music videos", "Marketing videos"],
+    website: "runwayml.com", company: "Runway", founded: "2018", country: "United States", status: "Active", twitter: "@runwayml", linkedin: "RunwayML",
+    alternatives: [{ name: "Sora", maker: "OpenAI", domain: "openai.com" }, { name: "Pika", maker: "Pika Labs", domain: "pika.art" }, { name: "Synthesia", maker: "Synthesia", domain: "synthesia.io" }, { name: "HeyGen", maker: "HeyGen", domain: "heygen.com" }, { name: "Luma", maker: "Luma AI", domain: "lumalabs.ai" }],
+    allCategories: ["Video Generation", "Creative Tools", "AI Editing", "Content Creation"],
+  },
+  elevenlabs: {
+    name: "ElevenLabs", tagline: "AI voice synthesis and audio tools.", maker: "ElevenLabs",
+    domain: "elevenlabs.io", logoBg: "#1F2430",
+    categories: ["Voice", "Audio", "Speech"], saves: "3.2K", trending: "#6", collections: 22, launched: "2022",
+    about: "ElevenLabs provides realistic AI voice generation and cloning for narration, dubbing, and audio content. Their technology produces some of the most natural-sounding AI speech available.",
+    features: ["Voice cloning", "Text-to-speech", "Multi-language support", "Voice design"],
+    useCases: ["Podcast production", "Audiobook narration", "Video dubbing", "Accessibility"],
+    website: "elevenlabs.io", company: "ElevenLabs", founded: "2022", country: "United States", status: "Active", twitter: "@elevaboratory", linkedin: "ElevenLabs",
+    alternatives: [{ name: "Murf AI", maker: "Murf", domain: "murf.ai" }, { name: "Play.ht", maker: "PlayHT", domain: "play.ht" }, { name: "WellSaid", maker: "WellSaid Labs", domain: "wellsaidlabs.com" }, { name: "Resemble AI", maker: "Resemble", domain: "resemble.ai" }, { name: "Speechify", maker: "Speechify", domain: "speechify.com" }],
+    allCategories: ["Voice AI", "Audio", "Speech Synthesis", "Content Creation"],
+  },
+  perplexity: {
+    name: "Perplexity", tagline: "AI search engine for real-time answers.", maker: "Perplexity AI",
+    domain: "perplexity.ai", logoBg: "#2563EB",
+    categories: ["Search", "Productivity", "Research"], saves: "2.9K", trending: "#7", collections: 35, launched: "2022",
+    about: "Perplexity is an AI-powered answer engine that searches the web and provides cited, accurate answers to questions. It combines search with AI to deliver researched responses.",
+    features: ["Web-sourced answers", "Citation support", "Follow-up questions", "Focus modes"],
+    useCases: ["Research", "Fact-checking", "Learning", "Quick answers"],
+    website: "perplexity.ai", company: "Perplexity AI", founded: "2022", country: "United States", status: "Active", twitter: "@peraborityai", linkedin: "Perplexity AI",
+    alternatives: [{ name: "ChatGPT", maker: "OpenAI", domain: "chat.openai.com" }, { name: "You.com", maker: "You.com", domain: "you.com" }, { name: "Phind", maker: "Phind", domain: "phind.com" }, { name: "Google Gemini", maker: "Google", domain: "gemini.google.com" }, { name: "Bing AI", maker: "Microsoft", domain: "bing.com" }],
+    allCategories: ["Search Engines", "AI Research", "Productivity", "Knowledge"],
+  },
+  "notion-ai": {
+    name: "Notion AI", tagline: "AI notes, docs and knowledge workspace.", maker: "Notion",
+    domain: "notion.so", logoBg: "#1F2430",
+    categories: ["Productivity", "Writing", "Knowledge"], saves: "2.6K", trending: "#8", collections: 28, launched: "2023",
+    about: "Notion AI integrates artificial intelligence directly into the Notion workspace, helping users write, summarize, brainstorm, and organize notes and documents more efficiently.",
+    features: ["AI writing assistance", "Summarization", "Translation", "Action item extraction"],
+    useCases: ["Note-taking", "Project management", "Documentation", "Team collaboration"],
+    website: "notion.so", company: "Notion", founded: "2013", country: "United States", status: "Active", twitter: "@NotionHQ", linkedin: "Notion",
+    alternatives: [{ name: "Coda AI", maker: "Coda", domain: "coda.io" }, { name: "Craft", maker: "Craft", domain: "craft.do" }, { name: "Mem", maker: "Mem", domain: "mem.ai" }, { name: "Obsidian", maker: "Obsidian", domain: "obsidian.md" }, { name: "Roam", maker: "Roam Research", domain: "roamresearch.com" }],
+    allCategories: ["Productivity", "Note-taking", "AI Writing", "Collaboration"],
+  },
+  descript: {
+    name: "DescriptAI", tagline: "Edit audio & video like a doc.", maker: "Descript",
+    domain: "descript.com", logoBg: "#7C3AED",
+    categories: ["Video", "Audio", "Editing"], saves: "2.3K", trending: "#9", collections: 19, launched: "2019",
+    about: "Descript lets you edit audio and video as easily as editing a text document. It uses AI for transcription, filler word removal, and voice cloning.",
+    features: ["Text-based video editing", "AI transcription", "Filler word removal", "Screen recording"],
+    useCases: ["Podcast editing", "Video production", "Meeting recordings", "Content repurposing"],
+    website: "descript.com", company: "Descript", founded: "2017", country: "United States", status: "Active", twitter: "@DescriptApp", linkedin: "Descript",
+    alternatives: [{ name: "Riverside", maker: "Riverside", domain: "riverside.fm" }, { name: "Kapwing", maker: "Kapwing", domain: "kapwing.com" }, { name: "Opus Clip", maker: "Opus", domain: "opus.pro" }, { name: "Otter.ai", maker: "Otter", domain: "otter.ai" }, { name: "Runway", maker: "Runway", domain: "runwayml.com" }],
+    allCategories: ["Video Editing", "Audio Editing", "Podcasting", "Content Creation"],
+  },
+  "canva-ai": {
+    name: "Canva AI", tagline: "Design anything with AI, together.", maker: "Canva",
+    domain: "canva.com", logoBg: "#00C4CC",
+    categories: ["Design", "Productivity", "Creative Tools"], saves: "2.1K", trending: "#10", collections: 31, launched: "2023",
+    about: "Canva AI (Magic Studio) brings generative AI tools into the Canva design editor, including text-to-image, background removal, magic resize, and AI-powered design suggestions.",
+    features: ["Magic Design", "Text-to-image", "Background remover", "Magic Resize"],
+    useCases: ["Social media graphics", "Presentations", "Marketing materials", "Brand design"],
+    website: "canva.com", company: "Canva", founded: "2012", country: "Australia", status: "Active", twitter: "@canva", linkedin: "Canva",
+    alternatives: [{ name: "Figma AI", maker: "Figma", domain: "figma.com" }, { name: "Adobe Firefly", maker: "Adobe", domain: "firefly.adobe.com" }, { name: "Framer AI", maker: "Framer", domain: "framer.com" }, { name: "Galileo AI", maker: "Galileo", domain: "usegalileo.ai" }, { name: "Looka", maker: "Looka", domain: "looka.com" }],
+    allCategories: ["Design", "Creative Tools", "AI Graphics", "Marketing"],
+  },
+>>>>>>> c3f30de (initial change)
 };
 
 function bgStyle(key: string): React.CSSProperties {

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { AlertTriangle, ShieldCheck, Sparkles, HelpCircle } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface DecisionCenterProps {
   activeStartup: StartupPreset;
@@ -79,7 +79,7 @@ export default function DecisionCenter({ activeStartup, calculatedMetrics }: Dec
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             💼 Investor Decision Center
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Formally audit and log syndicate stances for {activeStartup.name}. Toggling positions compiles dynamic investment thesis logs.
           </p>
         </div>
@@ -146,13 +146,13 @@ export default function DecisionCenter({ activeStartup, calculatedMetrics }: Dec
 
             {/* Simulated Confidence Index Widget */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white p-4.5 rounded-xl text-left">
+              <div className="bg-white p-[18px] rounded-xl text-left">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">VC Consensus Stance</span>
                 <span className="text-xl font-black text-slate-900 block mt-1">{stanceData.label}</span>
                 <span className="text-[9px] text-[#2563EB] font-bold block">Consensus State: Active</span>
               </div>
 
-              <div className="bg-white p-4.5 rounded-xl text-left">
+              <div className="bg-white p-[18px] rounded-xl text-left">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block font-sans">AI Confidence Score</span>
                 <div className="flex items-baseline gap-0.5 mt-1">
                   <span className="text-2xl font-black text-slate-800 font-mono">{stanceData.confidence}%</span>
@@ -163,7 +163,7 @@ export default function DecisionCenter({ activeStartup, calculatedMetrics }: Dec
             </div>
 
             {/* Simulated legal analysis text */}
-            <p className="text-xs text-slate-650 leading-relaxed font-semibold">
+            <p className="text-xs text-slate-600 leading-relaxed font-semibold">
               <strong className="text-slate-900 font-bold">Stance Decision:</strong> {stanceData.reasoning}
             </p>
           </div>

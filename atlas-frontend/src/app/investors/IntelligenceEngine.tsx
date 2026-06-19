@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Award, Zap, Users, Compass, ChevronRight, FileText, BarChart4 } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface IntelligenceEngineProps {
   activeStartup: StartupPreset;
@@ -52,7 +52,7 @@ export default function IntelligenceEngine({ activeStartup, calculatedMetrics }:
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <Award className="w-5 h-5 text-indigo-600" /> Startup Intelligence Engine
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             AI-penciled radial indicators calculating venture trajectory vectors. Compiled through 12 telemetry matrices.
           </p>
         </div>
@@ -116,7 +116,7 @@ export default function IntelligenceEngine({ activeStartup, calculatedMetrics }:
 
               {/* Detail Info & Desc */}
               <div className="pt-2">
-                <span className="text-[8px] font-bold text-slate-405 block leading-normal uppercase">
+                <span className="text-[8px] font-bold text-slate-400 block leading-normal uppercase">
                   {score.value > 85 ? 'Premium Level' : score.value > 75 ? 'Optimal Value' : 'Venture Risk'}
                 </span>
               </div>
@@ -124,7 +124,7 @@ export default function IntelligenceEngine({ activeStartup, calculatedMetrics }:
               {/* Tooltip on hover */}
               <div className="absolute bottom-full mb-2 bg-slate-900 text-white rounded-xl p-2.5 text-[10px] leading-relaxed w-48 text-left opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-20 shadow-lg font-medium">
                 <p className="font-bold text-[11px] mb-0.5">{score.label}</p>
-                <p className="text-slate-350 leading-normal">{score.desc}</p>
+                <p className="text-slate-400 leading-normal">{score.desc}</p>
               </div>
             </div>
           );

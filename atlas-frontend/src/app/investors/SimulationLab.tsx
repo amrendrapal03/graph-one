@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Sliders, HelpCircle, DollarSign, Activity, Percent, ArrowRightLeft } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface SimulationLabProps {
   activeStartup: StartupPreset;
@@ -57,7 +57,7 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             <Sliders className="w-5 h-5 text-emerald-600 animate-pulse" /> Investment Simulation Lab
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Simulate cash inputs, pre-money variables, and dilution coefficients to predict future exit returns under GPT modeling.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
             {/* Slider 1: Investment Check Size */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-650 flex items-center gap-1">
+                <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
                   <DollarSign className="w-4 h-4 text-blue-600" /> Investment Amount
                 </span>
                 <strong className="text-xs text-slate-900 font-mono font-black">${checkSize.toFixed(1)}M USD</strong>
@@ -97,7 +97,7 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
             {/* Slider 2: Entry Valuation */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-650 flex items-center gap-1">
+                <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
                   📊 Entry Pre-Money Valuation
                 </span>
                 <strong className="text-xs text-slate-900 font-mono font-black">${entryValuation.toFixed(1)}M USD</strong>
@@ -116,7 +116,7 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
             {/* Slider 3: Dilution Buffer */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-650 flex items-center gap-1">
+                <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
                   <Percent className="w-4 h-4 text-rose-500" /> Anticipated Dilution Buffer
                 </span>
                 <strong className="text-xs text-slate-900 font-mono font-black">{dilutionBuffer}% Series B</strong>
@@ -157,13 +157,13 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
 
             {/* Simulated ROI Cards */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-slate-50/50 p-4.5 rounded-2xl">
+              <div className="bg-slate-50/50 p-[18px] rounded-2xl">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Exit Valuation Target</span>
                 <span className="text-2xl font-black text-slate-800 font-mono">${simulationResults.exitValuation}M</span>
                 <span className="text-[9px] text-emerald-600 font-bold block mt-1">Estimated Compounded Goal</span>
               </div>
 
-              <div className="bg-slate-50/50 p-4.5 rounded-2xl">
+              <div className="bg-slate-50/50 p-[18px] rounded-2xl">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Predicted ROI Multiple</span>
                 <span className="text-2xl font-black text-blue-600 font-mono">{simulationResults.roiMultiple}x</span>
                 <span className="text-[9px] text-blue-600 font-bold block mt-1">Target Yield Multiple</span>
@@ -171,13 +171,13 @@ export default function SimulationLab({ activeStartup }: SimulationLabProps) {
             </div>
 
             {/* Exit proceeds calculations help block */}
-            <p className="text-xs text-slate-550 leading-relaxed font-semibold">
+            <p className="text-xs text-slate-500 leading-relaxed font-semibold">
               Acquired net equity of <strong className="text-slate-700">{simulationResults.finalOwnership}%</strong> yields an estimated capital proceed of <strong className="text-blue-600">${simulationResults.exitProceeds}M USD</strong> upon exit stage. Returns include a dilution buffer representing seed protection covenants.
             </p>
 
             {/* Probabilities horizontal bar map */}
             <div className="space-y-2">
-              <span className="text-[9px] uppercase font-black text-slate-405 tracking-wider block">Strategic Exit Likelihood Matrix</span>
+              <span className="text-[9px] uppercase font-black text-slate-400 tracking-wider block">Strategic Exit Likelihood Matrix</span>
               <div className="w-full bg-slate-100 h-6.5 rounded-xl overflow-hidden flex relative text-[9px] font-black text-white font-mono leading-none">
                 <div 
                   className="bg-emerald-500 h-full flex items-center justify-center transition-all"

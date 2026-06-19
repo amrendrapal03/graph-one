@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ZoomIn, ZoomOut, Maximize2, Share2, Layers, HelpCircle, User, DollarSign, Activity } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface EcosystemMapProps {
   activeStartup: StartupPreset;
@@ -98,7 +98,7 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
           <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
             <Layers className="w-5 h-5 text-blue-600" /> Interactive Startup Ecosystem Map
           </h3>
-          <p className="text-xs text-slate-505 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Zoomable spatial representation modeling venture threats, syndicate partners and competitive clusters.
           </p>
         </div>
@@ -107,27 +107,27 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
         <div className="flex items-center gap-1.5 shrink-0 bg-slate-50 p-1.5 rounded-2xl">
           <button 
             onClick={() => setZoom((prev) => Math.min(2.0, prev + 0.15))}
-            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-650 cursor-pointer outline-none"
+            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-600 cursor-pointer outline-none"
             title="Zoom In"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button 
             onClick={() => setZoom((prev) => Math.max(0.6, prev - 0.15))}
-            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-650 cursor-pointer outline-none"
+            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-600 cursor-pointer outline-none"
             title="Zoom Out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
           <button 
             onClick={handleResetZoom}
-            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-650 cursor-pointer outline-none text-xs font-bold"
+            className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-600 cursor-pointer outline-none text-xs font-bold"
             title="Reset Graph"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
           <span className="w-[1px] h-4 bg-slate-200" />
-          <button className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-650 cursor-pointer outline-none">
+          <button className="p-1.5 hover:bg-white rounded-lg transition-all text-slate-600 cursor-pointer outline-none">
             <Share2 className="w-4 h-4" />
           </button>
         </div>
@@ -140,19 +140,19 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
         <div className="lg:col-span-3 bg-slate-50/50 rounded-2xl relative overflow-hidden h-96 flex items-center justify-center">
           
           {/* Zoom & Navigation Help info */}
-          <div className="absolute top-4 left-4 z-20 bg-white/90 backdrop-blur-3xs p-3 rounded-2xl shadow-3xs space-y-1">
+          <div className="absolute top-4 left-4 z-20 bg-white/90 backdrop-blur-sm p-3 rounded-2xl shadow-sm space-y-1">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Canvas Coordinates</span>
             <span className="text-xs font-bold text-slate-800 font-mono">Zoom: {(zoom * 100).toFixed(0)}% • Pan: {panX}x,{panY}y</span>
           </div>
 
           <div className="absolute bottom-4 left-4 z-20 flex flex-wrap gap-1.5">
-            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-3xs flex items-center gap-1">
+            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-sm flex items-center gap-1">
               <span className="w-1.5 h-1.5 bg-blue-500 rounded-full" /> Target
             </span>
-            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-3xs flex items-center gap-1">
+            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-sm flex items-center gap-1">
               <span className="w-1.5 h-1.5 bg-[#10b981] rounded-full" /> Competitors
             </span>
-            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-3xs flex items-center gap-1">
+            <span className="px-2 py-0.5 bg-white/90 text-slate-500 rounded text-[9px] font-bold shadow-sm flex items-center gap-1">
               <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full" /> Founders
             </span>
           </div>
@@ -263,27 +263,27 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
           <div className="absolute right-4 bottom-4 flex flex-col gap-1 z-20">
             <button 
               onClick={() => setPanY((prev) => prev - 25)}
-              className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-3xs outline-none hover:bg-slate-100"
+              className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-sm outline-none hover:bg-slate-100"
             >
               ▲
             </button>
             <div className="flex gap-1">
               <button 
                 onClick={() => setPanX((prev) => prev - 25)}
-                className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-3xs outline-none hover:bg-slate-100"
+                className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-sm outline-none hover:bg-slate-100"
               >
                 ◀
               </button>
               <button 
                 onClick={() => setPanX((prev) => prev + 25)}
-                className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-3xs outline-none hover:bg-slate-100"
+                className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-sm outline-none hover:bg-slate-100"
               >
                 ▶
               </button>
             </div>
             <button 
               onClick={() => setPanY((prev) => prev + 25)}
-              className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-3xs outline-none hover:bg-slate-100"
+              className="p-1 px-2.5 bg-white text-slate-700 text-xs font-black rounded-lg shadow-sm outline-none hover:bg-slate-100"
             >
               ▼
             </button>
@@ -303,7 +303,7 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
             </div>
 
             <div className="space-y-1">
-              <span className="text-[10px] font-bold text-slate-455 block uppercase tracking-wide">Diagnostic Memo</span>
+              <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wide">Diagnostic Memo</span>
               <p className="text-xs text-slate-600 leading-normal font-medium">
                 {selectedNodeDetails.desc}
               </p>
@@ -331,7 +331,7 @@ export default function EcosystemMap({ activeStartup, allStartups }: EcosystemMa
           <div className="pt-4 border-t border-slate-200/50">
             <button 
               onClick={() => setSelectedNodeId(null)}
-              className="w-full py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-[10px] font-bold transition shadow-3xs cursor-pointer"
+              className="w-full py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-[10px] font-bold transition shadow-sm cursor-pointer"
             >
               Reset view to core
             </button>

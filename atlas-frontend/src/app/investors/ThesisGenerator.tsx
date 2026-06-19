@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, CheckCircle2, AlertOctagon, HelpCircle, Activity, Play } from 'lucide-react';
-import { StartupPreset } from '../../data/startups';
+import { StartupPreset } from './investorData';
 
 interface ThesisGeneratorProps {
   activeStartup: StartupPreset;
@@ -58,7 +58,7 @@ export default function ThesisGenerator({ activeStartup }: ThesisGeneratorProps)
         <div className="flex items-center justify-between pb-4 border-b border-dashed border-slate-200">
           <div className="flex items-center gap-2">
             <div className={`w-2.5 h-2.5 rounded-full ${isGenerating ? 'bg-indigo-600 animate-ping' : 'bg-[#059669]'}`} />
-            <span className="text-[11px] font-mono font-bold text-slate-650 uppercase">
+            <span className="text-[11px] font-mono font-bold text-slate-600 uppercase">
               {isGenerating ? 'AI Model compiling logic parameters...' : `AI REASONING BLOCK COMPLETED IN ${reasoningSecs}S`}
             </span>
           </div>
@@ -98,13 +98,13 @@ export default function ThesisGenerator({ activeStartup }: ThesisGeneratorProps)
                 <h4 className="text-xs font-black text-rose-600 uppercase tracking-wider flex items-center gap-1.5">
                   <AlertOctagon className="w-4 h-4" /> WHY WE SHOULD PASS / RISKS
                 </h4>
-                <p className="text-xs text-slate-605 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   Key risk indicators point toward a cash burn factor of <strong className="text-slate-800">${activeStartup.burnRate}M/yr</strong>. 
                   If scaling efforts fail to compress sales-cycles, a secondary dilutive equity injection might be mandated prior to Year 3.
                 </p>
                 <div className="space-y-1.5 pt-1">
                   {activeStartup.risks.map((risk, i) => (
-                    <div key={i} className="flex items-start gap-1.5 text-[11px] text-slate-501">
+                    <div key={i} className="flex items-start gap-1.5 text-[11px] text-slate-500">
                       <span className="text-rose-500 font-bold shrink-0">•</span>
                       <span>{risk}</span>
                     </div>
@@ -123,7 +123,7 @@ export default function ThesisGenerator({ activeStartup }: ThesisGeneratorProps)
                   🛡️ MONOPOLY ADVANTAGES & OPPORTUNITIES
                 </h4>
                 <div className="space-y-2">
-                  <p className="text-xs text-slate-650 leading-relaxed font-semibold">
+                  <p className="text-xs text-slate-600 leading-relaxed font-semibold">
                     The core competitive advantages allow {activeStartup.name} to defend commercial endpoints better than the closest peers.
                   </p>
                   <div className="space-y-1.5">

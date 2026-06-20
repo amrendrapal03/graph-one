@@ -128,12 +128,19 @@ const activeInvestors = [
   { name: "SEQUOIA", count: "98", companies: ["Anthropic", "Glean", "Decagon", "Mercor", "Pika"] },
   { name: "Lightspeed", count: "86", companies: ["Mistral AI", "Cohere", "Gamma", "Rippling", "Browserbase"] },
   { name: "Accel", count: "72", companies: ["Krutrim", "Meesho", "Snyk", "Kloud", "Razorpay"] },
+  { name: "Benchmark", count: "61", companies: ["LangChain", "Sierra", "Benchling", "Elastic", "Tailscale"] },
+  { name: "Greylock", count: "58", companies: ["Adept", "Inflection", "Abnormal", "Snorkel", "Coda"] },
+  { name: "Bessemer", count: "54", companies: ["Canva", "DeepL", "Mistral", "Abridge", "Writer"] },
+  { name: "Index Ventures", count: "49", companies: ["Scale AI", "Hebbia", "Cohere", "Datadog", "Notion"] },
 ];
 
 const winners = [
   { name: "OpenAI", backedBy: ["Microsoft", "Thrive Capital", "Khosla Ventures", "Founders Fund"] },
   { name: "Anthropic", backedBy: ["Google Ventures", "Spark Capital", "Menlo Ventures", "Lightspeed"] },
   { name: "Perplexity", backedBy: ["a16z", "Databricks Ventures", "NEA", "IVP"] },
+  { name: "Cursor", backedBy: ["Thrive Capital", "a16z", "OpenAI Startup Fund", "Stripe"] },
+  { name: "Mistral AI", backedBy: ["Lightspeed", "General Catalyst", "Nvidia", "Bessemer"] },
+  { name: "Hugging Face", backedBy: ["Sequoia", "Salesforce Ventures", "Lux Capital", "Coatue"] },
 ];
 
 const capitalThemes = [
@@ -150,6 +157,42 @@ const capitalThemes = [
 const emergingInvestors = ["Theory", "Conviction", "Radical", "NFDG", "South Park Commons"];
 const research = ["Top 100 AI Investors", "Who Leads Most Seed Rounds?", "The Rise of Operator Angels", "State of AI Venture Capital", "AI Capital Flows Report"];
 const searchTags = ["AI Agents", "Seed Investors", "Series A", "VC Backers", "India", "OpenAI Portfolio"];
+
+const aiFeatures = [
+  { label: "AI Investor Match", value: "92%", detail: "Best-fit funds for your stage, category and geography", icon: Sparkles, tint: "from-rose-50 to-white", color: "text-[#ff2f65]" },
+  { label: "Thesis Detection", value: "18.4k", detail: "Signals parsed from portfolios, memos and public activity", icon: Search, tint: "from-indigo-50 to-white", color: "text-indigo-500" },
+  { label: "Warm Path Finder", value: "4,812", detail: "Founder, operator and co-investor introduction routes", icon: Network, tint: "from-sky-50 to-white", color: "text-sky-500" },
+  { label: "Deal Velocity", value: "2.8x", detail: "Capital movement across fast-rising AI categories", icon: ChartNoAxesColumnIncreasing, tint: "from-emerald-50 to-white", color: "text-emerald-500" },
+];
+
+const aiMatches = [
+  { investor: "a16z", score: "98", stage: "Seed - Series B", thesis: "Agent infrastructure, devtools, compute orchestration", check: "$2M - $35M", pace: "12 AI deals / qtr" },
+  { investor: "Sequoia", score: "96", stage: "Seed - Growth", thesis: "Enterprise AI, applied models, global category leaders", check: "$1M - $80M", pace: "9 AI deals / qtr" },
+  { investor: "Lightspeed", score: "94", stage: "Seed - Series C", thesis: "AI apps, enterprise workflow, frontier model tooling", check: "$750K - $50M", pace: "11 AI deals / qtr" },
+  { investor: "General Catalyst", score: "91", stage: "Series A - Growth", thesis: "Healthcare AI, agentic services, resilience platforms", check: "$5M - $75M", pace: "8 AI deals / qtr" },
+  { investor: "Khosla Ventures", score: "89", stage: "Seed - Series A", thesis: "Deep tech, model labs, climate and robotics AI", check: "$1M - $25M", pace: "7 AI deals / qtr" },
+];
+
+const signalCards = [
+  { title: "Agent Infrastructure", delta: "+42%", note: "Rising co-investor density across seed and A rounds", color: "bg-rose-50 text-rose-500" },
+  { title: "Healthcare AI", delta: "+31%", note: "More follow-on activity from platform funds", color: "bg-emerald-50 text-emerald-500" },
+  { title: "AI Coding", delta: "+28%", note: "Developer workflow tools are moving from seed to growth", color: "bg-indigo-50 text-indigo-500" },
+  { title: "Defense AI", delta: "+23%", note: "Specialist funds entering alongside generalist firms", color: "bg-sky-50 text-sky-500" },
+];
+
+const stageMatrix = [
+  ["Pre-seed", "814", "AI agents", "Operator angels"],
+  ["Seed", "1,246", "Devtools", "a16z, Conviction"],
+  ["Series A", "896", "Enterprise AI", "Sequoia, Lightspeed"],
+  ["Series B+", "432", "Model infra", "GC, Accel"],
+];
+
+const coInvestors = [
+  { lead: "Sequoia", partners: ["a16z", "Lightspeed", "Greylock"], strength: "Very high" },
+  { lead: "a16z", partners: ["Thrive", "Khosla", "Founders Fund"], strength: "High" },
+  { lead: "Accel", partners: ["Bessemer", "Index", "Lightspeed"], strength: "Medium" },
+  { lead: "General Catalyst", partners: ["Nvidia", "GV", "Coatue"], strength: "High" },
+];
 
 function SectionTitle({ number, title, action = true }: { number: string; title: string; action?: boolean }) {
   return (
@@ -314,7 +357,58 @@ export default function InvestorsPage() {
         </section>
 
         <section className="mt-16">
-          <SectionTitle number="02" title="Investor Collections" />
+          <SectionTitle number="02" title="AI Investor Intelligence" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            {aiFeatures.map(({ label, value, detail, icon: Icon, tint, color }) => (
+              <article key={label} className={`rounded-xl border border-slate-100 bg-gradient-to-br ${tint} p-6 shadow-[0_16px_38px_rgba(15,23,42,0.05)]`}>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-white shadow-sm">
+                    <Icon className={`h-5 w-5 ${color}`} />
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-1 text-[11px] font-black text-slate-400 shadow-sm">AI</span>
+                </div>
+                <strong className="mt-6 block text-3xl font-black tracking-tight text-[#11182a]">{value}</strong>
+                <h3 className="mt-2 text-sm font-black text-[#11182a]">{label}</h3>
+                <p className="mt-2 text-xs font-bold leading-5 text-slate-400">{detail}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-16">
+          <SectionTitle number="03" title="AI Matchmaker" />
+          <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.05)]">
+            <div className="grid grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-4 text-[11px] font-black uppercase text-slate-400 max-lg:hidden">
+              <span>Investor</span>
+              <span>Fit score</span>
+              <span>AI thesis</span>
+              <span>Check size</span>
+              <span>Velocity</span>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {aiMatches.map((match) => (
+                <article key={match.investor} className="grid grid-cols-1 gap-4 px-5 py-5 lg:grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] lg:items-center">
+                  <div>
+                    <h3 className="text-lg font-black tracking-tight text-[#11182a]">{match.investor}</h3>
+                    <p className="mt-1 text-xs font-bold text-slate-400">{match.stage}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-[#ff2f65]" style={{ width: `${match.score}%` }} />
+                    </div>
+                    <span className="text-sm font-black text-[#ff2f65]">{match.score}</span>
+                  </div>
+                  <p className="text-sm font-bold leading-6 text-slate-600">{match.thesis}</p>
+                  <p className="text-xs font-black text-[#11182a]">{match.check}</p>
+                  <p className="text-xs font-black text-emerald-500">{match.pace}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-16">
+          <SectionTitle number="04" title="Investor Collections" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
             {collections.map((collection) => (
               <article
@@ -338,7 +432,7 @@ export default function InvestorsPage() {
         </section>
 
         <section className="mt-16">
-          <SectionTitle number="02" title="Browse by Investor Type" action={false} />
+          <SectionTitle number="05" title="Browse by Investor Type" action={false} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {investorTypes.map(({ label, count, icon: Icon, tint, color }) => (
               <article key={label} className={`flex items-center gap-5 rounded-xl border border-slate-100 bg-gradient-to-br ${tint} p-7 shadow-[0_14px_34px_rgba(15,23,42,0.04)]`}>
@@ -355,7 +449,7 @@ export default function InvestorsPage() {
         </section>
 
         <section className="mt-16">
-          <SectionTitle number="04" title="Most Active Investors" />
+          <SectionTitle number="06" title="Most Active Investors" />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
             {activeInvestors.map((investor) => (
               <article key={investor.name} className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_16px_42px_rgba(15,23,42,0.04)]">
@@ -377,9 +471,51 @@ export default function InvestorsPage() {
           </div>
         </section>
 
+        <section className="mt-16 grid grid-cols-1 gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+          <div>
+            <SectionTitle number="07" title="AI Market Signals" />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {signalCards.map((signal) => (
+                <article key={signal.title} className="rounded-xl border border-slate-100 bg-white p-5 shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+                  <div className="flex items-start justify-between gap-4">
+                    <h3 className="text-base font-black tracking-tight text-[#11182a]">{signal.title}</h3>
+                    <span className={`rounded-full px-3 py-1 text-xs font-black ${signal.color}`}>{signal.delta}</span>
+                  </div>
+                  <p className="mt-4 text-xs font-bold leading-5 text-slate-400">{signal.note}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div>
+            <SectionTitle number="08" title="Stage Intelligence" />
+            <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+              {stageMatrix.map(([stage, count, theme, leads]) => (
+                <div key={stage} className="grid grid-cols-2 gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 md:grid-cols-[0.7fr_0.45fr_0.8fr_1fr]">
+                  <div>
+                    <h3 className="text-sm font-black text-[#11182a]">{stage}</h3>
+                    <p className="mt-1 text-[11px] font-bold text-slate-400">Funding stage</p>
+                  </div>
+                  <div>
+                    <strong className="text-sm font-black text-[#ff2f65]">{count}</strong>
+                    <p className="mt-1 text-[11px] font-bold text-slate-400">Investors</p>
+                  </div>
+                  <div>
+                    <strong className="text-sm font-black text-[#11182a]">{theme}</strong>
+                    <p className="mt-1 text-[11px] font-bold text-slate-400">Hot thesis</p>
+                  </div>
+                  <div>
+                    <strong className="text-sm font-black text-[#11182a]">{leads}</strong>
+                    <p className="mt-1 text-[11px] font-bold text-slate-400">Active leads</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="mt-16 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.05fr]">
           <div>
-            <SectionTitle number="05" title="Investors Backing Winners" />
+            <SectionTitle number="09" title="Investors Backing Winners" />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {winners.map((winner) => (
                 <article key={winner.name} className="rounded-xl border border-slate-100 bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
@@ -398,7 +534,7 @@ export default function InvestorsPage() {
             </div>
           </div>
           <div>
-            <SectionTitle number="06" title="Capital Themes" />
+            <SectionTitle number="10" title="Capital Themes" />
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {capitalThemes.map(({ label, count, icon: Icon, color, bg }) => (
                 <article key={label} className={`rounded-xl ${bg} p-5`}>
@@ -411,9 +547,30 @@ export default function InvestorsPage() {
           </div>
         </section>
 
+        <section className="mt-16">
+          <SectionTitle number="11" title="Co-Investor Graph Signals" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            {coInvestors.map((item) => (
+              <article key={item.lead} className="rounded-xl border border-slate-100 bg-white p-6 shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-black tracking-tight text-[#11182a]">{item.lead}</h3>
+                  <Network className="h-5 w-5 text-[#ff2f65]" />
+                </div>
+                <p className="mt-2 text-[11px] font-black uppercase text-slate-400">Connection strength</p>
+                <strong className="mt-1 block text-sm font-black text-emerald-500">{item.strength}</strong>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {item.partners.map((partner) => (
+                    <span key={partner} className="rounded-full bg-slate-50 px-3 py-2 text-[11px] font-black text-slate-600">{partner}</span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section className="mt-16 grid grid-cols-1 gap-10 lg:grid-cols-[0.95fr_1.3fr]">
           <div>
-            <SectionTitle number="07" title="Emerging Investors" />
+            <SectionTitle number="12" title="Emerging Investors" />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 lg:grid-cols-5">
               {emergingInvestors.map((name) => (
                 <article key={name} className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_14px_32px_rgba(15,23,42,0.04)]">
@@ -425,7 +582,7 @@ export default function InvestorsPage() {
             </div>
           </div>
           <div>
-            <SectionTitle number="08" title="Investor Research" />
+            <SectionTitle number="13" title="Investor Research" />
             <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
               {research.map((title, index) => (
                 <article key={title} className="min-h-40 rounded-xl bg-gradient-to-br from-slate-100 via-white to-pink-50 p-5 shadow-[0_14px_32px_rgba(15,23,42,0.05)]">
@@ -441,7 +598,7 @@ export default function InvestorsPage() {
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.72fr_1.28fr]">
             <div>
               <div className="mb-5 flex items-center gap-4">
-                <span className="text-sm font-black text-[#ff2f65]">09</span>
+                <span className="text-sm font-black text-[#ff2f65]">14</span>
                 <span className="text-sm font-black">Explore the Capital Graph</span>
               </div>
               <h2 className="text-3xl font-black leading-tight tracking-tight">Visualize How Capital Moves in the AI Economy</h2>
@@ -477,7 +634,7 @@ export default function InvestorsPage() {
         <section className="mt-10 rounded-xl border border-slate-200 bg-white p-6">
           <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
             <div className="flex items-center gap-5">
-              <span className="text-sm font-black text-[#ff2f65]">10</span>
+              <span className="text-sm font-black text-[#ff2f65]">15</span>
               <span className="text-sm font-black">Join the GraphOne Investor Network</span>
             </div>
             <h2 className="text-xl font-black tracking-tight">Unlock better opportunities. Build what's next.</h2>

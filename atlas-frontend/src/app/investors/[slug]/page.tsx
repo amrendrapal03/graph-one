@@ -291,19 +291,21 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 
                 {/* Left Column: Logo & Metadata */}
                 <div className="lg:col-span-2 flex flex-col sm:flex-row gap-6 items-center sm:items-start text-center sm:text-left">
-                  {/* Sequoia Tree Logo (Pixel Perfect Match to Image) */}
+                  {/* Sequoia Tree Logo (Pixel Perfect Cutouts Match to Image) */}
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border border-[#EBECEF] flex items-center justify-center shrink-0 shadow-sm p-3">
                     <svg className="w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      {/* Vertical stem */}
-                      <rect x="47" y="15" width="6" height="70" rx="3" fill="#008B57" />
-                      {/* Right side diagonal branches */}
-                      <path d="M53 72 L80 45 L76 37 L53 56 Z" fill="#008B57" />
-                      <path d="M53 52 L80 25 L76 17 L53 36 Z" fill="#008B57" />
-                      <path d="M53 32 L80 5 L76 -3 L53 16 Z" fill="#008B57" />
-                      {/* Left side diagonal branches */}
-                      <path d="M47 72 L20 45 L24 37 L47 56 Z" fill="#008B57" />
-                      <path d="M47 52 L20 25 L24 17 L47 36 Z" fill="#008B57" />
-                      <path d="M47 32 L20 5 L24 -3 L47 16 Z" fill="#008B57" />
+                      {/* Green square background */}
+                      <rect x="15" y="15" width="70" height="70" rx="10" fill="#008B57" />
+                      {/* White diagonal cut-out trunk line */}
+                      <line x1="15" y1="85" x2="85" y2="15" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      {/* Vertical white lines on the left side */}
+                      <line x1="32.5" y1="15" x2="32.5" y2="67.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      <line x1="50" y1="15" x2="50" y2="50" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      <line x1="67.5" y1="15" x2="67.5" y2="32.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      {/* Horizontal white lines on the right side */}
+                      <line x1="32.5" y1="67.5" x2="85" y2="67.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      <line x1="50" y1="50" x2="85" y2="50" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                      <line x1="67.5" y1="32.5" x2="85" y2="32.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
                     </svg>
                   </div>
 
@@ -311,8 +313,8 @@ export default function InvestorProfilePage({ params }: PageProps) {
                   <div className="space-y-3.5 flex-grow min-w-0">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
-                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#1A1A1A] tracking-tight">Sequoia Capital</h1>
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#FF385C] text-white" title="Verified Investor">
+                        <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#222222] tracking-tight">Sequoia Capital</h1>
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#FF385C] text-white animate-pulse" title="Verified Investor">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
                             <polyline points="20 6 9 17 4 12" />
                           </svg>
@@ -343,7 +345,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
 
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 select-none">
                       {["VC", "Growth Equity", "Private Equity"].map((tag) => (
-                        <span key={tag} className="bg-slate-50 border border-slate-200 text-slate-700 text-[10px] font-extrabold px-3 py-1 rounded-lg uppercase tracking-wider">
+                        <span key={tag} className="bg-slate-50 border border-slate-200 text-[#222222] text-[10px] font-extrabold px-3 py-1 rounded-lg uppercase tracking-wider">
                           {tag}
                         </span>
                       ))}
@@ -440,7 +442,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                     </span>
                   </div>
                   <div className="space-y-0.5">
-                    <p className="text-xs font-bold text-[#1A1A1A] leading-tight">{stat.label}</p>
+                    <p className="text-xs font-bold text-[#222222] leading-tight">{stat.label}</p>
                     <p className="text-[10px] font-semibold text-[#717171] leading-none">{stat.sub}</p>
                   </div>
                 </div>
@@ -454,45 +456,69 @@ export default function InvestorProfilePage({ params }: PageProps) {
             {/* Investment Thesis (Left 2/3) */}
             <div className="lg:col-span-2 bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between space-y-6">
               <div>
-                <div className="flex items-center space-x-3 border-b border-[#F0F0F0] pb-4">
-                  <div className="text-[#FF385C] font-serif text-3xl leading-none select-none font-bold">
+                {/* Beautiful large inverted quotation marks matching image */}
+                <div className="flex items-start space-x-4 border-b border-[#F0F0F0] pb-4">
+                  <span className="text-[52px] leading-[0.6] text-rose-300 font-serif select-none font-bold align-top">
                     “
-                  </div>
-                  <h2 className="text-base font-extrabold text-[#1A1A1A] tracking-tight">Investment Thesis</h2>
+                  </span>
+                  <h2 className="text-lg font-bold text-[#222222] tracking-tight pt-1">Investment Thesis</h2>
                 </div>
 
                 <div className="mt-4">
                   <p className="text-[13.5px] text-[#4A5568] leading-relaxed font-medium">
-                    Sequoia partners with visionary founders building category-defining companies. Our focus is on technology and innovation that creates long-term impact and shapes the future. We look for teams utilizing artificial intelligence to fundamentally rewrite existing systems and build developer tools, security layers, or autonomous software agents.
+                    Sequoia partners with visionary founders building category-defining companies. Our focus is on technology and innovation that creates long-term impact and shapes the future.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4 pt-4 border-t border-[#F0F0F0]">
+              {/* Focus areas comes before the stages */}
+              <div className="space-y-5 pt-4 border-t border-[#F0F0F0]">
                 <div>
-                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] mb-2.5">Preferred Stages</h4>
+                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] mb-2.5">Focus Areas</h4>
                   <div className="flex flex-wrap gap-2">
-                    {["Seed", "Series A", "Series B", "Growth"].map((stage) => (
-                      <span key={stage} className="bg-slate-50 border border-slate-200 text-[#484848] text-[11px] font-bold px-3.5 py-1.5 rounded-xl">
-                        {stage}
+                    {[
+                      { name: "AI Agents", color: "bg-slate-50 border-slate-200 text-[#222222]", icon: (
+                        <svg className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      )},
+                      { name: "AI Infrastructure", color: "bg-slate-50 border-slate-200 text-[#222222]", icon: (
+                        <svg className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                        </svg>
+                      )},
+                      { name: "Developer Tools", color: "bg-slate-50 border-slate-200 text-[#222222]", icon: (
+                        <svg className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.07c.19-.03.38-.08.58-.15m-5.83-.5c-.15-.19-.28-.4-.38-.62a3.75 3.75 0 010-3.75c.1-.22.23-.43.38-.62M15 3.75a3.75 3.75 0 00-3.75 3.75c0 .59.14 1.15.39 1.65M15 3.75v5.25" />
+                        </svg>
+                      )},
+                      { name: "Healthcare AI", color: "bg-slate-50 border-slate-200 text-[#222222]", icon: (
+                        <svg className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9h18M3 12h18" />
+                        </svg>
+                      )},
+                      { name: "Security AI", color: "bg-slate-50 border-slate-200 text-[#222222]", icon: (
+                        <svg className="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="10" />
+                          <circle cx="12" cy="12" r="4" />
+                        </svg>
+                      )}
+                    ].map((area) => (
+                      <span key={area.name} className={`border text-[11px] font-extrabold px-3.5 py-1.5 rounded-full flex items-center gap-2 select-none ${area.color}`}>
+                        {area.icon}
+                        {area.name}
                       </span>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] mb-2.5">Focus Areas</h4>
+                  <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-[#717171] mb-2.5">Preferred Stages</h4>
                   <div className="flex flex-wrap gap-2">
-                    {[
-                      { name: "AI Agents", color: "bg-orange-50 border-orange-200 text-orange-700" },
-                      { name: "AI Infrastructure", color: "bg-red-50 border-red-200 text-red-700" },
-                      { name: "Developer Tools", color: "bg-blue-50 border-blue-200 text-blue-700" },
-                      { name: "Healthcare AI", color: "bg-purple-50 border-purple-200 text-purple-700" },
-                      { name: "Security AI", color: "bg-teal-50 border-teal-200 text-teal-700" }
-                    ].map((area) => (
-                      <span key={area.name} className={`border text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 select-none ${area.color}`}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
-                        {area.name}
+                    {["Seed", "Series A", "Series B", "Growth"].map((stage) => (
+                      <span key={stage} className="bg-white border border-slate-200 text-[#222222] text-[11px] font-extrabold px-4 py-2 rounded-xl shadow-2xs">
+                        {stage}
                       </span>
                     ))}
                   </div>
@@ -503,58 +529,46 @@ export default function InvestorProfilePage({ params }: PageProps) {
             {/* Portfolio Concentration (Right 1/3) */}
             <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between space-y-6">
               <div className="flex items-center space-x-3 border-b border-[#F0F0F0] pb-4">
-                <div className="p-2 bg-[#FFF0F2] rounded-xl text-[#FF385C]">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21a7.5 7.5 0 00-7.5-7.5v7.5z" />
-                  </svg>
-                </div>
-                <h2 className="text-base font-extrabold text-[#1A1A1A] tracking-tight">Portfolio Concentration</h2>
+                <h2 className="text-base font-extrabold text-[#222222] tracking-tight">Portfolio Concentration</h2>
               </div>
 
-              {/* Custom SVG Donut Chart (Perfect Fit, No Overflow) */}
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full">
-                <div className="relative w-28 h-28 shrink-0 flex-none mx-auto sm:mx-0">
+              {/* Circle graph on LEFT side, Legend on RIGHT side, nothing inside graph center */}
+              <div className="flex items-center justify-between gap-6 w-full py-4">
+                {/* SVG Donut Graph (Empty center, on the left) */}
+                <div className="relative w-32 h-32 shrink-0 flex-none">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F1F5F9" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F1F5F9" strokeWidth="3.2" />
                     
                     {/* Segment 1: AI Infrastructure (35%) */}
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#FF385C" strokeWidth="3" strokeDasharray="35 65" strokeDashoffset="0" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#E11D48" strokeWidth="3.2" strokeDasharray="35 65" strokeDashoffset="0" />
                     
                     {/* Segment 2: AI Agents (22%) */}
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#3B82F6" strokeWidth="3" strokeDasharray="22 78" strokeDashoffset="-35" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#3B82F6" strokeWidth="3.2" strokeDasharray="22 78" strokeDashoffset="-35" />
                     
                     {/* Segment 3: AI Coding (18%) */}
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#10B981" strokeWidth="3" strokeDasharray="18 82" strokeDashoffset="-57" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#8B5CF6" strokeWidth="3.2" strokeDasharray="18 82" strokeDashoffset="-57" />
                     
                     {/* Segment 4: Healthcare AI (15%) */}
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#8B5CF6" strokeWidth="3" strokeDasharray="15 85" strokeDashoffset="-75" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#A78BFA" strokeWidth="3.2" strokeDasharray="15 85" strokeDashoffset="-75" />
                     
                     {/* Segment 5: Other (10%) */}
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#EC4899" strokeWidth="3" strokeDasharray="10 90" strokeDashoffset="-90" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#FCA5A5" strokeWidth="3.2" strokeDasharray="10 90" strokeDashoffset="-90" />
                   </svg>
-                  {/* Center total */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center select-none">
-                    <span className="text-base font-extrabold text-[#1A1A1A] leading-none">80%+</span>
-                    <span className="text-[8px] font-bold text-[#717171] uppercase tracking-wider mt-0.5">AI focus</span>
-                  </div>
                 </div>
 
-                {/* Donut Legend */}
-                <div className="space-y-2 w-full min-w-0 flex-1">
+                {/* Donut Legend - Right to Graph */}
+                <div className="space-y-3.5 w-full min-w-0 flex-1 pl-2">
                   {[
-                    { label: "AI Infrastructure", pct: "35%", color: "bg-[#FF385C]" },
+                    { label: "AI Infrastructure", pct: "35%", color: "bg-[#E11D48]" },
                     { label: "AI Agents", pct: "22%", color: "bg-[#3B82F6]" },
-                    { label: "AI Coding", pct: "18%", color: "bg-[#10B981]" },
-                    { label: "Healthcare AI", pct: "15%", color: "bg-[#8B5CF6]" },
-                    { label: "Other", pct: "10%", color: "bg-[#EC4899]" }
+                    { label: "AI Coding", pct: "18%", color: "bg-[#8B5CF6]" },
+                    { label: "Healthcare AI", pct: "15%", color: "bg-[#A78BFA]" },
+                    { label: "Other", pct: "10%", color: "bg-[#FCA5A5]" }
                   ].map((legend) => (
-                    <div key={legend.label} className="flex items-center justify-between text-[11px] font-bold text-[#484848]">
-                      <div className="flex items-center space-x-1.5 min-w-0">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${legend.color}`} />
-                        <span className="truncate">{legend.label}</span>
-                      </div>
-                      <span className="text-[#1A1A1A] font-extrabold pl-1 shrink-0">{legend.pct}</span>
+                    <div key={legend.label} className="flex items-center space-x-3 text-xs font-bold text-[#222222]">
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${legend.color}`} />
+                      <span className="w-8 shrink-0 text-[#717171]">{legend.pct}</span>
+                      <span className="truncate text-slate-700 font-semibold">{legend.label}</span>
                     </div>
                   ))}
                 </div>
@@ -568,7 +582,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
             <div className="flex justify-between items-center">
               <div className="flex items-center space-x-2">
                 <div className="w-[3px] h-[13px] bg-[#FF385C] rounded-full shrink-0" />
-                <h2 className="text-base font-extrabold text-[#1A1A1A] tracking-tight">Recent Investments</h2>
+                <h2 className="text-base font-extrabold text-[#222222] tracking-tight">Recent Investments</h2>
               </div>
               <div className="flex items-center space-x-4">
                 <button 
@@ -641,12 +655,12 @@ export default function InvestorProfilePage({ params }: PageProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
             {/* Investment Velocity (Clean List Layout matching mockup) */}
-            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col justify-between space-y-4">
+            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col space-y-4">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Investment Velocity</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Investment Velocity</h3>
               </div>
               <div className="space-y-3.5">
                 {[
@@ -659,7 +673,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                   <div key={row.year} className="flex justify-between items-center py-1.5 border-b border-slate-50 last:border-0 last:pb-0">
                     <span className="text-xs font-extrabold text-[#717171]">{row.year}</span>
                     <div className="flex items-center space-x-1.5">
-                      <span className="text-xs font-extrabold text-[#1A1A1A]">{row.count}</span>
+                      <span className="text-xs font-extrabold text-[#222222]">{row.count}</span>
                       <span className="text-[10px] font-semibold text-[#717171]">
                         {row.isYtd ? "Deals YTD" : "AI Deals"}
                       </span>
@@ -669,69 +683,72 @@ export default function InvestorProfilePage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Capital Flow (Clean lists) */}
-            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col justify-between space-y-4">
+            {/* Capital Flow (Clean lists, headings "Increasing Capital" / "Decreasing Capital") */}
+            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col space-y-4">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L17.5 12M21 7.5H7.5" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Capital Flow</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Capital Flow</h3>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-4 pt-1">
                 {/* Increasing */}
-                <div className="space-y-2.5">
-                  <h4 className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest flex items-center gap-1 mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                    Increasing
+                <div className="space-y-3">
+                  <h4 className="text-[11px] font-extrabold text-[#222222] tracking-tight">
+                    Increasing Capital
                   </h4>
                   {["AI Agents", "AI Coding", "AI Infrastructure"].map((tag) => (
-                    <div key={tag} className="flex items-center space-x-1.5 text-xs font-extrabold text-emerald-700">
-                      <svg className="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                    <div key={tag} className="flex items-center space-x-2 text-xs font-extrabold text-emerald-600">
+                      <svg className="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
                       </svg>
-                      <span className="truncate">{tag}</span>
+                      <span className="truncate text-slate-700">{tag}</span>
                     </div>
                   ))}
                 </div>
 
                 {/* Decreasing */}
-                <div className="space-y-2.5">
-                  <h4 className="text-[10px] font-extrabold text-red-600 uppercase tracking-widest flex items-center gap-1 mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-                    Decreasing
+                <div className="space-y-3">
+                  <h4 className="text-[11px] font-extrabold text-[#222222] tracking-tight">
+                    Decreasing Capital
                   </h4>
                   {["Enterprise AI", "Traditional SaaS", "Consumer Apps"].map((tag) => (
-                    <div key={tag} className="flex items-center space-x-1.5 text-xs font-extrabold text-red-700">
-                      <svg className="w-3 h-3 text-red-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                    <div key={tag} className="flex items-center space-x-2 text-xs font-extrabold text-red-500">
+                      <svg className="w-3.5 h-3.5 text-red-500/80 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 4.5l-15 15m0 0h11.25m-11.25 0V8.25" />
                       </svg>
-                      <span className="truncate">{tag}</span>
+                      <span className="truncate text-slate-700">{tag}</span>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Stage Evolution (Vertical list with square dots) */}
-            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col justify-between space-y-4">
+            {/* Stage Evolution (Vertical list connected in vertical line chain) */}
+            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] flex flex-col space-y-4">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 21v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25A2.25 2.25 0 0113.5 8.25V6z" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Stage Evolution</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Stage Evolution</h3>
               </div>
-              <div className="space-y-3.5 pl-2">
+              
+              <div className="relative pl-6 space-y-4.5 pt-1">
+                {/* Vertical Dotted Chain Line connecting dots */}
+                <div className="absolute left-[9.5px] top-1.5 bottom-1.5 w-0 border-l border-dashed border-red-300"></div>
+                
                 {[
                   { year: "2021", focus: "Seed Heavy", dotColor: "bg-[#FF385C]" },
                   { year: "2022", focus: "Seed + Series A", dotColor: "bg-[#F97316]" },
                   { year: "2023", focus: "Series A Focus", dotColor: "bg-[#3B82F6]" },
-                  { year: "2024", focus: "Series A + Growth", dotColor: "bg-[#10B981]" },
-                  { year: "2025", focus: "Growth Equity Expansion", dotColor: "bg-[#8B5CF6]" }
+                  { year: "2024", focus: "Series A + Growth", dotColor: "bg-[#3B82F6]" },
+                  { year: "2025", focus: "Growth Equity Expansion", dotColor: "bg-[#FF385C]" }
                 ].map((item) => (
-                  <div key={item.year} className="flex items-center space-x-4">
-                    <span className="text-xs text-[#717171] font-bold w-8">{item.year}</span>
-                    <span className={`w-2.5 h-2.5 rounded-none ${item.dotColor} shrink-0 ring-4 ring-slate-50`} />
-                    <span className="text-xs font-extrabold text-[#1A1A1A] truncate">{item.focus}</span>
+                  <div key={item.year} className="flex items-center space-x-4.5 relative">
+                    {/* Circle Dot positioned on dotted line */}
+                    <span className={`absolute left-[-21.5px] w-2.5 h-2.5 rounded-full ${item.dotColor} shrink-0 ring-[3px] ring-white`} />
+                    <span className="text-xs text-[#222222] font-bold w-8">{item.year}</span>
+                    <span className="text-xs font-semibold text-slate-700 truncate">{item.focus}</span>
                   </div>
                 ))}
               </div>
@@ -748,7 +765,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Portfolio Winners</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Portfolio Winners</h3>
               </div>
               <div className="space-y-4">
                 <div>
@@ -758,62 +775,65 @@ export default function InvestorProfilePage({ params }: PageProps) {
                       { 
                         name: "Anthropic", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#FBF0E9" />
-                            <text x="50" y="65" fill="#E05E3F" fontSize="48" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">A</text>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center">
+                            <span className="text-[9px] font-sans font-black text-black tracking-wider leading-none">ANTHROPIC</span>
+                          </div>
                         )
                       },
                       { 
                         name: "Cursor", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#0F172A" />
-                            <path d="M30 35 L15 50 L30 65 M70 35 L85 50 L70 65" stroke="#10B981" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center space-x-1.5">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M12 2 L22 8 L22 16 L12 22 L2 16 L2 8 Z" fill="#000" />
+                              <path d="M12 6 L18 10 L18 14 L12 10 L6 14 L6 10 Z" fill="#fff" />
+                            </svg>
+                            <span className="text-[8px] font-black text-black">CURSOR</span>
+                          </div>
                         )
                       },
                       { 
                         name: "Harvey", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#18181B" />
-                            <text x="50" y="65" fill="#FFFFFF" fontSize="48" fontFamily="serif" fontWeight="bold" textAnchor="middle">H</text>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center">
+                            <span className="text-[11px] font-serif font-black text-[#1A1A1A]">Harvey</span>
+                          </div>
                         )
                       },
                       { 
                         name: "Perplexity", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#E0F2FE" />
-                            <path d="M50 15 v70 M15 50 h70 M25 25 l50 50 M75 25 l-50 50" stroke="#0D9488" strokeWidth="8" strokeLinecap="round"/>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center space-x-1">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-teal-600">
+                              <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>
+                            </svg>
+                            <span className="text-[8px] font-bold text-teal-950 lowercase">perplexity</span>
+                          </div>
                         )
                       },
                       { 
                         name: "Databricks", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#FFF2EB" />
-                            <path d="M50 20 L80 37 L80 63 L50 80 L20 63 L20 37 Z" fill="none" stroke="#FF5A5F" strokeWidth="8" strokeLinejoin="round"/>
-                            <path d="M50 38 L65 47 L65 53 L50 44 L35 53 L35 47 Z" fill="#FF5A5F"/>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center space-x-1">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" strokeWidth="2.5">
+                              <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z"/>
+                              <path d="M12 9 L17 12 L17 14 L12 11 L7 14 L7 12 Z" fill="#FF5A5F"/>
+                            </svg>
+                            <span className="text-[8px] font-bold text-rose-500 lowercase tracking-tight">databricks</span>
+                          </div>
                         )
                       },
                       { 
                         name: "Stripe", 
                         logo: (
-                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" rx="16" fill="#F3F4F6" />
-                            <text x="50" y="68" fill="#635BFF" fontSize="48" fontFamily="sans-serif" fontWeight="black" fontStyle="italic" textAnchor="middle">S</text>
-                          </svg>
+                          <div className="h-6 flex items-center justify-center">
+                            <span className="text-[11px] font-sans font-black text-[#635BFF] italic tracking-tight">stripe</span>
+                          </div>
                         )
                       }
                     ].map((brand) => (
-                      <div key={brand.name} className="flex flex-col items-center space-y-1.5 p-2 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100/80 transition-all text-center">
+                      <div key={brand.name} className="flex flex-col items-center justify-center p-2.5 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all text-center h-[52px]">
                         {brand.logo}
-                        <span className="text-[9px] font-extrabold text-[#1A1A1A] truncate w-full">{brand.name}</span>
                       </div>
                     ))}
                   </div>
@@ -825,9 +845,9 @@ export default function InvestorProfilePage({ params }: PageProps) {
                       { val: 18, label: "Unicorns", bg: "bg-pink-50 text-pink-700 border-pink-100" },
                       { val: 6, label: "IPOs", bg: "bg-emerald-50 text-emerald-700 border-emerald-100" },
                       { val: 24, label: "Acquisitions", bg: "bg-blue-50 text-blue-700 border-blue-100" },
-                      { val: 85, label: "Active", bg: "bg-slate-50 text-slate-700 border-slate-100" }
+                      { val: 85, label: "Active Companies", bg: "bg-slate-50 text-slate-700 border-slate-100" }
                     ].map((outcome) => (
-                      <div key={outcome.label} className={`p-2 rounded-xl border ${outcome.bg}`}>
+                      <div key={outcome.label} className={`p-2.5 rounded-xl border ${outcome.bg}`}>
                         <p className="text-sm sm:text-base font-extrabold tracking-tight">{outcome.val}</p>
                         <p className="text-[8px] font-bold uppercase tracking-wider mt-0.5 leading-tight">{outcome.label}</p>
                       </div>
@@ -843,14 +863,14 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Follow-On Strength</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Follow-On Strength</h3>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1">
                 {[
                   { value: "82%", desc: "Raised Next Round", color: "text-[#10B981]" },
-                  { value: "14", desc: "Months Avg Time", color: "text-[#3B82F6]" },
-                  { value: "3.8x", desc: "Median Growth", color: "text-[#FF385C]" },
-                  { value: "68%", desc: "Series B+ Rate", color: "text-[#8B5CF6]" }
+                  { value: "14", desc: "Months Average Time", color: "text-[#3B82F6]" },
+                  { value: "3.8x", desc: "Median Funding Growth", color: "text-[#FF385C]" },
+                  { value: "68%", desc: "Raised Series B+", color: "text-[#10B981]" }
                 ].map((card) => (
                   <div key={card.desc} className="bg-slate-50 border border-slate-100 p-3.5 rounded-[18px] text-center space-y-1">
                     <p className={`text-base sm:text-lg font-extrabold tracking-tight ${card.color}`}>{card.value}</p>
@@ -871,41 +891,89 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Network Strength</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Network Strength</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
                 {[
-                  { name: "Most Connected Founder", icon: "👤", value: "High" },
-                  { name: "Most Connected Startup", icon: "🏢", value: "Strong" },
-                  { name: "Most Active Co-Investor", icon: "🤝", value: "a16z" },
-                  { name: "Largest Founder Network", icon: "🌐", value: "Top 5%" },
-                  { name: "Largest AI Reach", icon: "📈", value: "Global" }
+                  { 
+                    name: "Most Connected Founder", 
+                    icon: (
+                      <div className="w-10 h-10 rounded-full border border-emerald-200 bg-emerald-50/50 flex items-center justify-center mx-auto text-emerald-700">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <circle cx="9" cy="9" r="4"/>
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        </svg>
+                      </div>
+                    )
+                  },
+                  { 
+                    name: "Most Connected Startup", 
+                    icon: (
+                      <div className="w-10 h-10 rounded-full border border-zinc-300 bg-slate-50 flex items-center justify-center mx-auto text-zinc-700">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                        </svg>
+                      </div>
+                    )
+                  },
+                  { 
+                    name: "Most Active Co-Investor", 
+                    icon: (
+                      <div className="w-10 h-10 rounded-full border border-teal-200 bg-teal-50 flex items-center justify-center mx-auto text-teal-700">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+                        </svg>
+                      </div>
+                    )
+                  },
+                  { 
+                    name: "Largest Founder Network", 
+                    icon: (
+                      <div className="w-10 h-10 rounded-full border border-rose-200 bg-rose-50 flex items-center justify-center mx-auto text-[#FF385C]">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747" />
+                        </svg>
+                      </div>
+                    )
+                  },
+                  { 
+                    name: "Largest AI Community Reach", 
+                    icon: (
+                      <div className="w-10 h-10 rounded-full border border-slate-300 bg-slate-100 flex items-center justify-center mx-auto text-slate-700">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <circle cx="6" cy="6" r="3" />
+                          <circle cx="18" cy="6" r="3" />
+                          <circle cx="6" cy="18" r="3" />
+                          <circle cx="18" cy="18" r="3" />
+                        </svg>
+                      </div>
+                    )
+                  }
                 ].map((item) => (
-                  <div key={item.name} className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex flex-col justify-between space-y-2">
-                    <span className="text-sm select-none">{item.icon}</span>
-                    <div className="space-y-0.5">
-                      <p className="text-[9px] font-extrabold text-[#717171] uppercase leading-tight tracking-tight">{item.name}</p>
-                      <p className="text-xs font-extrabold text-[#1A1A1A] mt-1">{item.value}</p>
-                    </div>
+                  <div key={item.name} className="flex flex-col items-center justify-center space-y-2 p-2 bg-slate-50/50 border border-slate-100 rounded-xl min-h-[92px]">
+                    {item.icon}
+                    <p className="text-[8.5px] font-extrabold text-[#717171] uppercase leading-tight tracking-tight">{item.name}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Co-Investor Network (Clean custom brand badges in grid) */}
+            {/* Co-Investor Network (Actual brand logos matching attached image) */}
             <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-5">
               <div className="flex justify-between items-center border-b border-[#F0F0F0] pb-3">
                 <div className="flex items-center space-x-2">
                   <svg className="w-4.5 h-4.5 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372" />
                   </svg>
-                  <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Co-Investor Network</h3>
+                  <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Co-Investor Network</h3>
                 </div>
                 <span 
                   onClick={() => setShowAllCoInvestors(true)}
-                  className="text-[11px] font-bold text-[#FF385C] hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-[#FF385C] hover:underline cursor-pointer flex items-center space-x-1"
                 >
-                  View all co-investors &rarr;
+                  <span>View all co-investors</span>
+                  <span>&rarr;</span>
                 </span>
               </div>
               <div>
@@ -915,60 +983,52 @@ export default function InvestorProfilePage({ params }: PageProps) {
                     { 
                       name: "a16z", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <text x="24" y="22" fill="#E05C3E" fontSize="16" fontFamily="sans-serif" fontWeight="black" textAnchor="middle">a16z</text>
-                        </svg>
-                      ),
-                      color: "border-[#F2C0B6] bg-orange-50/20"
+                        <span className="text-lg font-black text-[#FF5A5F] tracking-tighter">al6z</span>
+                      )
                     },
                     { 
                       name: "Lightspeed", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M8 24 L24 8 L32 16 L44 8" stroke="#EF4444" strokeWidth="3" strokeLinecap="round"/>
-                          <circle cx="44" cy="8" r="3" fill="#EF4444" />
-                        </svg>
-                      ),
-                      color: "border-[#CCCCCC] bg-slate-50"
+                        <div className="flex items-center space-x-1">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-red-500">
+                            <path d="M4 20 L12 4 L16 12 L22 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+                          </svg>
+                          <span className="text-[8.5px] font-black text-[#111]">Lightspeed</span>
+                        </div>
+                      )
                     },
                     { 
                       name: "Accel", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <text x="24" y="22" fill="#005B47" fontSize="15" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">Accel</text>
-                        </svg>
-                      ),
-                      color: "border-[#99BEB5] bg-emerald-50/20"
+                        <span className="text-[13px] font-sans font-bold text-[#4B1E51]">Accel</span>
+                      )
                     },
                     { 
                       name: "Index", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <text x="24" y="22" fill="#000000" fontSize="15" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">Index</text>
-                        </svg>
-                      ),
-                      color: "border-zinc-300 bg-zinc-50"
+                        <span className="text-[13px] font-sans font-bold text-[#111111]">Index</span>
+                      )
                     },
                     { 
                       name: "GC", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <text x="24" y="22" fill="#4F46E5" fontSize="16" fontFamily="sans-serif" fontWeight="black" textAnchor="middle">GC</text>
-                        </svg>
-                      ),
-                      color: "border-indigo-200 bg-indigo-50/20"
+                        <div className="flex flex-col items-center leading-none text-center">
+                          <span className="text-[6.5px] font-black text-[#1A1A1A] uppercase tracking-wider">GENERAL</span>
+                          <span className="text-[6.5px] font-black text-indigo-600 uppercase tracking-widest mt-0.5">CATALYST</span>
+                        </div>
+                      )
                     },
                     { 
                       name: "KP", 
                       logo: (
-                        <svg className="w-8 h-6 mx-auto" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <text x="24" y="22" fill="#047857" fontSize="16" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">KP</text>
-                        </svg>
-                      ),
-                      color: "border-emerald-200 bg-emerald-50/20"
+                        <div className="flex flex-col items-center leading-none text-center">
+                          <span className="text-[8px] font-black text-[#111] tracking-widest">KLEINER</span>
+                          <span className="text-[8px] font-black text-[#111] tracking-widest mt-0.5">PERKINS</span>
+                        </div>
+                      )
                     }
                   ].map((vc) => (
-                    <div key={vc.name} className={`border py-2 rounded-xl text-center flex flex-col justify-center items-center ${vc.color} shadow-[0_1px_2px_rgba(0,0,0,0.01)]`}>
+                    <div key={vc.name} className="border border-slate-200 py-3 rounded-xl text-center flex flex-col justify-center items-center bg-white shadow-3xs h-[48px]">
                       {vc.logo}
                     </div>
                   ))}
@@ -987,7 +1047,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">AI Market Influence</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">AI Market Influence</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
                 {[
@@ -1005,13 +1065,13 @@ export default function InvestorProfilePage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Exit Intelligence (High visibility grid) */}
+            {/* Exit Intelligence (High visibility grid, logo corrected) */}
             <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-4">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                 <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25V9m.97 8.25h1.97m0 0a.75.75 0 100-1.5h-1.97a.75.75 0 100 1.5zM12.75 12h1.97a.75.75 0 000-1.5h-1.97a.75.75 0 000 1.5zM9 18h1.97a.75.75 0 000-1.5H9a.75.75 0 000 1.5zm10.5-6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Exit Intelligence</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Exit Intelligence</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
                 {[
@@ -1032,41 +1092,44 @@ export default function InvestorProfilePage({ params }: PageProps) {
 
           </div>
 
-          {/* Research & Related VCs */}
+          {/* Research & Related VCs (Card size made compact, header links same as image) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             
             {/* Research & Mentions */}
-            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-4">
+            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-4 max-h-[300px]">
               <div className="flex justify-between items-center border-b border-[#F0F0F0] pb-3">
                 <div className="flex items-center space-x-2">
                   <svg className="w-4.5 h-4.5 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75" />
                   </svg>
-                  <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Research & Mentions</h3>
+                  <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Research & Mentions</h3>
                 </div>
                 <span 
                   onClick={() => setShowAllResearch(!showAllResearch)}
-                  className="text-[11px] font-bold text-[#FF385C] hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-[#FF385C] hover:underline cursor-pointer flex items-center space-x-1"
                 >
-                  {showAllResearch ? "Show less research" : "View all research \u2192"}
+                  <span>View all research</span>
+                  <span>&rarr;</span>
                 </span>
               </div>
-              <div className="space-y-4">
-                {([
+              
+              <div className="space-y-2">
+                {[
                   { title: "Top AI Investors 2024", type: "GraphOne Report", date: "May 2024" },
                   { title: "State of AI Funding", type: "GraphOne Analysis", date: "Apr 2024" },
                   { title: "Sequoia's AI Thesis Deep Dive", type: "GraphOne Research", date: "Mar 2024" }
-                ].concat(showAllResearch ? [{ title: "AI Ecosystem Blueprint", type: "GraphOne Whitepaper", date: "Jan 2024" }] : [])).map((art) => (
-                  <div key={art.title} className="flex justify-between items-center p-3 hover:bg-slate-50 border border-transparent hover:border-[#EBECEF] rounded-2xl transition-all cursor-pointer group">
+                ].map((art) => (
+                  <div key={art.title} className="flex justify-between items-center py-2 px-3 hover:bg-slate-50 border border-transparent rounded-xl transition-all cursor-pointer group">
                     <div className="flex items-center space-x-3 min-w-0">
-                      <div className="p-2 bg-[#FFF0F2] text-[#FF385C] rounded-xl shrink-0">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                      <div className="p-1.5 bg-[#FFF0F2] text-[#FF385C] rounded-lg shrink-0">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375" />
                         </svg>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#1A1A1A] group-hover:text-[#FF385C] transition-colors truncate">{art.title}</p>
-                        <p className="text-[10px] font-semibold text-[#717171] mt-0.5 truncate">{art.type}</p>
+                      <div className="min-w-0 flex items-baseline space-x-2">
+                        <p className="text-xs font-extrabold text-[#222222] group-hover:text-[#FF385C] transition-colors truncate">{art.title}</p>
+                        <span className="text-[10px] text-[#717171] font-semibold shrink-0">•</span>
+                        <p className="text-[10px] font-semibold text-[#717171] truncate">{art.type}</p>
                       </div>
                     </div>
                     <span className="text-[10px] font-semibold text-[#717171] pl-2 shrink-0">{art.date}</span>
@@ -1075,64 +1138,59 @@ export default function InvestorProfilePage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Related Investors (Clean visual brand badges in related box) */}
-            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-4">
+            {/* Related Investors (Clean brand logos, compact cards) */}
+            <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-4 max-h-[300px]">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-3">
                 <svg className="w-4.5 h-4.5 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72A9.094 9.094 0 0021.75 18" />
                 </svg>
-                <h3 className="text-xs font-extrabold text-[#1A1A1A] uppercase tracking-wider">Related Investors</h3>
+                <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Related Investors</h3>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3.5">
                 {[
                   { 
                     name: "a16z", 
                     fullName: "Andreessen Horowitz", 
-                    color: "bg-orange-50 border-orange-200 text-orange-700",
                     logo: (
-                      <svg className="w-8 h-8" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <text x="24" y="22" fill="#E05C3E" fontSize="16" fontFamily="sans-serif" fontWeight="black" textAnchor="middle">a16z</text>
-                      </svg>
+                      <span className="text-base font-black text-[#FF5A5F] tracking-tighter">al6z</span>
                     )
                   },
                   { 
                     name: "Accel", 
                     fullName: "Accel Partners", 
-                    color: "bg-emerald-50 border-emerald-200 text-emerald-700",
                     logo: (
-                      <svg className="w-8 h-8" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <text x="24" y="22" fill="#005B47" fontSize="15" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">Accel</text>
-                      </svg>
+                      <span className="text-sm font-sans font-bold text-[#4B1E51]">Accel</span>
                     )
                   },
                   { 
                     name: "Lightspeed", 
                     fullName: "Lightspeed Venture Partners", 
-                    color: "bg-slate-50 border-slate-200 text-[#222222]",
                     logo: (
-                      <svg className="w-8 h-8" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 24 L24 8 L32 16 L44 8" stroke="#EF4444" strokeWidth="3" strokeLinecap="round"/>
-                        <circle cx="44" cy="8" r="3" fill="#EF4444" />
-                      </svg>
+                      <div className="flex items-center space-x-1">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-red-500">
+                          <path d="M4 20 L12 4 L16 12 L22 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+                        </svg>
+                        <span className="text-[8.5px] font-black text-[#111]">Lightspeed</span>
+                      </div>
                     )
                   },
                   { 
                     name: "Kleiner Perkins", 
                     fullName: "Kleiner Perkins", 
-                    color: "bg-teal-50 border-teal-200 text-teal-700",
                     logo: (
-                      <svg className="w-8 h-8" viewBox="0 0 48 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <text x="24" y="22" fill="#047857" fontSize="16" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">KP</text>
-                      </svg>
+                      <div className="flex flex-col items-center leading-none text-center">
+                        <span className="text-[7.5px] font-black text-[#111] tracking-widest">KLEINER</span>
+                        <span className="text-[7.5px] font-black text-[#111] tracking-widest mt-0.5">PERKINS</span>
+                      </div>
                     )
                   }
                 ].map((rel) => (
-                  <div key={rel.name} className="flex items-center space-x-3 p-3 hover:bg-slate-50 border border-[#EBECEF] rounded-2xl transition-all cursor-pointer group">
-                    <div className={`w-12 h-10 rounded-xl ${rel.color} flex items-center justify-center shrink-0 border select-none shadow-xs overflow-hidden`}>
+                  <div key={rel.name} className="flex items-center space-x-3 p-2 bg-white border border-[#EBECEF] rounded-xl hover:bg-slate-50 transition-all cursor-pointer group h-[52px]">
+                    <div className="w-12 h-8 rounded-lg border border-slate-200 flex items-center justify-center shrink-0 select-none shadow-3xs overflow-hidden bg-white">
                       {rel.logo}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#1A1A1A] truncate group-hover:text-[#FF385C] transition-colors">{rel.name}</p>
+                      <p className="text-xs font-extrabold text-[#222222] truncate group-hover:text-[#FF385C] transition-colors">{rel.name}</p>
                       <p className="text-[9px] font-semibold text-[#717171] truncate">{rel.fullName}</p>
                     </div>
                   </div>
@@ -1156,14 +1214,14 @@ export default function InvestorProfilePage({ params }: PageProps) {
               &times;
             </button>
             <div className="border-b border-[#F0F0F0] pb-3">
-              <h3 className="text-sm font-extrabold text-[#1A1A1A] uppercase tracking-wider">Sequoia Capital Team</h3>
+              <h3 className="text-sm font-extrabold text-[#222222] uppercase tracking-wider">Sequoia Capital Team</h3>
             </div>
             <div className="grid grid-cols-1 gap-4 max-h-[300px] overflow-y-auto pr-1">
               {[...keyPeople, ...extraTeam].map((person) => (
                 <div key={person.name} className="flex items-center space-x-3.5 p-2 bg-slate-50 border border-slate-100 rounded-xl">
                   <img src={person.avatar} alt={person.name} className="w-11 h-11 rounded-full object-cover border border-slate-200"/>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-[#222]">{person.name}</p>
+                    <p className="text-xs font-extrabold text-[#222222]">{person.name}</p>
                     <p className="text-[10px] font-semibold text-[#717171] mt-0.5">{person.role}</p>
                   </div>
                 </div>
@@ -1184,7 +1242,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
               &times;
             </button>
             <div className="border-b border-[#F0F0F0] pb-3">
-              <h3 className="text-sm font-extrabold text-[#1A1A1A] uppercase tracking-wider">Co-Investor Network</h3>
+              <h3 className="text-sm font-extrabold text-[#222222] uppercase tracking-wider">Co-Investor Network</h3>
             </div>
             <div className="grid grid-cols-2 gap-4 max-h-[300px] overflow-y-auto pr-1">
               {[
@@ -1198,7 +1256,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 { name: "Bessemer", details: "Bessemer Venture Partners" }
               ].map((vc) => (
                 <div key={vc.name} className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-                  <p className="text-xs font-extrabold text-[#222]">{vc.name}</p>
+                  <p className="text-xs font-extrabold text-[#222222]">{vc.name}</p>
                   <p className="text-[9px] font-semibold text-[#717171] mt-0.5">{vc.details}</p>
                 </div>
               ))}

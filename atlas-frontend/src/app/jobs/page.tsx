@@ -35,6 +35,7 @@ interface Job {
   equity?: string;
   postedTime: string;
   slug?: string;
+  sourceUrl?: string;
 }
 
 interface JobPosition {
@@ -48,6 +49,7 @@ interface JobPosition {
   postedTime: string;
   category: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
   slug?: string;
+  sourceUrl?: string;
 }
 
 interface CompanyHiring {
@@ -1217,7 +1219,8 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
         equity: undefined,
         experience: undefined,
         category,
-        slug: found.slug || getJobSlug(found.title, found.startup?.name || "", found.id)
+        slug: found.slug || getJobSlug(found.title, found.startup?.name || "", found.id),
+        sourceUrl: found.sourceUrl
       };
     }
   }
@@ -1442,7 +1445,11 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
   };
 
   const handleApply = () => {
-    alert(`Application submitted for "${job.title}" at ${job.company}!`);
+    if (job.sourceUrl) {
+      window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      alert(`Application submitted for "${job.title}" at ${job.company}!`);
+    }
   };
 
   return (
@@ -1904,6 +1911,15 @@ function StartupCard({ name, logoElem, stats, tagline, websiteUrl }: {
 }
 
 function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?: () => void }) {
+  const handleApplyClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (job.sourceUrl) {
+      window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      alert(`Application submitted for "${job.title}" at ${job.company}!`);
+    }
+  };
+
   return (
     <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-4 group transition-colors ${!isLast ? "border-b border-[#f2f4f7]" : ""}`}>
       <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
@@ -1957,7 +1973,10 @@ function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?
         <button className="h-9 px-4 text-[12.5px] font-bold text-[#344054] bg-white border border-[#d0d5dd] rounded-lg hover:bg-[#f9fafb] transition-colors cursor-pointer">
           Save
         </button>
-        <button className="h-9 px-4 text-[12.5px] font-bold text-white bg-[#f2135d] rounded-lg hover:bg-[#d90f52] transition-colors cursor-pointer">
+        <button 
+          onClick={handleApplyClick}
+          className="h-9 px-4 text-[12.5px] font-bold text-white bg-[#f2135d] rounded-lg hover:bg-[#d90f52] transition-colors cursor-pointer"
+        >
           Apply
         </button>
       </div>
@@ -2077,7 +2096,9 @@ function JobsContent() {
     workMode: job.isRemote ? "Remote" : "In office",
     location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
     salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
-    postedTime: getJobPostedTime(job.postedAt)
+    postedTime: getJobPostedTime(job.postedAt),
+    slug: job.slug || getJobSlug(job.title, job.startup?.name || "", job.id),
+    sourceUrl: job.sourceUrl
   }));
 
   // Build merged datasets
@@ -2159,7 +2180,9 @@ function JobsContent() {
       salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
       location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
       postedTime: getJobPostedTime(job.postedAt),
-      category
+      category,
+      slug: job.slug || getJobSlug(job.title, startupName, job.id),
+      sourceUrl: job.sourceUrl
     });
   });
 
@@ -2436,7 +2459,17 @@ function JobsContent() {
                                   <HeartIcon />
                                   Save
                                 </button>
-                                <button className="h-10 px-4 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer">
+                                <button 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (job.sourceUrl) {
+                                      window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
+                                    } else {
+                                      alert(`Application submitted for "${job.title}" at ${company.name}!`);
+                                    }
+                                  }}
+                                  className="h-10 px-4 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer"
+                                >
                                   Apply
                                 </button>
                               </div>

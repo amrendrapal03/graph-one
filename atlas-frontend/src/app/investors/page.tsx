@@ -21,9 +21,7 @@ import {
   Workflow,
 } from "lucide-react";
 
-import Footer from "@/components/layout/Footer";
 import Sidebar from "@/components/layout/Sidebar";
-import TopBar from "@/components/layout/TopBar";
 
 const investorCards = [
   {
@@ -179,15 +177,76 @@ function FloatingLogo({ className, name, subtitle }: { className: string; name: 
   );
 }
 
+function InvestorFooter() {
+  const platform = ["For founders", "For investors", "AI News", "AI Products", "AI Jobs"];
+  const resources = ["Blog", "Research", "Reports", "API", "Help Center"];
+  const company = ["About", "Careers", "Contact", "Privacy", "Terms"];
+
+  return (
+    <footer className="border-t border-slate-100 bg-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-9 px-6 py-9 md:grid-cols-[1.25fr_0.7fr_0.7fr_0.7fr_1.15fr]">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 grid-cols-3 gap-1">
+              {Array.from({ length: 7 }).map((_, index) => (
+                <span
+                  key={index}
+                  className="h-2.5 w-2.5 rounded-full bg-[#ff2f65]"
+                  style={{ gridColumnStart: [2, 1, 3, 2, 1, 3, 2][index] }}
+                />
+              ))}
+            </div>
+            <div>
+              <strong className="block text-base font-black leading-none text-[#11182a]">GraphOne</strong>
+              <span className="text-[11px] font-bold text-slate-400">Intelligence Layer for the AI Economy</span>
+            </div>
+          </div>
+          <div className="mt-6 flex gap-3 text-xs font-black text-slate-400">
+            <span>in</span>
+            <span>X</span>
+            <span>@</span>
+          </div>
+        </div>
+        {[
+          ["Platform", platform],
+          ["Resources", resources],
+          ["Company", company],
+        ].map(([heading, links]) => (
+          <div key={heading as string}>
+            <h3 className="text-xs font-black text-[#11182a]">{heading as string}</h3>
+            <div className="mt-3 space-y-2">
+              {(links as string[]).map((link) => (
+                <a key={link} className="block text-[11px] font-bold text-slate-400 transition hover:text-[#ff2f65]">
+                  {link}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="rounded-xl border border-slate-100 bg-slate-50 p-5">
+          <h3 className="text-sm font-black text-[#11182a]">Stay ahead in the AI economy</h3>
+          <p className="mt-2 text-xs font-bold leading-5 text-slate-400">Get the latest investor insights and capital trends in your inbox.</p>
+          <div className="mt-4 flex items-center rounded-full bg-white p-1 pl-4 shadow-sm">
+            <input className="min-w-0 flex-1 bg-transparent text-xs font-bold outline-none placeholder:text-slate-400" placeholder="Enter your email" />
+            <button className="grid h-8 w-8 place-items-center rounded-full bg-[#ff2f65] text-white">
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="pb-6 text-center text-[11px] font-bold text-slate-400">© 2026 GraphOne. All rights reserved.</div>
+    </footer>
+  );
+}
+
 export default function InvestorsPage() {
   return (
-    <div className="min-h-screen bg-white font-['Plus_Jakarta_Sans'] text-[#11182a]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+    <div className="min-h-screen bg-[#fffefe] font-['Plus_Jakarta_Sans'] text-[#11182a]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />
-      <TopBar />
-      <main className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <main className="lg:pl-[200px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <section className="relative overflow-hidden border-b border-slate-100">
-        <div className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(circle_at_69%_48%,rgba(255,47,101,0.24),transparent_18%),radial-gradient(circle_at_76%_47%,rgba(128,77,255,0.24),transparent_20%),linear-gradient(180deg,#fff,#fbfcff)]" />
-        <div className="mx-auto grid min-h-[620px] max-w-7xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-[0.88fr_1.12fr]">
+        <div className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(circle_at_69%_48%,rgba(255,47,101,0.22),transparent_18%),radial-gradient(circle_at_76%_47%,rgba(128,77,255,0.22),transparent_20%),linear-gradient(180deg,#fff,#fbfcff)]" />
+        <div className="mx-auto grid min-h-[610px] max-w-7xl grid-cols-1 items-center gap-10 px-6 py-14 lg:grid-cols-[0.88fr_1.12fr]">
           <div className="relative z-10">
             <h1 className="max-w-2xl text-5xl font-black leading-[1.08] tracking-tight text-[#152033] md:text-6xl">
               Discover Investors
@@ -279,7 +338,7 @@ export default function InvestorsPage() {
         </section>
 
         <section className="mt-16">
-          <SectionTitle number="03" title="Browse by Investor Type" action={false} />
+          <SectionTitle number="02" title="Browse by Investor Type" action={false} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {investorTypes.map(({ label, count, icon: Icon, tint, color }) => (
               <article key={label} className={`flex items-center gap-5 rounded-xl border border-slate-100 bg-gradient-to-br ${tint} p-7 shadow-[0_14px_34px_rgba(15,23,42,0.04)]`}>
@@ -429,8 +488,8 @@ export default function InvestorsPage() {
           </div>
         </section>
       </div>
+        <InvestorFooter />
       </main>
-      <Footer />
     </div>
   );
 }

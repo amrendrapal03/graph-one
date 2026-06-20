@@ -1,0 +1,7 @@
+-- Historical reconciliation migration.
+--
+-- The shared Neon database recorded this migration name during recovery from
+-- an initial SQL file that contained a UTF-8 BOM. The retry was rolled back
+-- because the corrected 20260618000000_init migration had already succeeded.
+-- Keeping this intentional no-op preserves a reproducible migration timeline
+-- without attempting to create the initial schema twice.

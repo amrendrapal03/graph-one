@@ -121,6 +121,12 @@ export const StartupContentSchema = z.object({
   totalFundingUsd: z.number().optional(),
   latestValuationUsd: z.number().optional(),
   hqLocationId: z.string().optional(),
+  hqLocation: z.object({
+    city: z.string().optional(),
+    country: z.string().optional(),
+    countryCode: z.string().optional(),
+    raw: z.string().optional(),
+  }).optional(),
   primaryCategoryId: z.string().optional(),
 });
 

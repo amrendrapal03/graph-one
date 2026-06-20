@@ -29,6 +29,12 @@ export const getAllStartups = async (prisma: PrismaClient, filters: StartupFilte
 
   return prisma.startup.findMany({
     where,
+    include: {
+    hqLocation: {
+      select: { id: true, city: true, country: true, region: true }
+    },
+    categories: { select: { id: true, name: true, slug: true } },
+  },
     orderBy: {
       createdAt: 'desc',
     },
@@ -39,5 +45,11 @@ export const getAllStartups = async (prisma: PrismaClient, filters: StartupFilte
 export const getStartupBySlug = async (prisma: any, slug: string) => {
   return prisma.startup.findUnique({
     where: { slug },
+    include: {
+    hqLocation: {
+      select: { id: true, city: true, country: true, region: true }
+    },
+    
+  },
   })
 }

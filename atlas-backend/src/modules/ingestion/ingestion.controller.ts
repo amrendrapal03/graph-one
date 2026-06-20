@@ -701,7 +701,11 @@ if (recordType === 'STARTUP') {
     name: content.name,
     status: 'ACTIVE',
   };
-
+if (content.hqLocation) {
+  const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
+  console.log(locationId)
+  if (locationId) startupData.hqLocationId = locationId;
+}
   if (content.legalName !== undefined) startupData.legalName = content.legalName;
   if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
   if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
@@ -864,4 +868,41 @@ if (recordType === 'STARTUP') {
     }
     throw err;
   }
+}
+
+
+async function resolveOrCreateLocation(
+  prisma: PrismaClient,
+  locationInput: { city?: string | undefined; country?: string | undefined; countryCode?: string | undefined; raw?: string | undefined }
+): Promise<string | null> {
+  if (!locationInput.city && !locationInput.raw) return null;
+
+  const city = locationInput.city ?? locationInput.raw ?? '';
+  const country = locationInput.country ?? '';
+
+  // Try to find existing location by city + country
+  const existing = await prisma.location.findFirst({
+    where: {
+      city: { equals: city, mode: 'insensitive' },
+      ...(country && { country: { equals: country, mode: 'insensitive' } }),
+    },
+  });
+
+  if (existing) return existing.id;
+
+  const slug = `${city}-${country || 'unknown'}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Create new location
+  const created = await prisma.location.create({
+    data: {
+      slug,
+      city,
+      country: country || 'Unknown',
+    },
+  });
+
+  return created.id;
 }

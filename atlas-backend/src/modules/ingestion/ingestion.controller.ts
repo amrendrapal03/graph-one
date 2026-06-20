@@ -271,17 +271,43 @@ async function resolveProductStartup(
   },
 ) {
   if (identity.startupId) {
-    return prisma.startup.findUnique({ where: { id: identity.startupId } });
+    const startup = await prisma.startup.findUnique({ where: { id: identity.startupId } });
+    if (startup) return startup;
   }
   if (identity.startupSlug) {
-    return prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+    const startup = await prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+    if (startup) return startup;
   }
   if (identity.startupName) {
-    return prisma.startup.findFirst({
+    const startup = await prisma.startup.findFirst({
       where: { name: { equals: identity.startupName, mode: 'insensitive' } },
     });
+    if (startup) return startup;
   }
-  return null;
+
+  const startupName = identity.startupName?.trim();
+  if (!startupName) return null;
+
+  const slugSource = identity.startupSlug?.trim() || startupName;
+  const normalizedSlug = slugSource
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const startupSlug = normalizedSlug
+    || `startup-${createHash('sha256').update(startupName).digest('hex').slice(0, 10)}`;
+
+  return prisma.startup.upsert({
+    where: { slug: startupSlug },
+    update: {},
+    create: {
+      name: startupName,
+      slug: startupSlug,
+      status: 'STUB',
+      dataQualityScore: 0,
+      profileCompleteness: 0,
+      publishedAt: null,
+    },
+  });
 }
 
 // Controller Hono Handlers

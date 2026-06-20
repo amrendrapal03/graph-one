@@ -107,6 +107,36 @@ export const JobContentSchema = z.object({
   date: z.string().optional(),
 });
 
+export const ProductContentSchema = z.object({
+  startupId: z.string().min(1).optional(),
+  startupSlug: z.string().min(1).optional(),
+  startupName: z.string().min(1).optional(),
+  name: z.string().min(1).max(255),
+  slug: z.string().min(1).max(255)
+    .regex(/^[a-z0-9-]+$/, 'slug must be lowercase with hyphens only')
+    .optional(),
+  description: z.string().max(160).optional(),
+  about: z.string().optional(),
+  website: z.string().url().optional(),
+  logoUrl: z.string().url().optional(),
+  category: z.string().max(100).optional(),
+  pricingModel: z.enum(['FREE', 'FREEMIUM', 'PAID', 'ENTERPRISE']).optional(),
+  launchDate: z.coerce.date()
+    .refine((date) => date <= new Date(), { message: 'launchDate must not be in the future' })
+    .optional(),
+  screenshotUrls: z.array(z.string().url()).default([]),
+  features: z.array(z.string()).default([]),
+  sourceUrl: z.string().url().optional(),
+  confidenceScore: z.number().min(0).max(1).optional(),
+  rawValues: z.record(z.string(), z.unknown()).optional(),
+}).refine(
+  (product) => Boolean(product.startupId || product.startupSlug || product.startupName),
+  {
+    message: 'Provide startupId, startupSlug, or startupName so the product owner can be resolved.',
+    path: ['startupSlug'],
+  },
+);
+
 export const CrawlerEnvelopeBaseSchema = z.object({
   schemaVersion: z.string().default("1.0"),
   source: CrawlerSourceSchema,
@@ -130,10 +160,16 @@ export const JobEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
   content: JobContentSchema,
 });
 
+export const ProductEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal('PRODUCT'),
+  content: ProductContentSchema,
+});
+
 export const CrawlerEnvelopeSchema = z.discriminatedUnion("recordType", [
   NewsArticleEnvelopeSchema,
   EntityProfileEnvelopeSchema,
   JobEnvelopeSchema,
+  ProductEnvelopeSchema,
 ]);
 
 export type RegisterSourceInput = z.infer<typeof RegisterSourceSchema>;

@@ -15,6 +15,7 @@ import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 import { buildUsersModule } from './modules/users/index.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp } from './modules/jobs/jobs.routes.js'
+import { adminProductApp, productApp } from './modules/products/product.routes.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -101,5 +102,7 @@ app.route('/api', buildAdminReviewModule())
 app.route('/api/v1/ingestion', ingestionRoutes)
 app.route('/api/v1/categories', categoriesApp)
 app.route('/api/v1/jobs', jobsApp)
+app.route('/api/v1/products', productApp)
+app.route('/api/v1/admin/products', adminProductApp)
 
 export { app }

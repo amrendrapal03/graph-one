@@ -33,11 +33,13 @@ model Startup {
   updatedAt           DateTime   @updatedAt
   categories          Category[]
   jobs                Job[]
+  products            Product[]
 
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
+
   @@index([primaryCategoryId])
   @@index([hqLocationId])
 }
@@ -69,6 +71,13 @@ enum EntityType {
   FUNDING_ROUND
   JOB
   RESEARCH_REPORT
+}
+
+enum PricingModel {
+  FREE
+  FREEMIUM
+  PAID
+  ENTERPRISE
 }
 
 enum ClaimReviewStatus {
@@ -181,20 +190,20 @@ enum FundingStage {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String  @id @default(cuid())
+  email        String  @unique
   passwordHash String?
   name         String?
   imageUrl     String?
 
-  role      UserRole  @default(USER)
-  plan      UserPlan  @default(FREE)
+  role UserRole @default(USER)
+  plan UserPlan @default(FREE)
 
-  sessions  Session[]
-  apiKeys   ApiKey[]
+  sessions Session[]
+  apiKeys  ApiKey[]
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Session {
@@ -204,10 +213,10 @@ model Session {
   expiresAt      DateTime
   lastAccessedAt DateTime?
 
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
   @@index([expiresAt])
@@ -223,10 +232,10 @@ model ApiKey {
   expiresAt  DateTime?
   revokedAt  DateTime?
 
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
   @@index([prefix])
@@ -377,6 +386,7 @@ model Source {
   updatedAt        DateTime       @updatedAt
   claims           SourceClaim[]
   runs             IngestionRun[]
+  products         Product[]
 
   @@index([sourceType, isActive])
 }
@@ -635,4 +645,52 @@ model StartupFounder {
   @@index([founderId])
   @@index([startupId])
   @@map("startup_founders")
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  startupId       String
+  sourceId        String?
+  name            String
+  slug            String        @unique
+  description     String?       @db.Text
+  about           String?       @db.Text
+  website         String?
+  logoUrl         String?
+  category        String?
+  pricingModel    PricingModel?
+  launchDate      DateTime?
+  screenshotUrls  String[]
+  features        String[]
+  sourceUrl       String?
+  confidenceScore Float?
+  rawValues       Json?
+  isVerified      Boolean       @default(false)
+  isFeatured      Boolean       @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  startup          Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  source           Source?              @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  alternativesFrom ProductAlternative[] @relation("ProductFrom")
+  alternativesTo   ProductAlternative[] @relation("ProductTo")
+
+  @@index([startupId])
+  @@index([sourceId])
+  @@index([category])
+  @@index([pricingModel])
+  @@index([deletedAt])
+  @@map("products")
+}
+
+model ProductAlternative {
+  productFromId String
+  productToId   String
+
+  productFrom Product @relation("ProductFrom", fields: [productFromId], references: [id], onDelete: Cascade)
+  productTo   Product @relation("ProductTo", fields: [productToId], references: [id], onDelete: Cascade)
+
+  @@id([productFromId, productToId])
+  @@map("product_alternatives")
 }

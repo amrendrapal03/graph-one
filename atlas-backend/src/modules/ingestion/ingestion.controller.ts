@@ -12,10 +12,18 @@ import {
   SubmitClaimsSchema,
   CrawlerEnvelopeSchema,
 } from './ingestion.schema.js';
-import type { NewsIngestionPort, SourceClaimPort, NewsUpsertInput, ResolvedSourceClaimInput } from './ingestion.types.js';
+import type {
+  NewsIngestionPort,
+  NewsUpsertInput,
+  ProductIngestionPort,
+  ProductUpsertInput,
+  ResolvedSourceClaimInput,
+  SourceClaimPort,
+} from './ingestion.types.js';
 import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
 import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
+import { upsertProductFromIngestion } from '../products/product.service.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -231,7 +239,8 @@ export async function resolveEntityId(
  */
 async function resolveOrCreateSource(
   prisma: PrismaClient,
-  sourcePayload: { name: string; url: string; credibilityScore?: number }
+  sourcePayload: { name: string; url: string; credibilityScore?: number },
+  sourceType: 'news' | 'website',
 ) {
   let dbSource = await prisma.source.findUnique({
     where: { name: sourcePayload.name },
@@ -241,7 +250,7 @@ async function resolveOrCreateSource(
     dbSource = await prisma.source.create({
       data: {
         name: sourcePayload.name,
-        sourceType: 'news',
+        sourceType,
         rootUrl: sourcePayload.url,
         credibilityScore: sourcePayload.credibilityScore ?? 0.8,
         robotsPolicy: 'allowed',
@@ -251,6 +260,28 @@ async function resolveOrCreateSource(
     });
   }
   return dbSource;
+}
+
+async function resolveProductStartup(
+  prisma: PrismaClient,
+  identity: {
+    startupId?: string | undefined;
+    startupSlug?: string | undefined;
+    startupName?: string | undefined;
+  },
+) {
+  if (identity.startupId) {
+    return prisma.startup.findUnique({ where: { id: identity.startupId } });
+  }
+  if (identity.startupSlug) {
+    return prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+  }
+  if (identity.startupName) {
+    return prisma.startup.findFirst({
+      where: { name: { equals: identity.startupName, mode: 'insensitive' } },
+    });
+  }
+  return null;
 }
 
 // Controller Hono Handlers
@@ -433,7 +464,8 @@ export async function getPipelineStatsHandler(c: HonoContext) {
 export async function submitCrawlerRecordHandler(
   c: HonoContext,
   newsPort?: NewsIngestionPort,
-  claimsPort?: SourceClaimPort
+  claimsPort?: SourceClaimPort,
+  productPort?: ProductIngestionPort,
 ) {
   const prisma = c.var.prisma;
   try {
@@ -449,7 +481,11 @@ export async function submitCrawlerRecordHandler(
     if (source.credibilityScore !== undefined) {
       sourceParam.credibilityScore = source.credibilityScore;
     }
-    const dbSource = await resolveOrCreateSource(prisma, sourceParam);
+    const dbSource = await resolveOrCreateSource(
+      prisma,
+      sourceParam,
+      recordType === 'NEWS_ARTICLE' ? 'news' : 'website',
+    );
 
     // 2. Resolve related entity names to database IDs
     const resolvedEntities: Array<{ entityType: any; entityName: string; entityId?: string }> = [];
@@ -516,6 +552,12 @@ export async function submitCrawlerRecordHandler(
         return result.claim;
       },
     };
+
+    const activeProductPort: ProductIngestionPort = productPort || {
+      upsertProduct: async (input) => upsertProductFromIngestion(prisma, input),
+    };
+
+    let productResult: Awaited<ReturnType<ProductIngestionPort['upsertProduct']>> | undefined;
 
     // 3. Handle routing by Record Type
     if (recordType === 'NEWS_ARTICLE') {
@@ -616,6 +658,48 @@ export async function submitCrawlerRecordHandler(
       })
     }
 
+    if (recordType === 'PRODUCT') {
+      const { content } = envelope;
+      const startup = await resolveProductStartup(prisma, content);
+
+      if (!startup) {
+        throw new ingestionService.IngestionError(
+          'PRODUCT_STARTUP_NOT_FOUND',
+          'The product could not be matched to an existing startup.',
+          422,
+          {
+            startupId: content.startupId ?? null,
+            startupSlug: content.startupSlug ?? null,
+            startupName: content.startupName ?? null,
+          },
+        );
+      }
+
+      const productInput: ProductUpsertInput = {
+        startupId: startup.id,
+        sourceId: dbSource.id,
+        name: content.name,
+        screenshotUrls: content.screenshotUrls,
+        features: content.features,
+      };
+
+      if (content.slug !== undefined) productInput.slug = content.slug;
+      if (content.description !== undefined) productInput.description = content.description;
+      if (content.about !== undefined) productInput.about = content.about;
+      if (content.website !== undefined) productInput.website = content.website;
+      if (content.logoUrl !== undefined) productInput.logoUrl = content.logoUrl;
+      if (content.category !== undefined) productInput.category = content.category;
+      if (content.pricingModel !== undefined) productInput.pricingModel = content.pricingModel;
+      if (content.launchDate !== undefined) productInput.launchDate = content.launchDate;
+      productInput.sourceUrl = content.sourceUrl ?? source.url;
+      if (content.confidenceScore !== undefined) {
+        productInput.confidenceScore = content.confidenceScore;
+      }
+      if (content.rawValues !== undefined) productInput.rawValues = content.rawValues;
+
+      productResult = await activeProductPort.upsertProduct(productInput);
+    }
+
     // 4. Resolve and route extracted claims
     const submittedClaims = [];
     for (const claim of extractedClaims) {
@@ -640,6 +724,8 @@ export async function submitCrawlerRecordHandler(
 
       if (recordType === 'NEWS_ARTICLE') {
         claimInput.sourceUrl = envelope.content.url;
+      } else if (recordType === 'PRODUCT') {
+        claimInput.sourceUrl = envelope.content.sourceUrl ?? source.url;
       } else if (source.url !== undefined) {
         claimInput.sourceUrl = source.url;
       }
@@ -653,10 +739,23 @@ export async function submitCrawlerRecordHandler(
       record_type: recordType,
       source_id: dbSource.id,
       claims_count: submittedClaims.length,
+      ...(productResult === undefined
+        ? {}
+        : {
+            action: `product_${productResult.action}`,
+            product_id: productResult.product.id,
+            product_slug: productResult.product.slug,
+          }),
     }, 200);
   } catch (err: any) {
     if (err instanceof ZodError) {
       return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
+    }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json(
+        { error: err.code, message: err.message, details: err.details },
+        err.statusCode as any,
+      );
     }
     throw err;
   }

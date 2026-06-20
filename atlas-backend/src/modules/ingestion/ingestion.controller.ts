@@ -684,6 +684,85 @@ export async function submitCrawlerRecordHandler(
       })
     }
 
+if (recordType === 'STARTUP') {
+  const { content } = envelope;
+
+  const existing = await prisma.startup.findFirst({
+    where: { name: { equals: content.name, mode: 'insensitive' } }
+  });
+
+  const slug = (content.slug ?? content.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Build the data object once, reused for both create and the STUB-promotion update
+  const startupData: Record<string, any> = {
+    name: content.name,
+    status: 'ACTIVE',
+  };
+
+  if (content.legalName !== undefined) startupData.legalName = content.legalName;
+  if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
+  if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
+  if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
+  if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
+  if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
+  if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
+  if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
+  if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
+  if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
+  if (content.hqLocationId !== undefined) startupData.hqLocationId = content.hqLocationId;
+  if (content.primaryCategoryId !== undefined) startupData.primaryCategoryId = content.primaryCategoryId;
+
+  startupData.lastVerifiedAt = new Date();
+
+  let startup;
+  let action: string;
+
+  if (existing) {
+    if (existing.status === 'STUB') {
+      // Promote STUB → ACTIVE, fill in real data
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: startupData,
+      });
+      action = 'stub_promoted';
+      console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
+    } else {
+      // Already a real profile — just refresh fields (don't overwrite status)
+      const { status, ...updateData } = startupData;
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: updateData,
+      });
+      action = 'updated';
+    }
+  } else {
+    startup = await prisma.startup.create({
+      data: {
+        name: content.name,
+        slug,
+        publishedAt: new Date(),
+        ...startupData,
+      },
+    });
+    action = 'created';
+  }
+
+  return c.json({
+    success: true,
+    record_type: 'STARTUP',
+    action,
+    startup_id: startup.id,
+    startup_slug: startup.slug,
+    source_id: dbSource.id,
+    claims_count: 0,
+  }, 200);
+}
+
+
+
     if (recordType === 'PRODUCT') {
       const { content } = envelope;
       const startup = await resolveProductStartup(prisma, content);

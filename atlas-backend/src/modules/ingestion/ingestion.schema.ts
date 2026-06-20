@@ -107,6 +107,23 @@ export const JobContentSchema = z.object({
   date: z.string().optional(),
 });
 
+export const StartupContentSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1).optional(),
+  legalName: z.string().optional(),
+  websiteUrl: z.string().url().optional(),
+  logoUrl: z.string().url().optional(),
+  shortDescription: z.string().optional(),
+  longDescription: z.string().optional(),
+  foundedYear: z.number().int().optional(),
+  companyStage: z.string().optional(),
+  employeeRange: z.string().optional(),
+  totalFundingUsd: z.number().optional(),
+  latestValuationUsd: z.number().optional(),
+  hqLocationId: z.string().optional(),
+  primaryCategoryId: z.string().optional(),
+});
+
 export const ProductContentSchema = z.object({
   startupId: z.string().min(1).optional(),
   startupSlug: z.string().min(1).optional(),
@@ -165,11 +182,17 @@ export const ProductEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
   content: ProductContentSchema,
 });
 
+export const StartupEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal('STARTUP'),
+  content: StartupContentSchema,
+});
+
 export const CrawlerEnvelopeSchema = z.discriminatedUnion("recordType", [
   NewsArticleEnvelopeSchema,
   EntityProfileEnvelopeSchema,
   JobEnvelopeSchema,
   ProductEnvelopeSchema,
+  StartupEnvelopeSchema,
 ]);
 
 export type RegisterSourceInput = z.infer<typeof RegisterSourceSchema>;

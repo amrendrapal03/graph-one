@@ -1,8 +1,26 @@
 "use client";
 import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useParams, useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
+
+// ─── Slug Helper Functions ───────────────────────────────────────────────────
+const slugify = (text: string) => {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-") // Replace spaces with -
+    .replace(/&/g, "-and-") // Replace & with 'and'
+    .replace(/[^\w\-]+/g, "") // Remove all non-word chars
+    .replace(/\-\-+/g, "-"); // Replace multiple - with single -
+};
+
+const getJobSlug = (title: string, company: string, id: string) => {
+  const t = title ? slugify(title) : "job";
+  const c = company ? slugify(company) : "company";
+  return `${t}-${c}-${id}`;
+};
 
 // ─── Data Types ──────────────────────────────────────────────────────────────
 interface Job {
@@ -16,6 +34,7 @@ interface Job {
   salary: string;
   equity?: string;
   postedTime: string;
+  slug?: string;
 }
 
 interface JobPosition {
@@ -28,6 +47,7 @@ interface JobPosition {
   equity?: string;
   postedTime: string;
   category: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
+  slug?: string;
 }
 
 interface CompanyHiring {
@@ -1153,7 +1173,11 @@ const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
 
 const findJobById = (jobId: string, customJobs?: any[]) => {
   if (customJobs) {
-    const found = customJobs.find(j => j.id === jobId);
+    const found = customJobs.find(j => 
+      j.id === jobId || 
+      j.slug === jobId || 
+      getJobSlug(j.title || "", j.startup?.name || "", j.id) === jobId
+    );
     if (found) {
       let category: "engineering" | "product" | "design" | "sales" | "marketing" | "other" = "other";
       const rf = (found.roleFamily || '').toLowerCase();
@@ -1192,12 +1216,13 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
         type: found.isRemote ? "Remote" : "Full-time",
         equity: undefined,
         experience: undefined,
-        category
+        category,
+        slug: found.slug || getJobSlug(found.title, found.startup?.name || "", found.id)
       };
     }
   }
 
-  const trending = TRENDING_JOBS.find(j => j.id === jobId);
+  const trending = TRENDING_JOBS.find(j => j.id === jobId || j.slug === jobId || getJobSlug(j.title, j.company, j.id) === jobId);
   if (trending) {
     return {
       id: trending.id,
@@ -1210,10 +1235,11 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
       type: "Full-time",
       equity: trending.equity || undefined,
       experience: undefined,
-      category: "other" as const
+      category: "other" as const,
+      slug: trending.slug || getJobSlug(trending.title, trending.company, trending.id)
     };
   }
-  const eng = ENGINEERING_JOBS.find(j => j.id === jobId);
+  const eng = ENGINEERING_JOBS.find(j => j.id === jobId || j.slug === jobId || getJobSlug(j.title, j.company, j.id) === jobId);
   if (eng) {
     return {
       id: eng.id,
@@ -1226,10 +1252,11 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
       type: "Full-time",
       equity: eng.equity || undefined,
       experience: undefined,
-      category: "engineering" as const
+      category: "engineering" as const,
+      slug: eng.slug || getJobSlug(eng.title, eng.company, eng.id)
     };
   }
-  const prod = PRODUCT_JOBS.find(j => j.id === jobId);
+  const prod = PRODUCT_JOBS.find(j => j.id === jobId || j.slug === jobId || getJobSlug(j.title, j.company, j.id) === jobId);
   if (prod) {
     return {
       id: prod.id,
@@ -1242,10 +1269,11 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
       type: "Full-time",
       equity: prod.equity || undefined,
       experience: undefined,
-      category: "product" as const
+      category: "product" as const,
+      slug: prod.slug || getJobSlug(prod.title, prod.company, prod.id)
     };
   }
-  const des = DESIGN_JOBS.find(j => j.id === jobId);
+  const des = DESIGN_JOBS.find(j => j.id === jobId || j.slug === jobId || getJobSlug(j.title, j.company, j.id) === jobId);
   if (des) {
     return {
       id: des.id,
@@ -1258,11 +1286,12 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
       type: "Full-time",
       equity: des.equity || undefined,
       experience: undefined,
-      category: "design" as const
+      category: "design" as const,
+      slug: des.slug || getJobSlug(des.title, des.company, des.id)
     };
   }
   for (const company of COMPANY_JOBS) {
-    const found = company.jobs.find(j => j.id === jobId);
+    const found = company.jobs.find(j => j.id === jobId || j.slug === jobId || getJobSlug(j.title, company.name, j.id) === jobId);
     if (found) {
       return {
         id: found.id,
@@ -1275,12 +1304,13 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
         type: found.type,
         equity: found.equity,
         experience: found.experience,
-        category: found.category
+        category: found.category,
+        slug: found.slug || getJobSlug(found.title, company.name, found.id)
       };
     }
   }
   return null;
-};
+};;
 
 const getSimilarJobs = (category: string, currentJobId: string) => {
   const allJobs: { id: string; company: string; logo: React.ReactNode; title: string; location: string }[] = [];
@@ -2136,16 +2166,13 @@ function JobsContent() {
   const apiCompanyJobs: CompanyHiring[] = Object.values(groupedCompanies);
   const mergedCompanyJobs = [...apiCompanyJobs, ...COMPANY_JOBS];
 
+  const params = useParams();
+  const routeSlug = params?.slug as string | undefined;
+  const router = useRouter();
+
   // Check URL params on parameter changes (handles back/forward and sidebar navigation)
   useEffect(() => {
-    const jobId = searchParams.get("jobId");
     const category = searchParams.get("category");
-    
-    if (jobId) {
-      setActiveJobId(jobId);
-    } else {
-      setActiveJobId(null);
-    }
     
     if (category) {
       setSelectedCategory(category);
@@ -2164,23 +2191,78 @@ function JobsContent() {
     }
   }, [searchParams]);
 
+  // Handle active job based on routeSlug (URL path slug) or fallback query parameter jobId
+  useEffect(() => {
+    let active = true;
+    const resolveJob = async () => {
+      const targetJobIdOrSlug = routeSlug || searchParams.get("jobId");
+      if (!targetJobIdOrSlug) {
+        setActiveJobId(null);
+        return;
+      }
+
+      // 1. Search in local preseeded jobs / existing apiJobs
+      const foundLocal = findJobById(targetJobIdOrSlug, apiJobs);
+      if (foundLocal) {
+        setActiveJobId(foundLocal.id);
+        return;
+      }
+
+      // If we are still loading, wait
+      if (isLoading) return;
+
+      // 2. Fetch from the specific slug endpoint if not found locally
+      try {
+        console.log(`Job not found locally. Fetching specific job from Worker API for target: ${targetJobIdOrSlug}...`);
+        const res = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/jobs/${targetJobIdOrSlug}`);
+        if (res.ok && active) {
+          const json = await res.json();
+          if (json.success && json.data) {
+            const fetchedJob = json.data;
+            // Add to apiJobs
+            setApiJobs(prev => {
+              if (prev.some(j => j.id === fetchedJob.id)) return prev;
+              return [...prev, fetchedJob];
+            });
+            setActiveJobId(fetchedJob.id);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch job from Worker API:", err);
+      }
+    };
+
+    resolveJob();
+    return () => {
+      active = false;
+    };
+  }, [routeSlug, searchParams, isLoading]);
+
   const handleJobClick = (jobId: string, fromView?: 'dashboard' | 'directory') => {
     setActiveJobId(jobId);
-    const params = new URLSearchParams(window.location.search);
-    params.set("jobId", jobId);
+    const job = findJobById(jobId, apiJobs);
+    const targetSlug = job?.slug || getJobSlug(job?.title || "job", job?.company || "company", jobId);
+    
+    // Construct new URL path
+    const category = searchParams.get("category");
+    let url = `/jobs/${targetSlug}`;
+    if (category) {
+      url += `?category=${category}`;
+    }
     if (fromView) {
       // Silence eslint unused warning
     }
-    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
+    router.push(url);
   };
 
   const handleBackToJobs = () => {
     setActiveJobId(null);
-    const params = new URLSearchParams(window.location.search);
-    params.delete("jobId");
-    const searchStr = params.toString();
-    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
-    window.history.pushState(null, "", newUrl);
+    const category = searchParams.get("category");
+    let url = "/jobs";
+    if (category) {
+      url += `?category=${category}`;
+    }
+    router.push(url);
   };
 
   // Helper to open details view with proper initial filters
@@ -2200,7 +2282,7 @@ function JobsContent() {
     const params = new URLSearchParams(window.location.search);
     params.set("category", category);
     params.delete("jobId"); // Clear job detail if changing category
-    window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`);
+    router.push(`/jobs?${params.toString()}`);
   };
 
   const handleBackToDashboard = () => {
@@ -2212,8 +2294,8 @@ function JobsContent() {
     params.delete("category");
     params.delete("jobId");
     const searchStr = params.toString();
-    const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
-    window.history.pushState(null, "", newUrl);
+    const newUrl = searchStr ? `/jobs?${searchStr}` : "/jobs";
+    router.push(newUrl);
   };
 
   // Filter companies and jobs dynamically based on sidebar filter states

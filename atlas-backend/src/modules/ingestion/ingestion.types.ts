@@ -51,3 +51,29 @@ export interface ResolvedSourceClaimInput {
 export interface SourceClaimPort {
   createSourceClaim(input: ResolvedSourceClaimInput): Promise<unknown>;
 }
+
+export interface ProductUpsertInput {
+  startupId: string;
+  sourceId: string;
+  name: string;
+  slug?: string;
+  description?: string;
+  about?: string;
+  website?: string;
+  logoUrl?: string;
+  category?: string;
+  pricingModel?: 'FREE' | 'FREEMIUM' | 'PAID' | 'ENTERPRISE';
+  launchDate?: Date;
+  screenshotUrls: string[];
+  features: string[];
+  sourceUrl?: string;
+  confidenceScore?: number;
+  rawValues?: Record<string, unknown>;
+}
+
+export interface ProductIngestionPort {
+  upsertProduct(input: ProductUpsertInput): Promise<{
+    product: { id: string; slug: string };
+    action: 'created' | 'updated';
+  }>;
+}

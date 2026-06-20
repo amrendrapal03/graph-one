@@ -1184,8 +1184,8 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
       return {
         id: found.id,
         title: found.title,
-        company: found.startup.name,
-        logo: getCompanyLogo(found.startup.name),
+        company: found.startup?.name || "Unknown Startup",
+        logo: getCompanyLogo(found.startup?.name || "Unknown Startup"),
         salary: salaryStr,
         location: locStr,
         postedTime,
@@ -2042,8 +2042,8 @@ function JobsContent() {
   const mappedApiJobs: Job[] = apiJobs.map((job: any) => ({
     id: job.id,
     title: job.title,
-    company: job.startup.name,
-    logo: getCompanyLogo(job.startup.name),
+    company: job.startup?.name || "Unknown Startup",
+    logo: getCompanyLogo(job.startup?.name || "Unknown Startup"),
     workMode: job.isRemote ? "Remote" : "In office",
     location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
     salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
@@ -2096,17 +2096,17 @@ function JobsContent() {
   const groupedCompanies: Record<string, CompanyHiring> = {};
   apiJobs.forEach((job: any) => {
     const startup = job.startup;
-    const startupName = startup.name;
+    const startupName = startup?.name || "Unknown Startup";
     if (!groupedCompanies[startupName]) {
       groupedCompanies[startupName] = {
-        id: startup.id,
+        id: startup?.id || "unknown",
         name: startupName,
         logo: getCompanyLogo(startupName),
-        tagline: startup.shortDescription || `${startupName} is building the future of AI.`,
-        size: startup.employeeRange || "11-50 Employees",
+        tagline: startup?.shortDescription || `${startupName} is building the future of AI.`,
+        size: startup?.employeeRange || "11-50 Employees",
         badges: [
-          startup.companyStage || "Early Stage",
-          startup.totalFundingUsd ? `$${Math.round(startup.totalFundingUsd / 1000000)}M Funding` : "Venture Backed",
+          startup?.companyStage || "Early Stage",
+          startup?.totalFundingUsd ? `$${Math.round(startup.totalFundingUsd / 1000000)}M Funding` : "Venture Backed",
           "AI Focus"
         ],
         jobs: []

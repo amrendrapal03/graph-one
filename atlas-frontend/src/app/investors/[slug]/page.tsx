@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
+import { useSignals } from "@/context/SignalContext";
 
 type Person = {
   name: string;
@@ -302,9 +303,13 @@ export default function InvestorProfilePage() {
             <FollowOnStrength />
           </section>
 
-          <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[0.95fr_1.05fr]">
-            <NetworkStrength />
-            <CoInvestorNetwork />
+          <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <NetworkStrength />
+            </div>
+            <div className="lg:col-span-7">
+              <CoInvestorNetwork />
+            </div>
           </section>
 
           <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[0.94fr_1.06fr]">
@@ -370,10 +375,13 @@ function Hero({
             Verified Investor
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <h1 className="text-[34px] font-black leading-[0.96] tracking-[-0.045em] text-[#05060a] sm:text-[42px] lg:text-[46px]">
+          <div className="mt-5">
+            <h1 className="text-[34px] font-black leading-[1.1] tracking-[-0.045em] text-[#05060a] sm:text-[42px] lg:text-[46px]">
               Sequoia Capital
             </h1>
+          </div>
+
+          <div className="mt-3">
             <VerifiedSeal />
           </div>
 
@@ -381,7 +389,7 @@ function Hero({
             Backing the daring from idea to iconic.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 text-[12px] font-bold text-[#526074]">
+          <div className="mt-6 flex flex-col gap-3 text-[12px] font-bold text-[#526074]">
             <span className="flex items-center gap-2">
               <PinIcon /> Menlo Park, California, USA
             </span>
@@ -422,27 +430,35 @@ function Hero({
         </div>
       </div>
 
-      <div className="pt-1">
+      <div className="pt-1 relative">
         <h2 className="text-[17px] font-black tracking-[-0.03em]">Key people</h2>
-        <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-4">
-          {visiblePeople.map((person) => (
-            <div key={person.name} className="text-center">
-              <img
-                src={person.avatar}
-                alt={person.name}
-                className="mx-auto h-[82px] w-[82px] rounded-full object-cover shadow-[0_10px_25px_rgba(15,23,42,0.10)]"
-              />
-              <p className="mt-3 text-[12px] font-black text-[#101827]">{person.name}</p>
-              <p className="mt-1 text-[10px] font-semibold text-[#6e7b90]">{person.role}</p>
-            </div>
-          ))}
+        <div className="relative mt-6 pr-6">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-4">
+            {visiblePeople.map((person) => (
+              <div key={person.name} className="text-center">
+                <img
+                  src={person.avatar}
+                  alt={person.name}
+                  className="mx-auto h-[82px] w-[82px] rounded-full object-cover shadow-[0_10px_25px_rgba(15,23,42,0.10)]"
+                />
+                <p className="mt-3 text-[12px] font-black text-[#101827]">{person.name}</p>
+                <p className="mt-1 text-[10px] font-semibold text-[#6e7b90]">{person.role}</p>
+              </div>
+            ))}
+          </div>
+          
+          <button 
+            onClick={onToggleTeam} 
+            className="absolute -right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl text-[#41516a] shadow-[0_12px_28px_rgba(15,23,42,0.14)] hover:scale-105 transition-transform"
+            aria-label="Next key people"
+          >
+            &gt;
+          </button>
         </div>
-        <div className="mt-9 flex items-center justify-between">
+
+        <div className="mt-9">
           <button onClick={onToggleTeam} className="text-[13px] font-extrabold text-[#ff0f5f] transition hover:text-[#d90950]">
             {showAllTeam ? "Show fewer team members" : "View all team members"} <span className="ml-3">-&gt;</span>
-          </button>
-          <button onClick={onToggleTeam} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl text-[#41516a] shadow-[0_12px_28px_rgba(15,23,42,0.14)]">
-            &gt;
           </button>
         </div>
       </div>
@@ -522,6 +538,14 @@ function PortfolioConcentration() {
     .join(", ");
   const active = portfolioSegments[activeIndex];
 
+  const activeBgs = [
+    "bg-[#FFF0F2]", // AI Infrastructure
+    "bg-[#F0F5FF]", // AI Agents
+    "bg-[#F5F3FF]", // AI Coding
+    "bg-[#FAF5FF]", // Healthcare AI
+    "bg-[#FFF0F2]"  // Other
+  ];
+
   return (
     <Card className="min-h-[318px] p-7">
       <h2 className="text-[20px] font-black tracking-[-0.03em]">Portfolio Concentration</h2>
@@ -542,14 +566,17 @@ function PortfolioConcentration() {
             <button
               key={segment.label}
               onClick={() => setActiveIndex(index)}
-              className={`flex w-full items-center gap-4 rounded-[10px] px-3 py-2 text-left text-[12px] font-black transition ${
-                index === activeIndex ? "bg-[#fff5f7] text-[#0f172a]" : "hover:bg-[#f7f8fb]"
+              onMouseEnter={() => setActiveIndex(index)}
+              className={`flex w-full items-center gap-4 rounded-[10px] px-3 py-2 text-left text-[12px] font-black transition-all duration-200 ${
+                index === activeIndex ? activeBgs[index] : "hover:bg-[#f7f8fb]"
               }`}
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f7fb]">
-                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: segment.color }} />
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.03)] border border-[#EBEBEB]">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
               </span>
-              <span className="w-9 text-[#1b2535]">{segment.percent}%</span>
+              <span className="w-9 font-black" style={{ color: index === activeIndex ? segment.color : "#1b2535" }}>
+                {segment.percent}%
+              </span>
               <span className="text-[#0f172a]">{segment.label}</span>
             </button>
           ))}
@@ -559,7 +586,30 @@ function PortfolioConcentration() {
   );
 }
 
+function InvestmentCard({ investment }: { investment: typeof investments[0] }) {
+  return (
+    <article
+      className={`relative min-h-[238px] overflow-hidden rounded-[12px] bg-gradient-to-br ${investment.accent} p-6 text-white shadow-[0_14px_28px_rgba(15,23,42,0.16)] transition-all duration-300 ease-out hover:scale-[1.03] hover:shadow-[0_20px_40px_rgba(15,23,42,0.28)] hover:-translate-y-1`}
+    >
+      <div className={`absolute inset-0 ${investment.glow}`} />
+      <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(0deg,rgba(255,255,255,0.06),transparent)]" />
+      <div className="relative">
+        <div className="flex h-11 w-11 items-center justify-center rounded-[9px] bg-black/48 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
+          {investment.logo}
+        </div>
+        <h3 className="mt-7 text-[16px] font-black tracking-[-0.02em]">{investment.name}</h3>
+        <p className="mt-1 text-[11px] font-semibold text-white/75">{investment.field}</p>
+        <p className="mt-5 text-[10px] font-bold text-white/75">{investment.stage}</p>
+        <p className="mt-3 text-[21px] font-black tracking-[-0.04em]">{investment.amount}</p>
+        <p className="mt-6 text-[11px] font-semibold text-white/75">{investment.date}</p>
+        <p className="mt-1 text-[11px] font-bold text-white">{investment.role}</p>
+      </div>
+    </article>
+  );
+}
+
 function RecentInvestments() {
+  const [isExpanded, setIsExpanded] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const scrollRail = (direction: "left" | "right") => {
     railRef.current?.scrollBy({
@@ -572,47 +622,43 @@ function RecentInvestments() {
     <Card className="mt-6 p-7">
       <div className="mb-7 flex items-center justify-between">
         <h2 className="text-[20px] font-black tracking-[-0.03em]">Recent Investments</h2>
-        <button onClick={() => scrollRail("right")} className="text-[12px] font-extrabold text-[#ff0f5f]">
-          View all investments -&gt;
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)} 
+          className="text-[12px] font-extrabold text-[#ff0f5f] hover:underline"
+        >
+          {isExpanded ? "Show less <-" : "View all investments ->"}
         </button>
       </div>
       <div className="relative">
-        <div ref={railRef} className="grid auto-cols-[205px] grid-flow-col gap-5 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
-          {investments.map((investment) => (
-            <article
-              key={investment.name}
-              className={`relative min-h-[238px] overflow-hidden rounded-[12px] bg-gradient-to-br ${investment.accent} p-6 text-white shadow-[0_14px_28px_rgba(15,23,42,0.16)]`}
+        {isExpanded ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {investments.map((investment) => (
+              <InvestmentCard key={investment.name} investment={investment} />
+            ))}
+          </div>
+        ) : (
+          <>
+            <div ref={railRef} className="grid auto-cols-[205px] grid-flow-col gap-5 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
+              {investments.map((investment) => (
+                <InvestmentCard key={investment.name} investment={investment} />
+              ))}
+            </div>
+            <button
+              onClick={() => scrollRail("left")}
+              className="absolute -left-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-[#39465b] shadow-[0_12px_30px_rgba(15,23,42,0.18)] lg:flex hover:scale-105 transition-transform"
+              aria-label="Previous investments"
             >
-              <div className={`absolute inset-0 ${investment.glow}`} />
-              <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(0deg,rgba(255,255,255,0.06),transparent)]" />
-              <div className="relative">
-                <div className="flex h-11 w-11 items-center justify-center rounded-[9px] bg-black/48 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
-                  {investment.logo}
-                </div>
-                <h3 className="mt-7 text-[16px] font-black tracking-[-0.02em]">{investment.name}</h3>
-                <p className="mt-1 text-[11px] font-semibold text-white/75">{investment.field}</p>
-                <p className="mt-5 text-[10px] font-bold text-white/75">{investment.stage}</p>
-                <p className="mt-3 text-[21px] font-black tracking-[-0.04em]">{investment.amount}</p>
-                <p className="mt-6 text-[11px] font-semibold text-white/75">{investment.date}</p>
-                <p className="mt-1 text-[11px] font-bold text-white">{investment.role}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <button
-          onClick={() => scrollRail("left")}
-          className="absolute -left-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-[#39465b] shadow-[0_12px_30px_rgba(15,23,42,0.18)] lg:flex"
-          aria-label="Previous investments"
-        >
-          &lt;
-        </button>
-        <button
-          onClick={() => scrollRail("right")}
-          className="absolute -right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-[#39465b] shadow-[0_12px_30px_rgba(15,23,42,0.18)] lg:flex"
-          aria-label="Next investments"
-        >
-          &gt;
-        </button>
+              &lt;
+            </button>
+            <button
+              onClick={() => scrollRail("right")}
+              className="absolute -right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-xl text-[#39465b] shadow-[0_12px_30px_rgba(15,23,42,0.18)] lg:flex hover:scale-105 transition-transform"
+              aria-label="Next investments"
+            >
+              &gt;
+            </button>
+          </>
+        )}
       </div>
     </Card>
   );
@@ -678,8 +724,10 @@ function PortfolioWinners() {
       <p className="mt-3 text-[11px] font-black text-[#3b4658]">Notable Winners</p>
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {winnerLogos.map((item) => (
-          <div key={item.name} className="flex h-[54px] items-center justify-center rounded-[8px] border border-[#dfe4ee] bg-white px-2 text-center shadow-[0_8px_18px_rgba(15,23,42,0.03)]">
-            {item.logo}
+          <div key={item.name} className="flex h-[54px] items-center justify-center rounded-[8px] border border-[#dfe4ee] bg-white px-2 text-center shadow-[0_8px_18px_rgba(15,23,42,0.03)] overflow-hidden">
+            <div className="transform scale-[0.9] sm:scale-100 flex items-center justify-center">
+              {item.logo}
+            </div>
           </div>
         ))}
       </div>
@@ -747,50 +795,23 @@ function NetworkStrength() {
 
 function CoInvestorNetwork() {
   const [showAll, setShowAll] = useState(false);
-  const railRef = useRef<HTMLDivElement>(null);
   const visible = showAll ? coInvestors : coInvestors.slice(0, 6);
-  const scrollRail = (direction: "left" | "right") => {
-    railRef.current?.scrollBy({
-      left: direction === "right" ? 240 : -240,
-      behavior: "smooth",
-    });
-  };
 
   return (
     <Card className="p-7">
       <div className="flex items-center justify-between gap-4">
         <SectionTitle icon={<NetworkSmallIcon />} title="Co-Investor Network" />
-        <button onClick={() => setShowAll((value) => !value)} className="text-[11px] font-extrabold text-[#ff0f5f]">
+        <button onClick={() => setShowAll((value) => !value)} className="text-[11px] font-extrabold text-[#ff0f5f] hover:underline">
           {showAll ? "Show fewer" : "View all co-investors"} -&gt;
         </button>
       </div>
       <p className="mt-5 text-[10px] font-black text-[#3b4658]">Most Frequent Co-Investors</p>
-      <div className="relative mt-4">
-        <div ref={railRef} className="grid auto-cols-[118px] grid-flow-col gap-3 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
-          {visible.map((item) => (
-            <div key={item.name} className="flex h-[56px] items-center justify-center rounded-[8px] border border-[#dfe4ee] bg-white px-3 text-center shadow-[0_8px_18px_rgba(15,23,42,0.03)]">
-              {item.logo}
-            </div>
-          ))}
-        </div>
-        {showAll ? (
-          <>
-            <button
-              onClick={() => scrollRail("left")}
-              className="absolute -left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#39465b] shadow-[0_12px_26px_rgba(15,23,42,0.16)] lg:flex"
-              aria-label="Previous co-investors"
-            >
-              &lt;
-            </button>
-            <button
-              onClick={() => scrollRail("right")}
-              className="absolute -right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#39465b] shadow-[0_12px_26px_rgba(15,23,42,0.16)] lg:flex"
-              aria-label="Next co-investors"
-            >
-              &gt;
-            </button>
-          </>
-        ) : null}
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {visible.map((item) => (
+          <div key={item.name} className="flex h-[56px] items-center justify-center rounded-[8px] border border-[#dfe4ee] bg-white px-3 text-center shadow-[0_8px_18px_rgba(15,23,42,0.03)] transition duration-200 hover:scale-[1.03] hover:shadow-md">
+            {item.logo}
+          </div>
+        ))}
       </div>
     </Card>
   );
@@ -1029,24 +1050,24 @@ function AnthropicLogo() {
 }
 
 function AnthropicWordmark() {
-  return <span className="text-[13px] font-black tracking-[-0.02em] text-[#171717]">ANTHROPIC</span>;
+  return <span className="text-[10px] sm:text-[11px] font-black tracking-[-0.02em] text-[#171717] select-none whitespace-nowrap">ANTHROPIC</span>;
 }
 
 function CursorWordmark() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] font-black text-[#111827]">
+    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black text-[#111827] select-none whitespace-nowrap">
       <CursorMiniMark /> CURSOR
     </span>
   );
 }
 
 function HarveyWordmark() {
-  return <span className="font-serif text-[19px] font-black text-[#111827]">Harvey</span>;
+  return <span className="font-serif text-[14px] sm:text-[15px] font-black text-[#111827] select-none whitespace-nowrap">Harvey</span>;
 }
 
 function PerplexityWordmark() {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#111827]">
+    <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-black text-[#111827] select-none whitespace-nowrap">
       <PerplexityMiniMark /> perplexity
     </span>
   );
@@ -1054,14 +1075,14 @@ function PerplexityWordmark() {
 
 function DatabricksWordmark() {
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#111827]">
+    <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-black text-[#111827] select-none whitespace-nowrap">
       <DatabricksMiniMark /> databricks
     </span>
   );
 }
 
 function StripeWordmark() {
-  return <span className="text-[21px] font-black tracking-[-0.06em] text-[#635bff]">stripe</span>;
+  return <span className="text-[15px] sm:text-[16px] font-black tracking-[-0.06em] text-[#635bff] select-none whitespace-nowrap">stripe</span>;
 }
 
 function A16zLogo() {

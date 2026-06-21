@@ -127,6 +127,8 @@ export const StartupContentSchema = z.object({
     countryCode: z.string().optional(),
     raw: z.string().optional(),
   }).optional(),
+  categories: z.array(z.string()).optional(),
+primaryCategory: z.string().optional(),
   primaryCategoryId: z.string().optional(),
 });
 

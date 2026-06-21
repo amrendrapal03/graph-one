@@ -706,6 +706,22 @@ if (content.hqLocation) {
   console.log(locationId)
   if (locationId) startupData.hqLocationId = locationId;
 }
+
+// Resolve categories (array of names) for the many-to-many relation
+let categoryConnect: { id: string }[] = [];
+if (content.categories && Array.isArray(content.categories)) {
+  for (const catName of content.categories) {
+    const catId = await resolveOrCreateCategory(prisma, catName);
+    if (catId) categoryConnect.push({ id: catId });
+  }
+}
+
+// Resolve single primary category, if your schema truly has a scalar primaryCategoryId
+if (content.primaryCategory) {
+  const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
+  if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
+}
+
   if (content.legalName !== undefined) startupData.legalName = content.legalName;
   if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
   if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
@@ -729,7 +745,12 @@ if (content.hqLocation) {
       // Promote STUB → ACTIVE, fill in real data
       startup = await prisma.startup.update({
         where: { id: existing.id },
-        data: startupData,
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
       });
       action = 'stub_promoted';
       console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
@@ -738,7 +759,12 @@ if (content.hqLocation) {
       const { status, ...updateData } = startupData;
       startup = await prisma.startup.update({
         where: { id: existing.id },
-        data: updateData,
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
       });
       action = 'updated';
     }
@@ -749,6 +775,9 @@ if (content.hqLocation) {
         slug,
         publishedAt: new Date(),
         ...startupData,
+        ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
       },
     });
     action = 'created';
@@ -868,6 +897,32 @@ if (content.hqLocation) {
     }
     throw err;
   }
+}
+
+
+
+async function resolveOrCreateCategory(
+  prisma: PrismaClient,
+  categoryName: string
+): Promise<string | null> {
+  if (!categoryName?.trim()) return null;
+
+  const existing = await prisma.category.findFirst({
+    where: { name: { equals: categoryName, mode: 'insensitive' } }
+  });
+
+  if (existing) return existing.id;
+
+  const slug = categoryName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const created = await prisma.category.create({
+    data: { name: categoryName, slug }
+  });
+
+  return created.id;
 }
 
 

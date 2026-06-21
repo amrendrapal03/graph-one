@@ -31,7 +31,8 @@ model Startup {
   publishedAt         DateTime?
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
-  categories          Category[]
+  primaryCategory     Category? @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  categories          Category[] @relation("StartupCategories")
   jobs                Job[]
   products            Product[]
 
@@ -250,7 +251,8 @@ model Category {
   metaDescription String?
 
   jobs     Job[]
-  startups Startup[]
+  primaryForStartups  Startup[] @relation("PrimaryCategory")
+  startups            Startup[] @relation("StartupCategories")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

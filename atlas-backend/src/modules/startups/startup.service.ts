@@ -33,6 +33,7 @@ export const getAllStartups = async (prisma: PrismaClient, filters: StartupFilte
     hqLocation: {
       select: { id: true, city: true, country: true, region: true }
     },
+    primaryCategory: { select: { id: true, name: true, slug: true } },
     categories: { select: { id: true, name: true, slug: true } },
   },
     orderBy: {
@@ -49,7 +50,8 @@ export const getStartupBySlug = async (prisma: any, slug: string) => {
     hqLocation: {
       select: { id: true, city: true, country: true, region: true }
     },
-    
+    primaryCategory: { select: { id: true, name: true, slug: true } },
+     categories: { select: { id: true, name: true, slug: true } },
   },
   })
 }

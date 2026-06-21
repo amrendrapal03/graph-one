@@ -84,6 +84,19 @@ export class PrismaAuthRepository implements AuthRepository {
     return row ? mapSession(row) : null;
   }
 
+  async findSessionById(id: string): Promise<SessionRecord | null> {
+    const row = await this.prisma.session.findUnique({ where: { id } });
+    return row ? mapSession(row) : null;
+  }
+
+  async listSessionsByUserId(userId: string): Promise<SessionRecord[]> {
+    const rows = await this.prisma.session.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+    });
+    return rows.map(mapSession);
+  }
+
   async deleteSession(id: string): Promise<void> {
     await this.prisma.session.delete({ where: { id } });
   }

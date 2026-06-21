@@ -36,5 +36,7 @@ export interface AuthRepository {
   createUser(data: CreateUserData): Promise<UserRecord>;
   createSession(data: CreateSessionData): Promise<SessionRecord>;
   findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
+  findSessionById(id: string): Promise<SessionRecord | null>;
+  listSessionsByUserId(userId: string): Promise<SessionRecord[]>;
   deleteSession(id: string): Promise<void>;
 }

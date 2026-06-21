@@ -127,4 +127,21 @@ export class AuthService {
 
     return user;
   }
+
+  async listSessions(userId: string): Promise<{ id: string; createdAt: Date; expiresAt: Date }[]> {
+    const sessions = await this.repository.listSessionsByUserId(userId);
+    return sessions.map((s) => ({
+      id: s.id,
+      createdAt: s.createdAt,
+      expiresAt: s.expiresAt,
+    }));
+  }
+
+  async revokeSession(userId: string, sessionId: string): Promise<void> {
+    const session = await this.repository.findSessionById(sessionId);
+    if (!session || session.userId !== userId) {
+      throw new UnauthorizedError("Session not found.");
+    }
+    await this.repository.deleteSession(sessionId);
+  }
 }

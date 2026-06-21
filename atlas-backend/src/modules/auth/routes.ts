@@ -5,8 +5,10 @@ import type { Env } from "../../config/db.js";
 import { registerRequestSchema, loginRequestSchema } from "./contracts.js";
 import { ModuleError, UnauthorizedError } from "./errors.js";
 import type { AuthService } from "./service.js";
+import { requireAuth } from "./auth.middleware.js";
+import type { UserRecord } from "./repository.js";
 
-type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } };
+type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient; user: UserRecord } };
 type ServiceFactory = (c: { var: { prisma: PrismaClient } }) => AuthService;
 
 function parse<TSchema extends z.ZodTypeAny>(
@@ -66,6 +68,19 @@ export function createAuthRoutes(getService: ServiceFactory): Hono<AppEnv> {
     const token = extractSessionToken(c);
     const user = await getService(c).getMe(token);
     return c.json({ data: { user } });
+  });
+
+  router.get("/sessions", requireAuth, async (c) => {
+    const user = c.get("user");
+    const sessions = await getService(c).listSessions(user.id);
+    return c.json({ data: { sessions } });
+  });
+
+  router.delete("/sessions/:id", requireAuth, async (c) => {
+    const user = c.get("user");
+    const sessionId = c.req.param("id");
+    await getService(c).revokeSession(user.id, sessionId);
+    return c.json({ data: { message: "Session revoked." } });
   });
 
   return router;

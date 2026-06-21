@@ -72,17 +72,47 @@ function mockRepository(): AuthRepository {
       createdAt: now,
     })),
     findSessionByTokenHash: vi.fn(async () => null),
+    findSessionById: vi.fn(async () => null),
+    listSessionsByUserId: vi.fn(async () => []),
     deleteSession: vi.fn(async () => {}),
   };
 }
 
-type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } };
+type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient; user: import("../src/modules/auth/repository.js").UserRecord } };
 
 function buildTestApp(repo: AuthRepository) {
   const service = new AuthService(repo);
   const routes = createAuthRoutes(() => service);
 
+  const mockPrisma = {
+    session: {
+      findUnique: vi.fn(async ({ where }: any) => {
+        if (where.tokenHash) return repo.findSessionByTokenHash(where.tokenHash);
+        if (where.id) return repo.findSessionById(where.id);
+        return null;
+      }),
+      findMany: vi.fn(async ({ where }: any) => {
+        if (where.userId) return repo.listSessionsByUserId(where.userId);
+        return [];
+      }),
+      delete: vi.fn(async ({ where }: any) => repo.deleteSession(where.id)),
+    },
+    user: {
+      findUnique: vi.fn(async ({ where }: any) => {
+        if (where.email) return repo.findUserByEmail(where.email);
+        if (where.id) return repo.findUserById(where.id);
+        return null;
+      }),
+      create: vi.fn(async ({ data }: any) => repo.createUser(data)),
+    },
+  } as unknown as PrismaClient;
+
   const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    c.set("prisma", mockPrisma);
+    await next();
+  });
 
   app.onError((error, c) => {
     if (error instanceof ModuleError) {
@@ -229,5 +259,82 @@ describe("auth routes", () => {
     const body = (await response.json()) as any;
     expect(body.data.message).toBe("Logged out.");
     expect(vi.mocked(repo.deleteSession)).toHaveBeenCalledWith("session-1");
+  });
+
+  it("list sessions returns 200 with sessions array", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
+    vi.mocked(repo.listSessionsByUserId).mockResolvedValue([
+      sessionRecord({ id: "session-1" }),
+      sessionRecord({ id: "session-2", createdAt: new Date("2026-06-17T00:00:00.000Z") }),
+    ]);
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/sessions", {
+      headers: { Authorization: "Bearer test-token-for-sessions" },
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as any;
+    expect(body.data.sessions).toHaveLength(2);
+    expect(body.data.sessions[0].id).toBe("session-1");
+    expect(body.data.sessions[1].id).toBe("session-2");
+    expect(body.data.sessions[0].tokenHash).toBeUndefined();
+    expect(vi.mocked(repo.listSessionsByUserId)).toHaveBeenCalledWith("user-1");
+  });
+
+  it("revoke own session returns 200", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
+    vi.mocked(repo.findSessionById).mockResolvedValue(sessionRecord({ id: "session-2" }));
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/sessions/session-2", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer test-token-for-revoke" },
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as any;
+    expect(body.data.message).toBe("Session revoked.");
+    expect(vi.mocked(repo.deleteSession)).toHaveBeenCalledWith("session-2");
+  });
+
+  it("revoke non-existent session returns 401", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
+    vi.mocked(repo.findSessionById).mockResolvedValue(null);
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/sessions/non-existent", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer test-token-for-revoke" },
+    });
+
+    expect(response.status).toBe(401);
+    const body = (await response.json()) as any;
+    expect(body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("revoke another user's session returns 401", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
+    vi.mocked(repo.findSessionById).mockResolvedValue(
+      sessionRecord({ id: "session-other", userId: "user-other" }),
+    );
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/sessions/session-other", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer test-token-for-revoke" },
+    });
+
+    expect(response.status).toBe(401);
+    const body = (await response.json()) as any;
+    expect(body.error.code).toBe("UNAUTHORIZED");
   });
 });

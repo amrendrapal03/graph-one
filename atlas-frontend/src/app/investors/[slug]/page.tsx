@@ -314,50 +314,49 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 <div className="lg:col-span-2 flex flex-col sm:flex-row gap-6 items-center sm:items-start text-center sm:text-left">
                   {/* Sequoia Tree Logo (Pixel Perfect Cutouts Match to Image) */}
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border border-[#EBECEF] flex items-center justify-center shrink-0 shadow-sm p-3">
-                    <svg className="w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      {/* Green square background */}
-                      <rect x="15" y="15" width="70" height="70" rx="10" fill="#008B57" />
-                      {/* White diagonal cut-out trunk line */}
-                      <line x1="15" y1="85" x2="85" y2="15" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      {/* Vertical white lines on the left side */}
-                      <line x1="32.5" y1="15" x2="32.5" y2="67.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      <line x1="50" y1="15" x2="50" y2="50" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      <line x1="67.5" y1="15" x2="67.5" y2="32.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      {/* Horizontal white lines on the right side */}
-                      <line x1="32.5" y1="67.5" x2="85" y2="67.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      <line x1="50" y1="50" x2="85" y2="50" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
-                      <line x1="67.5" y1="32.5" x2="85" y2="32.5" stroke="white" strokeWidth="5.2" strokeLinecap="square" />
+                    <svg className="w-16 h-16" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      {/* Green rounded square background */}
+                      <rect x="5" y="5" width="70" height="70" rx="8" fill="#008B57" />
+                      {/* White channel cuts forming the tree geometric segments with clean butt endings */}
+                      <line x1="5" y1="75" x2="75" y2="5" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="20" y1="5" x2="20" y2="60" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="40" y1="5" x2="40" y2="40" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="60" y1="5" x2="60" y2="20" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="20" y1="60" x2="75" y2="60" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="40" y1="40" x2="75" y2="40" stroke="white" strokeWidth="10" strokeLinecap="butt" />
+                      <line x1="60" y1="20" x2="75" y2="20" stroke="white" strokeWidth="10" strokeLinecap="butt" />
                     </svg>
                   </div>
 
                   {/* Core metadata text */}
-                  <div className="space-y-3.5 flex-grow min-w-0">
+                  <div className="space-y-3 flex-grow min-w-0">
+                    <div className="flex items-center space-x-1.5 text-xs text-[#10B981] bg-[#E6F9F3] px-2.5 py-0.5 rounded-full font-bold select-none w-fit mx-auto sm:mx-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                      Verified Investor
+                    </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
                         <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#222222] tracking-tight">Sequoia Capital</h1>
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#FF385C] text-white animate-pulse" title="Verified Investor">
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#FF385C] text-white shrink-0" title="Verified Investor">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
                             <polyline points="20 6 9 17 4 12" />
                           </svg>
-                        </span>
-                        <span className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider scale-95">
-                          Verified Investor
                         </span>
                       </div>
                       <p className="text-sm font-semibold text-[#717171] mt-1 italic">Backing the daring from idea to iconic.</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs font-bold text-[#717171]">
-                      <span className="flex items-center gap-1">
-                        <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-[#717171] font-medium">
+                      <span className="flex items-center gap-1.5">
+                        <svg className="w-4 h-4 text-[#717171]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                         </svg>
                         Menlo Park, California, USA
                       </span>
                       <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <svg className="w-4 h-4 text-[#FF385C]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                      <span className="flex items-center gap-1.5">
+                        <svg className="w-4 h-4 text-[#717171]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75" />
                         </svg>
                         Founded in 1972
@@ -366,7 +365,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
 
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 select-none">
                       {["VC", "Growth Equity", "Private Equity"].map((tag) => (
-                        <span key={tag} className="bg-slate-50 border border-slate-200 text-[#222222] text-[10px] font-extrabold px-3 py-1 rounded-lg uppercase tracking-wider">
+                        <span key={tag} className="bg-white border border-[#EBECEF] text-[#484848] text-xs font-semibold px-3.5 py-1 rounded-full">
                           {tag}
                         </span>
                       ))}
@@ -375,19 +374,21 @@ export default function InvestorProfilePage({ params }: PageProps) {
                     <div className="flex items-center justify-center sm:justify-start gap-3 pt-1">
                       <button
                         onClick={() => setFollowed(!followed)}
-                        className={`px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer flex items-center gap-2 ${
+                        className={`px-5 py-2.5 rounded-xl font-extrabold text-sm transition-all active:scale-95 cursor-pointer flex items-center gap-2 ${
                           followed
-                            ? "bg-slate-900 text-white shadow-slate-900/10"
-                            : "bg-[#FF385C] hover:bg-[#E31C5F] text-white shadow-[#FF385C]/15"
+                            ? "bg-slate-900 text-white"
+                            : "bg-[#FF385C] hover:bg-[#E31C5F] text-white"
                         }`}
                       >
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                          {followed ? (
-                            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1.17 14.414l-3.535-3.536 1.414-1.414 2.121 2.121 4.95-4.95 1.414 1.414-6.364 6.365z" />
-                          ) : (
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
-                          )}
-                        </svg>
+                        {followed ? (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                          </svg>
+                        )}
                         <span>{followed ? "Following" : "Follow Investor"}</span>
                       </button>
                       <button
@@ -395,11 +396,11 @@ export default function InvestorProfilePage({ params }: PageProps) {
                         className={`p-2.5 rounded-xl border transition-all active:scale-95 cursor-pointer flex items-center justify-center ${
                           saved
                             ? "bg-amber-50 text-amber-500 border-amber-300"
-                            : "bg-white text-[#717171] border-[#E2E8F0] hover:bg-slate-50"
+                            : "bg-white text-[#717171] border-[#EBECEF] hover:bg-slate-50"
                         }`}
                         title="Bookmark Investor"
                       >
-                        <svg className="w-4 h-4" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <svg className="w-4.5 h-4.5" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
                         </svg>
                       </button>
@@ -408,33 +409,35 @@ export default function InvestorProfilePage({ params }: PageProps) {
                 </div>
 
                 {/* Right Column: Key People - Horizontal Row matching Mockup */}
-                <div className="space-y-4 border-t lg:border-t-0 lg:border-l border-[#F0F0F0] pt-6 lg:pt-0 lg:pl-6">
+                <div className="space-y-4 border-t lg:border-t-0 lg:border-l border-[#F0F0F0] pt-6 lg:pt-0 lg:pl-6 relative">
                   <div className="flex justify-between items-center">
                     <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[#717171]">Key people</h3>
-                    <div className="flex space-x-1">
-                      <button 
-                        onClick={() => setShowAllTeam(true)}
-                        className="w-6 h-6 rounded-full border border-[#EBECEF] hover:bg-slate-50 flex items-center justify-center text-xs font-bold text-[#717171] transition-all cursor-pointer"
-                      >
-                        &gt;
-                      </button>
-                    </div>
                   </div>
                   
-                  <div className="flex items-center space-x-4 overflow-x-auto no-scrollbar py-2">
-                    {keyPeople.map((person) => (
-                      <div key={person.name} className="flex flex-col items-center text-center space-y-1.5 shrink-0 w-[72px]">
-                        <img 
-                          src={person.avatar} 
-                          alt={person.name} 
-                          className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-sm"
-                        />
-                        <div className="min-w-0 w-full">
-                          <p className="text-[10px] font-extrabold text-[#222222] truncate leading-tight">{person.name.split(' ')[0]}</p>
-                          <p className="text-[8px] font-bold text-[#717171] truncate leading-tight mt-0.5">{person.role.split(' ')[0]}</p>
+                  <div className="relative">
+                    <div className="flex items-center space-x-4 overflow-x-auto no-scrollbar py-2 pr-8">
+                      {keyPeople.map((person) => (
+                        <div key={person.name} className="flex flex-col items-center text-center space-y-1.5 shrink-0 w-[78px]">
+                          <img 
+                            src={person.avatar} 
+                            alt={person.name} 
+                            className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-sm"
+                          />
+                          <div className="min-w-0 w-full">
+                            <p className="text-[10px] font-extrabold text-[#222222] truncate leading-tight">{person.name}</p>
+                            <p className="text-[8px] font-bold text-[#717171] truncate leading-tight mt-0.5">{person.role}</p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <button 
+                      onClick={() => setShowAllTeam(true)}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white border border-[#EBECEF] shadow-md flex items-center justify-center hover:bg-slate-50 transition-all cursor-pointer z-10"
+                    >
+                      <svg className="w-4 h-4 text-[#717171]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
                   </div>
 
                   <div 
@@ -451,11 +454,11 @@ export default function InvestorProfilePage({ params }: PageProps) {
 
           {/* Stats Bar (Single Horizontal Card as per Mockup) */}
           <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.015)]">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-y-6 lg:gap-y-0 lg:divide-x lg:divide-slate-100">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-y-6 lg:gap-y-0">
               {stats.map((stat) => (
-                <div key={stat.label} className="flex flex-col justify-between pl-4 pr-2 space-y-2 first:pl-2">
-                  <div className="flex items-center space-x-2.5">
-                    <div className={`p-1.5 rounded-lg ${stat.color} ${stat.bg} shrink-0`}>
+                <div key={stat.label} className="flex flex-col items-center text-center space-y-2 py-2">
+                  <div className="flex items-center justify-center space-x-2">
+                    <div className={`p-1.5 rounded-lg ${stat.color} ${stat.bg} shrink-0 flex items-center justify-center`}>
                       {stat.icon}
                     </div>
                     <span className={`text-base sm:text-lg font-extrabold ${stat.color} tracking-tight`}>
@@ -464,7 +467,7 @@ export default function InvestorProfilePage({ params }: PageProps) {
                   </div>
                   <div className="space-y-0.5">
                     <p className="text-xs font-bold text-[#222222] leading-tight">{stat.label}</p>
-                    <p className="text-[10px] font-semibold text-[#717171] leading-none">{stat.sub}</p>
+                    <p className="text-[10px] text-[#717171] leading-none">{stat.sub}</p>
                   </div>
                 </div>
               ))}
@@ -547,16 +550,16 @@ export default function InvestorProfilePage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Portfolio Concentration (Right 1/3) - Redesigned: Graph UP, Legend BELOW */}
+            {/* Portfolio Concentration (Right 1/3) - Redesigned: Graph on Left, Legend on Right */}
             <div className="bg-white border border-[#EBECEF] rounded-[24px] p-6 lg:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col justify-between space-y-6">
               <div className="flex items-center space-x-3 border-b border-[#F0F0F0] pb-4">
                 <h2 className="text-base font-extrabold text-[#222222] tracking-tight">Portfolio Concentration</h2>
               </div>
 
-              {/* Stacked Vertical: Circle graph at top, legend below */}
-              <div className="flex flex-col items-center space-y-6 w-full py-2">
-                {/* SVG Donut Graph (Empty center, centered) */}
-                <div className="relative w-36 h-36 shrink-0 flex-none mx-auto">
+              {/* Side-by-Side Graph & Legend */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center w-full py-2">
+                {/* SVG Donut Graph (Left Column) */}
+                <div className="relative w-36 h-36 shrink-0 mx-auto">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                     <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F1F5F9" strokeWidth="3.2" />
                     
@@ -577,8 +580,8 @@ export default function InvestorProfilePage({ params }: PageProps) {
                   </svg>
                 </div>
 
-                {/* Donut Legend - Below Graph, formatted cleanly */}
-                <div className="grid grid-cols-2 gap-x-6 gap-y-4 w-full max-w-[280px] mx-auto text-left pt-2">
+                {/* Donut Legend (Right Column) */}
+                <div className="flex flex-col justify-center space-y-3 pl-4 text-left">
                   {[
                     { label: "AI Infrastructure", pct: "35%", color: "bg-[#E11D48]" },
                     { label: "AI Agents", pct: "22%", color: "bg-[#3B82F6]" },
@@ -586,12 +589,10 @@ export default function InvestorProfilePage({ params }: PageProps) {
                     { label: "Healthcare AI", pct: "15%", color: "bg-[#A78BFA]" },
                     { label: "Other", pct: "10%", color: "bg-[#FCA5A5]" }
                   ].map((legend) => (
-                    <div key={legend.label} className="flex flex-col space-y-0.5 text-xs text-[#222222]">
-                      <div className="flex items-center space-x-1.5">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${legend.color}`} />
-                        <span className="text-sm font-extrabold text-slate-800">{legend.pct}</span>
-                      </div>
-                      <span className="text-[10px] text-slate-500 font-medium pl-3.5 leading-tight">{legend.label}</span>
+                    <div key={legend.label} className="flex items-center space-x-2 text-xs text-[#222222]">
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${legend.color}`} />
+                      <span className="font-extrabold text-[#222222] min-w-[28px]">{legend.pct}</span>
+                      <span className="text-slate-600 font-medium truncate">{legend.label}</span>
                     </div>
                   ))}
                 </div>
@@ -1180,13 +1181,13 @@ export default function InvestorProfilePage({ params }: PageProps) {
             <div className="bg-white border border-[#EBECEF] rounded-[24px] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.01)] space-y-3">
               <div className="flex items-center space-x-2 border-b border-[#F0F0F0] pb-2.5">
                 <div className="p-1.5 bg-[#FFF0F2] rounded-lg text-[#FF385C] flex items-center justify-center shrink-0">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72M15 8.25a3 3 0 11-6 0 3 3 0 016 0zm-3 9a9 9 0 00-9 9h18a9 9 0 00-9-9z" />
                   </svg>
                 </div>
                 <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">Related Investors</h3>
               </div>
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                 {[
                   { 
                     name: "a16z", 

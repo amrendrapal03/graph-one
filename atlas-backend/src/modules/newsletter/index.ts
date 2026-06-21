@@ -1,8 +1,8 @@
 export { newsletterRoutes } from './newsletter.routes.js';
 export {
   subscribe,
-  unsubscribe,
   unsubscribeByToken,
+  previewUnsubscribeByToken,
   NewsletterServiceError,
 } from './newsletter.service.js';
 export {

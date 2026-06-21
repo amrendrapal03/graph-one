@@ -8,8 +8,8 @@ import {
 } from './newsletter.validation.js';
 import {
   NewsletterServiceError,
+  previewUnsubscribeByToken,
   subscribe,
-  unsubscribe,
   unsubscribeByToken,
 } from './newsletter.service.js';
 
@@ -65,8 +65,8 @@ newsletterRoutes.post('/unsubscribe', async (c) => {
   }
 
   try {
-    const result = await unsubscribe(prisma, parsed.data);
-    return c.json({ data: { email: result.email, status: result.status } });
+    const result = await unsubscribeByToken(prisma, parsed.data.token);
+    return c.json({ data: { status: result.status } });
   } catch (error) {
     if (error instanceof NewsletterServiceError) {
       if (error.code === 'NOT_FOUND') {
@@ -80,6 +80,8 @@ newsletterRoutes.post('/unsubscribe', async (c) => {
   }
 });
 
+// GET is read-only: validates token and returns a masked preview.
+// The actual state change happens via the token-protected POST above.
 newsletterRoutes.get('/unsubscribe', async (c) => {
   const prisma = c.var.prisma;
 
@@ -92,16 +94,11 @@ newsletterRoutes.get('/unsubscribe', async (c) => {
   }
 
   try {
-    const result = await unsubscribeByToken(prisma, parsed.data.token);
-    return c.json({ data: { email: result.email, status: result.status } });
+    const preview = await previewUnsubscribeByToken(prisma, parsed.data.token);
+    return c.json({ data: preview });
   } catch (error) {
-    if (error instanceof NewsletterServiceError) {
-      if (error.code === 'NOT_FOUND') {
-        return c.json({ error: error.message }, 404);
-      }
-      if (error.code === 'ALREADY_UNSUBSCRIBED') {
-        return c.json({ error: error.message }, 409);
-      }
+    if (error instanceof NewsletterServiceError && error.code === 'NOT_FOUND') {
+      return c.json({ error: error.message }, 404);
     }
     throw error;
   }

@@ -1,5 +1,5 @@
 import type { PrismaClient, NewsletterSubscription } from '@prisma/client';
-import type { SubscribeInput, UnsubscribeBody } from './newsletter.validation.js';
+import type { SubscribeInput } from './newsletter.validation.js';
 
 export class NewsletterServiceError extends Error {
   constructor(
@@ -19,6 +19,13 @@ function generateUnsubscribeToken(): string {
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return '***';
+  const visible = local.length <= 2 ? local[0] ?? '*' : `${local.slice(0, 2)}`;
+  return `${visible}***@${domain}`;
 }
 
 export async function subscribe(
@@ -83,23 +90,19 @@ export async function unsubscribeByToken(
   });
 }
 
-export async function unsubscribe(
+export async function previewUnsubscribeByToken(
   prisma: PrismaClient,
-  input: UnsubscribeBody,
-): Promise<NewsletterSubscription> {
-  if (input.token) {
-    return unsubscribeByToken(prisma, input.token);
-  }
-  const email = normalizeEmail(input.email!);
-  const subscription = await prisma.newsletterSubscription.findUnique({ where: { email } });
+  token: string,
+): Promise<{ maskedEmail: string; status: 'ACTIVE' | 'UNSUBSCRIBED' }> {
+  const subscription = await prisma.newsletterSubscription.findUnique({
+    where: { unsubscribeToken: token },
+    select: { email: true, status: true },
+  });
   if (!subscription) {
     throw new NewsletterServiceError('NOT_FOUND', 'Subscription not found');
   }
-  if (subscription.status === 'UNSUBSCRIBED') {
-    throw new NewsletterServiceError('ALREADY_UNSUBSCRIBED', 'Already unsubscribed');
-  }
-  return prisma.newsletterSubscription.update({
-    where: { id: subscription.id },
-    data: { status: 'UNSUBSCRIBED', unsubscribedAt: new Date() },
-  });
+  return {
+    maskedEmail: maskEmail(subscription.email),
+    status: subscription.status,
+  };
 }

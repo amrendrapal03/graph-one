@@ -3,6 +3,8 @@ import type { PrismaClient } from '@prisma/client';
 import type { Env } from '../../config/db.js';
 import type { UserRecord } from '../auth/repository.js';
 import { requireAuth } from '../auth/auth.middleware.js';
+import { PrismaAuthRepository } from '../auth/prisma-repository.js';
+import { AuthService } from '../auth/service.js';
 import { newsListQuerySchema } from './news.validation.js';
 import { listPublishedArticles, getArticleBySlug } from './news.service.js';
 import {
@@ -11,6 +13,18 @@ import {
   removeUpvote,
   upvoteArticle,
 } from './news.votes.service.js';
+
+async function tryResolveUserId(c: any): Promise<string | null> {
+  const authHeader = c.req.header('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  try {
+    const service = new AuthService(new PrismaAuthRepository(c.var.prisma));
+    const user = await service.resolveUser(authHeader.slice(7));
+    return user.id;
+  } catch {
+    return null;
+  }
+}
 
 type NewsEnv = {
   Bindings: Env;
@@ -50,9 +64,10 @@ newsRoutes.get('/:slug', async (c) => {
 newsRoutes.get('/:slug/upvote', async (c) => {
   const prisma = c.var.prisma;
   const slug = c.req.param('slug');
+  const userId = await tryResolveUserId(c);
 
   try {
-    const state = await getUpvoteState(prisma, slug, null);
+    const state = await getUpvoteState(prisma, slug, userId);
     return c.json({ data: state });
   } catch (error) {
     if (error instanceof VotesServiceError && error.code === 'ARTICLE_NOT_FOUND') {

@@ -75,10 +75,17 @@ export async function listCommentsByArticleSlug(
   };
 }
 
+function safeDisplayName(user: { id: string; name: string | null }): string {
+  if (user.name && user.name.trim().length > 0) {
+    return user.name.trim();
+  }
+  return `user_${user.id.slice(-6)}`;
+}
+
 export async function createCommentForArticleSlug(
   prisma: PrismaClient,
   slug: string,
-  user: { id: string; name: string | null; email: string },
+  user: { id: string; name: string | null },
   input: CreateCommentInput,
 ): Promise<NewsComment> {
   const article = await prisma.newsArticle.findFirst({
@@ -112,7 +119,7 @@ export async function createCommentForArticleSlug(
       articleId: article.id,
       parentId: input.parentId ?? null,
       userId: user.id,
-      userName: user.name ?? user.email,
+      userName: safeDisplayName(user),
       text: input.text,
     },
   });

@@ -7,10 +7,7 @@ export const subscribeSchema = z.object({
 export type SubscribeInput = z.infer<typeof subscribeSchema>;
 
 export const unsubscribeBodySchema = z.object({
-  email: z.string().email().max(254).optional(),
-  token: z.string().min(16).max(128).optional(),
-}).refine((d) => d.email || d.token, {
-  message: 'Either email or token is required',
+  token: z.string().min(16).max(128),
 });
 
 export type UnsubscribeBody = z.infer<typeof unsubscribeBodySchema>;

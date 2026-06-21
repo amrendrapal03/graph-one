@@ -28,19 +28,19 @@ describe('subscribeSchema', () => {
   });
 });
 
-describe('unsubscribeBodySchema', () => {
-  it('accepts an email', () => {
-    const result = unsubscribeBodySchema.safeParse({ email: 'alice@example.com' });
-    expect(result.success).toBe(true);
-  });
-
-  it('accepts a token', () => {
+describe('unsubscribeBodySchema (token-only)', () => {
+  it('accepts a valid token', () => {
     const result = unsubscribeBodySchema.safeParse({ token: 'a'.repeat(32) });
     expect(result.success).toBe(true);
   });
 
-  it('rejects empty body', () => {
+  it('rejects missing token', () => {
     const result = unsubscribeBodySchema.safeParse({});
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects email-only body (security: prevents unsubscribing others)', () => {
+    const result = unsubscribeBodySchema.safeParse({ email: 'alice@example.com' });
     expect(result.success).toBe(false);
   });
 

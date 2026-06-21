@@ -7,6 +7,8 @@ import type { UserRecord } from './modules/auth/repository.js'
 import { buildAdminReviewModule } from './modules/admin-review/index.js'
 import { buildAuthModule } from './modules/auth/index.js'
 import { newsRoutes } from './modules/news/index.js'
+import { commentsRoutes } from './modules/comments/index.js'
+import { newsletterRoutes } from './modules/newsletter/index.js'
 import { searchRouter } from './modules/search/search.routes.js'
 import { investorRoutes } from './modules/investor/investor.routes.js'
 import { founderRoutes } from './modules/founder/founder.routes.js'
@@ -94,6 +96,8 @@ app.get('/health', async (c) => {
 app.route('/api/v1/auth', buildAuthModule())
 app.route('/api/v1/users', buildUsersModule())
 app.route('/api/v1/news', newsRoutes)
+app.route('/api/v1/news', commentsRoutes)
+app.route('/api/v1/newsletter', newsletterRoutes)
 app.route('/api/v1/startups', startupRoutes)
 app.route('/api/v1/investors', investorRoutes)
 app.route('/api/v1/founders', founderRoutes)

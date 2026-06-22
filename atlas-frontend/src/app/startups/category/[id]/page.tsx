@@ -1,10 +1,9 @@
 "use client";
-export const runtime = 'edge';
-
 import { use, useState, useMemo } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/layout/Navbar";
+import Sidebar from "@/components/layout/Sidebar";
+import TopBar from "@/components/layout/TopBar";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import Badge from "@/components/ui/Badge";
 import Footer from "@/components/layout/Footer";
@@ -15,9 +14,11 @@ const CATEGORY_MAP: Record<string, string[]> = {
   "ai-agents":         ["AI Agents"],
   "ai-coding":         ["AI Coding"],
   "ai-search":         ["AI Search"],
+  "ai-video":          ["AI Video"],
+  "ai-voice":          ["AI Voice"],
   "ai-infrastructure": ["AI Infrastructure"],
-  "ai-security":       ["AI Security", "AI Safety"],
   "ai-healthcare":     ["AI Healthcare"],
+  "ai-robotics":       ["AI Robotics"],
 };
 
 const CATEGORY_HERO: Record<string, { gradient: string; stat: string; statLabel: string }> = {
@@ -27,6 +28,21 @@ const CATEGORY_HERO: Record<string, { gradient: string; stat: string; statLabel:
   "ai-infrastructure": { gradient: "linear-gradient(135deg, #050d18 0%, #0a1628 60%, #081220 100%)", stat: "$8.4B", statLabel: "Total funding raised"    },
   "ai-security":       { gradient: "linear-gradient(135deg, #051a10 0%, #0a2a1a 60%, #081f14 100%)", stat: "99.7%", statLabel: "Threat detection rate"   },
   "ai-healthcare":     { gradient: "linear-gradient(135deg, #1a0f00 0%, #2a1800 60%, #1f1200 100%)", stat: "500M+", statLabel: "Patients impacted"       },
+  "ai-video": {
+  gradient: "linear-gradient(135deg,#2d0b2e 0%,#441144 60%,#2c0a2d 100%)",
+  stat: "120M+",
+  statLabel: "Videos generated"
+},
+"ai-voice": {
+  gradient: "linear-gradient(135deg,#2d1800 0%,#4a2800 60%,#2f1800 100%)",
+  stat: "50M+",
+  statLabel: "Audio creations"
+},
+"ai-robotics": {
+  gradient: "linear-gradient(135deg,#0b1030 0%,#141b4d 60%,#0b1235 100%)",
+  stat: "15K+",
+  statLabel: "Robots deployed"
+},
 };
 
 // Accent color per category (for hero glow + active pill)
@@ -37,6 +53,9 @@ const CATEGORY_ACCENT: Record<string, string> = {
   "ai-infrastructure": "#0EA5E9",
   "ai-security":       "#10B981",
   "ai-healthcare":     "#F59E0B",
+  "ai-video": "#EC4899",
+  "ai-voice": "#F59E0B",
+  "ai-robotics": "#6366F1",
 };
 
 // Filter options derived from real data
@@ -53,6 +72,35 @@ function CategoryIcon({ icon, size = 22 }: { icon: string; size?: number }) {
   if (icon === "infra")    return <svg {...p}><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>;
   if (icon === "security") return <svg {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>;
   if (icon === "health")   return <svg {...p}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
+  if (icon === "video")
+  return (
+    <svg {...p}>
+      <rect x="3" y="6" width="13" height="12" rx="2"/>
+      <polygon points="16,10 22,7 22,17 16,14"/>
+    </svg>
+  );
+
+if (icon === "voice")
+  return (
+    <svg {...p}>
+      <path d="M12 2v12"/>
+      <path d="M8 8a4 4 0 1 0 8 0"/>
+      <path d="M5 10a7 7 0 0 0 14 0"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+    </svg>
+  );
+
+if (icon === "robotics")
+  return (
+    <svg {...p}>
+      <rect x="7" y="7" width="10" height="10" rx="2"/>
+      <circle cx="10" cy="11" r="1"/>
+      <circle cx="14" cy="11" r="1"/>
+      <path d="M12 2v5"/>
+      <path d="M4 12H7"/>
+      <path d="M17 12H20"/>
+    </svg>
+  );
   return null;
 }
 
@@ -184,6 +232,9 @@ function StartupCard({ startup }: { startup: Startup }) {
 // ── Main page ─────────────────────────────────────────────────────────────
 export default function CategoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+
+  console.log("Current ID:", id);
+  console.log("CATEGORY_MAP Keys:", Object.keys(CATEGORY_MAP));
   const categories = CATEGORY_MAP[id];
   const catMeta    = CATEGORIES.find(c => c.id === id);
   const hero       = CATEGORY_HERO[id];
@@ -228,9 +279,11 @@ export default function CategoryPage({ params }: { params: Promise<{ id: string 
   const hasActiveFilters = stage !== "All Stages" || country !== "All Locations" || empSize !== "All Sizes" || search.trim() !== "";
 
   return (
-    <div className="min-h-screen" style={{ background: "#F4F4F4" }}>
-      <Navbar />
-      <div className="pt-16">
+    // NEW
+    <div className="min-h-screen" style={{ background: "#F4F4F4", maxWidth: "100vw", overflowX: "hidden" }}>
+      <Sidebar />
+      <TopBar />
+      <div className="lg:pl-[200px] pt-[56px]">
 
         {/* ── DARK HERO ─────────────────────────────────────────────── */}
         <section
@@ -435,8 +488,9 @@ export default function CategoryPage({ params }: { params: Promise<{ id: string 
             </div>
           )}
         </main>
-        <Footer plClassName="lg:pl-0" />
+        
       </div>
+      <Footer />
     </div>
   );
 }

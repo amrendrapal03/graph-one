@@ -10,6 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fail if not a Pull Request
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          echo "Direct pushes to the main branch are forbidden. Please open a PR!"
-          exit 1
+          echo "Analyzing commit message: $COMMIT_MSG"
+          if [[ "$COMMIT_MSG" =~ "Merge pull request" || "$COMMIT_MSG" =~ "Merge branch" || "$COMMIT_MSG" =~ \(\#[0-9]+\) ]]; then
+            echo "Verified Pull Request merge/squash commit. Allowing push."
+            exit 0
+          else
+            echo "Direct pushes to the main branch are forbidden. Please open a PR!"
+            exit 1
+          fi

@@ -1,4 +1,5 @@
 "use client";
+export const runtime = 'edge';
 import React, { use, useState, useEffect } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";

@@ -22,3 +22,10 @@ export class UnauthorizedError extends ModuleError {
     this.name = "UnauthorizedError";
   }
 }
+
+export class InvalidResetTokenError extends ModuleError {
+  constructor() {
+    super(400, "INVALID_RESET_TOKEN", "The reset token is invalid or has expired.");
+    this.name = "InvalidResetTokenError";
+  }
+}

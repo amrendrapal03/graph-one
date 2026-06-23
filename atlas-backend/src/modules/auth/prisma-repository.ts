@@ -3,8 +3,10 @@ import type {
   AuthRepository,
   CreateSessionData,
   CreateUserData,
+  CreatePasswordResetTokenData,
   SessionRecord,
   UserRecord,
+  PasswordResetTokenRecord,
 } from "./repository.js";
 
 function mapUser(row: {
@@ -41,6 +43,24 @@ function mapSession(row: {
     userId: row.userId,
     tokenHash: row.tokenHash,
     expiresAt: row.expiresAt,
+    createdAt: row.createdAt,
+  };
+}
+
+function mapPasswordResetToken(row: {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdAt: Date;
+}): PasswordResetTokenRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    tokenHash: row.tokenHash,
+    expiresAt: row.expiresAt,
+    usedAt: row.usedAt,
     createdAt: row.createdAt,
   };
 }
@@ -99,5 +119,39 @@ export class PrismaAuthRepository implements AuthRepository {
 
   async deleteSession(id: string): Promise<void> {
     await this.prisma.session.delete({ where: { id } });
+  }
+
+  async createPasswordResetToken(data: CreatePasswordResetTokenData): Promise<PasswordResetTokenRecord> {
+    const row = await this.prisma.passwordResetToken.create({
+      data: {
+        userId: data.userId,
+        tokenHash: data.tokenHash,
+        expiresAt: data.expiresAt,
+      },
+    });
+    return mapPasswordResetToken(row);
+  }
+
+  async findPasswordResetTokenByHash(tokenHash: string): Promise<PasswordResetTokenRecord | null> {
+    const row = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
+    return row ? mapPasswordResetToken(row) : null;
+  }
+
+  async markPasswordResetTokenUsed(id: string): Promise<void> {
+    await this.prisma.passwordResetToken.update({
+      where: { id },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  async updateUserPassword(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: { passwordHash },
+    });
+  }
+
+  async deleteSessionsByUserId(userId: string): Promise<void> {
+    await this.prisma.session.deleteMany({ where: { userId } });
   }
 }

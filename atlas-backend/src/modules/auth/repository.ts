@@ -19,12 +19,27 @@ export interface SessionRecord {
   createdAt: Date;
 }
 
+export interface PasswordResetTokenRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdAt: Date;
+}
+
 export interface CreateUserData {
   email: string;
   passwordHash: string;
 }
 
 export interface CreateSessionData {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export interface CreatePasswordResetTokenData {
   userId: string;
   tokenHash: string;
   expiresAt: Date;
@@ -39,4 +54,9 @@ export interface AuthRepository {
   findSessionById(id: string): Promise<SessionRecord | null>;
   listSessionsByUserId(userId: string): Promise<SessionRecord[]>;
   deleteSession(id: string): Promise<void>;
+  createPasswordResetToken(data: CreatePasswordResetTokenData): Promise<PasswordResetTokenRecord>;
+  findPasswordResetTokenByHash(tokenHash: string): Promise<PasswordResetTokenRecord | null>;
+  markPasswordResetTokenUsed(id: string): Promise<void>;
+  updateUserPassword(id: string, passwordHash: string): Promise<void>;
+  deleteSessionsByUserId(userId: string): Promise<void>;
 }

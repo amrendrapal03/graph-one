@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
 import type { Env } from "../../config/db.js";
-import { registerRequestSchema, loginRequestSchema } from "./contracts.js";
+import { registerRequestSchema, loginRequestSchema, forgotPasswordRequestSchema, resetPasswordRequestSchema } from "./contracts.js";
 import { ModuleError, UnauthorizedError } from "./errors.js";
 import type { AuthService } from "./service.js";
 import { requireAuth } from "./auth.middleware.js";
@@ -81,6 +81,18 @@ export function createAuthRoutes(getService: ServiceFactory): Hono<AppEnv> {
     const sessionId = c.req.param("id");
     await getService(c).revokeSession(user.id, sessionId);
     return c.json({ data: { message: "Session revoked." } });
+  });
+
+  router.post("/forgot-password", async (c) => {
+    const input = parse(forgotPasswordRequestSchema, await readJson(c));
+    const result = await getService(c).forgotPassword(input);
+    return c.json({ data: result });
+  });
+
+  router.post("/reset-password", async (c) => {
+    const input = parse(resetPasswordRequestSchema, await readJson(c));
+    const result = await getService(c).resetPassword(input);
+    return c.json({ data: result });
   });
 
   return router;

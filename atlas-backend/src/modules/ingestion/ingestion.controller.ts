@@ -271,17 +271,43 @@ async function resolveProductStartup(
   },
 ) {
   if (identity.startupId) {
-    return prisma.startup.findUnique({ where: { id: identity.startupId } });
+    const startup = await prisma.startup.findUnique({ where: { id: identity.startupId } });
+    if (startup) return startup;
   }
   if (identity.startupSlug) {
-    return prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+    const startup = await prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+    if (startup) return startup;
   }
   if (identity.startupName) {
-    return prisma.startup.findFirst({
+    const startup = await prisma.startup.findFirst({
       where: { name: { equals: identity.startupName, mode: 'insensitive' } },
     });
+    if (startup) return startup;
   }
-  return null;
+
+  const startupName = identity.startupName?.trim();
+  if (!startupName) return null;
+
+  const slugSource = identity.startupSlug?.trim() || startupName;
+  const normalizedSlug = slugSource
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const startupSlug = normalizedSlug
+    || `startup-${createHash('sha256').update(startupName).digest('hex').slice(0, 10)}`;
+
+  return prisma.startup.upsert({
+    where: { slug: startupSlug },
+    update: {},
+    create: {
+      name: startupName,
+      slug: startupSlug,
+      status: 'STUB',
+      dataQualityScore: 0,
+      profileCompleteness: 0,
+      publishedAt: null,
+    },
+  });
 }
 
 // Controller Hono Handlers
@@ -658,6 +684,118 @@ export async function submitCrawlerRecordHandler(
       })
     }
 
+if (recordType === 'STARTUP') {
+  const { content } = envelope;
+
+  const existing = await prisma.startup.findFirst({
+    where: { name: { equals: content.name, mode: 'insensitive' } }
+  });
+
+  const slug = (content.slug ?? content.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Build the data object once, reused for both create and the STUB-promotion update
+  const startupData: Record<string, any> = {
+    name: content.name,
+    status: 'ACTIVE',
+  };
+if (content.hqLocation) {
+  const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
+  console.log(locationId)
+  if (locationId) startupData.hqLocationId = locationId;
+}
+
+// Resolve categories (array of names) for the many-to-many relation
+let categoryConnect: { id: string }[] = [];
+if (content.categories && Array.isArray(content.categories)) {
+  for (const catName of content.categories) {
+    const catId = await resolveOrCreateCategory(prisma, catName);
+    if (catId) categoryConnect.push({ id: catId });
+  }
+}
+
+// Resolve single primary category, if your schema truly has a scalar primaryCategoryId
+if (content.primaryCategory) {
+  const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
+  if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
+}
+
+  if (content.legalName !== undefined) startupData.legalName = content.legalName;
+  if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
+  if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
+  if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
+  if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
+  if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
+  if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
+  if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
+  if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
+  if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
+  if (content.hqLocationId !== undefined) startupData.hqLocationId = content.hqLocationId;
+  if (content.primaryCategoryId !== undefined) startupData.primaryCategoryId = content.primaryCategoryId;
+
+  startupData.lastVerifiedAt = new Date();
+
+  let startup;
+  let action: string;
+
+  if (existing) {
+    if (existing.status === 'STUB') {
+      // Promote STUB → ACTIVE, fill in real data
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
+      });
+      action = 'stub_promoted';
+      console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
+    } else {
+      // Already a real profile — just refresh fields (don't overwrite status)
+      const { status, ...updateData } = startupData;
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
+      });
+      action = 'updated';
+    }
+  } else {
+    startup = await prisma.startup.create({
+      data: {
+        name: content.name,
+        slug,
+        publishedAt: new Date(),
+        ...startupData,
+        ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+      },
+    });
+    action = 'created';
+  }
+
+  return c.json({
+    success: true,
+    record_type: 'STARTUP',
+    action,
+    startup_id: startup.id,
+    startup_slug: startup.slug,
+    source_id: dbSource.id,
+    claims_count: 0,
+  }, 200);
+}
+
+
+
     if (recordType === 'PRODUCT') {
       const { content } = envelope;
       const startup = await resolveProductStartup(prisma, content);
@@ -759,4 +897,67 @@ export async function submitCrawlerRecordHandler(
     }
     throw err;
   }
+}
+
+
+
+async function resolveOrCreateCategory(
+  prisma: PrismaClient,
+  categoryName: string
+): Promise<string | null> {
+  if (!categoryName?.trim()) return null;
+
+  const existing = await prisma.category.findFirst({
+    where: { name: { equals: categoryName, mode: 'insensitive' } }
+  });
+
+  if (existing) return existing.id;
+
+  const slug = categoryName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const created = await prisma.category.create({
+    data: { name: categoryName, slug }
+  });
+
+  return created.id;
+}
+
+
+async function resolveOrCreateLocation(
+  prisma: PrismaClient,
+  locationInput: { city?: string | undefined; country?: string | undefined; countryCode?: string | undefined; raw?: string | undefined }
+): Promise<string | null> {
+  if (!locationInput.city && !locationInput.raw) return null;
+
+  const city = locationInput.city ?? locationInput.raw ?? '';
+  const country = locationInput.country ?? '';
+
+  // Try to find existing location by city + country
+  const existing = await prisma.location.findFirst({
+    where: {
+      city: { equals: city, mode: 'insensitive' },
+      ...(country && { country: { equals: country, mode: 'insensitive' } }),
+    },
+  });
+
+  if (existing) return existing.id;
+
+  const slug = `${city}-${country || 'unknown'}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Create new location
+  const created = await prisma.location.create({
+    data: {
+      slug,
+      city,
+      country: country || 'Unknown',
+    },
+  });
+
+  return created.id;
 }

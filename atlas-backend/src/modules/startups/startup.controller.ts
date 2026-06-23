@@ -5,21 +5,29 @@ import { getAllStartups, getStartupBySlug } from './startup.service.js'
 const RESERVED_SLUGS = new Set(['jobs', 'news', 'funding', 'search', 'admin', 'api'])
 
 export const getStartups = async (c: Context) => {
-    // FIXED: Tapped directly into c.var to match app.ts setup
     const prisma = c.var.prisma
     const queries = c.req.query()
 
-    const startups = await getAllStartups(prisma, {
-        category: queries.category,
-        location: queries.location,
-        stage: queries.stage,
-        funding_min: queries.funding_min,
-        employee_range: queries.employee_range,
-    })
+    // Parse optional pagination params
+    const page = queries.page ? parseInt(queries.page, 10) : undefined
+    const limit = queries.limit ? parseInt(queries.limit, 10) : undefined
+    const pagination = page && limit ? { page, limit } : undefined
 
-    const formattedData = startups.map((startup: Startup) => ({
-        ...startup,              // 1. Spread FIRST
-        entityType: 'STARTUP',   // 2. Add or overwrite fields SECOND
+    const result = await getAllStartups(
+        prisma,
+        {
+            category: queries.category,
+            location: queries.location,
+            stage: queries.stage,
+            funding_min: queries.funding_min,
+            employee_range: queries.employee_range,
+        },
+        pagination
+    )
+
+    const formattedData = result.data.map((startup: Startup) => ({
+        ...startup,
+        entityType: 'STARTUP',
         totalFundingUsd: startup.totalFundingUsd?.toString() ?? null,
         latestValuationUsd: startup.latestValuationUsd?.toString() ?? null,
     }))
@@ -27,6 +35,12 @@ export const getStartups = async (c: Context) => {
     return c.json({
         success: true,
         count: formattedData.length,
+        total: result.total,
+        ...(pagination && {
+            page: result.page,
+            limit: result.limit,
+            totalPages: result.totalPages,
+        }),
         data: formattedData,
     })
 }

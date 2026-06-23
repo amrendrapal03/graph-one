@@ -48,6 +48,7 @@ const {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
     create: vi.fn(),
+    upsert: vi.fn(),
   };
 
   const mockProduct = {
@@ -591,7 +592,127 @@ describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
     );
   });
 
-  it('rejects PRODUCT records whose startup cannot be resolved', async () => {
+  it('auto-creates an unpublished STUB startup when a PRODUCT startup is missing', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: { name: 'Acme Product Page', url: 'https://acme.example/product' },
+      content: {
+        startupId: 'missing-startup-id',
+        startupName: 'Acme AI',
+        name: 'Acme Assistant',
+      },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Acme Product Page',
+      rootUrl: 'https://acme.example/product',
+    });
+    mockStartup.findUnique.mockResolvedValue(null);
+    mockStartup.findFirst.mockResolvedValue(null);
+    mockStartup.upsert.mockResolvedValue({
+      id: 'stub-startup-1',
+      name: 'Acme AI',
+      slug: 'acme-ai',
+      status: 'STUB',
+    });
+
+    const mockProductPort = {
+      upsertProduct: vi.fn().mockResolvedValue({
+        product: { id: 'product-1', slug: 'acme-assistant' },
+        action: 'created',
+      }),
+    };
+    const mockContext = {
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+      mockProductPort as any,
+    ) as any;
+
+    expect(mockStartup.upsert).toHaveBeenCalledWith({
+      where: { slug: 'acme-ai' },
+      update: {},
+      create: expect.objectContaining({
+        name: 'Acme AI',
+        slug: 'acme-ai',
+        status: 'STUB',
+        publishedAt: null,
+      }),
+    });
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ startupId: 'stub-startup-1' }),
+    );
+    expect(response.data).toEqual(
+      expect.objectContaining({ success: true, action: 'product_created' }),
+    );
+  });
+
+  it('uses an atomic startup upsert for concurrent PRODUCT ingestion', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: { name: 'Concurrent Source', url: 'https://concurrent.example/product' },
+      content: { startupName: 'Concurrent AI', name: 'Concurrent Product' },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Concurrent Source',
+      rootUrl: 'https://concurrent.example/product',
+    });
+    mockStartup.findFirst.mockResolvedValue(null);
+    mockStartup.upsert.mockResolvedValue({
+      id: 'shared-stub-id',
+      name: 'Concurrent AI',
+      slug: 'concurrent-ai',
+      status: 'STUB',
+    });
+    const mockProductPort = {
+      upsertProduct: vi.fn().mockResolvedValue({
+        product: { id: 'product-1', slug: 'concurrent-product' },
+        action: 'created',
+      }),
+    };
+    const makeContext = () => ({
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any);
+
+    await Promise.all([
+      submitCrawlerRecordHandler(
+        makeContext(),
+        { upsertNewsArticle: vi.fn() } as any,
+        { createSourceClaim: vi.fn() } as any,
+        mockProductPort as any,
+      ),
+      submitCrawlerRecordHandler(
+        makeContext(),
+        { upsertNewsArticle: vi.fn() } as any,
+        { createSourceClaim: vi.fn() } as any,
+        mockProductPort as any,
+      ),
+    ]);
+
+    expect(mockStartup.upsert).toHaveBeenCalledTimes(2);
+    expect(mockStartup.create).not.toHaveBeenCalled();
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledTimes(2);
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ startupId: 'shared-stub-id' }),
+    );
+  });
+
+  it('rejects PRODUCT records when a missing startup has no name for a STUB', async () => {
     const payload = {
       schemaVersion: '1.0',
       recordType: 'PRODUCT',

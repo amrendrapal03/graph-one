@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
@@ -118,11 +118,129 @@ const ALL_PRODUCTS: Record<string, any> = {
   },
 };
 
+const mapApiProduct = (apiProduct: any) => {
+  if (!apiProduct) return null;
+
+  let domain = apiProduct.domain || "";
+  if (!domain && apiProduct.website) {
+    try {
+      domain = new URL(apiProduct.website).hostname.replace("www.", "");
+    } catch (e) {
+      domain = "";
+    }
+  }
+
+  const categories = apiProduct.categories || (apiProduct.category ? [apiProduct.category] : ["AI Tools"]);
+  const tagline = apiProduct.tagline || apiProduct.description || apiProduct.about || "AI-powered solutions for your business.";
+  
+  const likesCount = Math.round((apiProduct.confidenceScore || 0.8) * 1000);
+  const likesFormatted = likesCount >= 1000 ? `${(likesCount / 1000).toFixed(1)}K` : likesCount.toString();
+
+  let launched = "Active";
+  if (apiProduct.launchDate && apiProduct.launchDate !== "1970-01-01T00:00:00.000Z") {
+    try {
+      const d = new Date(apiProduct.launchDate);
+      launched = d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    } catch(e) {}
+  } else if (apiProduct.createdAt) {
+    try {
+      const d = new Date(apiProduct.createdAt);
+      launched = d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    } catch(e) {}
+  }
+
+  let founded = "2024";
+  if (apiProduct.createdAt) {
+    try {
+      founded = new Date(apiProduct.createdAt).getFullYear().toString();
+    } catch(e) {}
+  }
+
+  return {
+    ...apiProduct,
+    name: apiProduct.name,
+    tagline,
+    domain,
+    categories,
+    saves: apiProduct.saves || likesFormatted,
+    trending: apiProduct.trending || "#" + (Math.floor(Math.random() * 10) + 1),
+    collections: apiProduct.collections || Math.floor((apiProduct.confidenceScore || 0.8) * 40),
+    launched,
+    about: apiProduct.about || apiProduct.description || "No description provided.",
+    features: apiProduct.features && apiProduct.features.length > 0 ? apiProduct.features : ["AI Automation", "Intelligent Analytics"],
+    useCases: apiProduct.useCases || ["Research & Analytics", "Task Automation"],
+    website: apiProduct.website || `https://${domain}`,
+    company: apiProduct.company || (apiProduct.startup && apiProduct.startup.name) || apiProduct.name,
+    founded,
+    country: apiProduct.country || "United States",
+    status: apiProduct.status || "Active",
+    twitter: apiProduct.twitter || `@${apiProduct.slug || "ai_tool"}`,
+    linkedin: apiProduct.linkedin || (apiProduct.startup && apiProduct.startup.name) || apiProduct.name,
+    alternatives: apiProduct.alternatives || [
+      { name: "Claude", maker: "Anthropic", domain: "claude.ai" },
+      { name: "ChatGPT", maker: "OpenAI", domain: "openai.com" }
+    ],
+    allCategories: apiProduct.allCategories || categories,
+    logoBg: apiProduct.logoBg || "#1F2430"
+  };
+};
+
 export default function ProductDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
-  const product = ALL_PRODUCTS[slug];
+  const [product, setProduct] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+
+    const fetchProductDetails = async () => {
+      setIsLoading(true);
+      try {
+        const res = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/products/${slug}`);
+        const json = await res.json();
+        if (json.success && json.data) {
+          setProduct(mapApiProduct(json.data));
+        } else {
+          // Fallback to static preseeded data if API returns failure/error
+          const local = ALL_PRODUCTS[slug.toLowerCase()];
+          if (local) {
+            setProduct(local);
+          } else {
+            setProduct(null);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch product details from API, using fallback preseeded data:", err);
+        const local = ALL_PRODUCTS[slug.toLowerCase()];
+        if (local) {
+          setProduct(local);
+        } else {
+          setProduct(null);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProductDetails();
+  }, [slug]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <Sidebar />
+        <TopBar />
+        <main className="lg:pl-[250px] pt-[52px] flex items-center justify-center h-[60vh]">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 border-4 border-[#FF5A5F] border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-sm font-medium text-[#74778A]">Loading product details...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -169,9 +287,9 @@ export default function ProductDetailPage() {
                 style={{ backgroundColor: product.logoBg }}
               >
                 <img
-                  src={`https://www.google.com/s2/favicons?sz=128&domain=${product.domain}`}
+                  src={product.logoUrl || `https://www.google.com/s2/favicons?sz=128&domain=${product.domain}`}
                   alt={product.name}
-                  className="w-12 h-12 rounded-lg"
+                  className="w-12 h-12 rounded-lg object-contain"
                 />
               </div>
               <div className="flex-1">

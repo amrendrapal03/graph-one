@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
@@ -289,14 +289,45 @@ export default function ProductsPage() {
   const [showMore, setShowMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [apiProducts, setApiProducts] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setIsLoading(true);
+        console.log("Fetching products from Cloudflare Worker API...");
+        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/products");
+        if (!res.ok) throw new Error("API failed");
+        const json = await res.json();
+        if (json.success && json.data) {
+          setApiProducts(json.data);
+          console.log(`Fetched ${json.data.length} products.`);
+        }
+      } catch (err) {
+        console.error("Failed to fetch products from API, using fallback preseeded data:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchProducts();
+  }, []);
 
   const filteredProducts = (() => {
+    const activeProductList = apiProducts.length > 0 ? apiProducts : products;
     let list = activeCategory === "All"
-      ? products
-      : products.filter((p) => p.categories.some((c) => c.toLowerCase().includes(activeCategory.toLowerCase())));
+      ? activeProductList
+      : activeProductList.filter((p) => {
+          const cats = p.categories || (p.category ? [p.category] : []);
+          return cats.some((c: string) => c.toLowerCase().includes(activeCategory.toLowerCase()));
+        });
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
+      list = list.filter((p) => {
+        const cats = p.categories || (p.category ? [p.category] : []);
+        const tagline = p.tagline || p.description || p.about || "";
+        return p.name.toLowerCase().includes(q) || tagline.toLowerCase().includes(q) || cats.some((c: string) => c.toLowerCase().includes(q));
+      });
     }
     return list;
   })();
@@ -793,66 +824,85 @@ export default function ProductsPage() {
 
             {/* Product List */}
             <section className="px-4 sm:px-6 lg:px-10 pb-10">
-              {filteredProducts.map((product, index) => (
-                <div key={product.id}>
-                  {/* Product Row */}
-                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-start sm:items-center gap-3 sm:gap-4 py-3.5 border-b border-[#EFEDF0] px-1 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
-                    {/* Logo */}
-                    <div className="gp-logo flex-shrink-0">
-                      <img src={`https://www.google.com/s2/favicons?sz=128&domain=${product.domain}`} alt={product.name} className="w-[36px] h-[36px] sm:w-[46px] sm:h-[46px] rounded-[10px] sm:rounded-[13px]" />
-                    </div>
+              {isLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
+                  <div className="w-8 h-8 rounded-full border-4 border-[#EFEDF0] border-t-[#EF3050] animate-spin" />
+                  <span className="text-sm font-medium text-[#74778A]">Loading live products...</span>
+                </div>
+              ) : (
+                filteredProducts.map((product, index) => {
+                  const logoDomain = product.domain || (product.website ? new URL(product.website).hostname : "google.com");
+                  const logoUrl = product.logoUrl || `https://www.google.com/s2/favicons?sz=128&domain=${logoDomain}`;
+                  const tagline = product.tagline || product.description || product.about || "An AI Product.";
+                  const categoriesList = product.categories || (product.category ? [product.category] : ["AI Tool"]);
+                  
+                  const isFeatured = product.isFeatured || false;
+                  const pricingText = product.pricingModel ? `✨ ${product.pricingModel}` : "";
+                  const badgeText = product.badge || (isFeatured ? "🔥 Featured" : pricingText);
+                  
+                  const likes = product.likes || (product.confidenceScore ? `${Math.round(product.confidenceScore * 100)}% Match` : "0");
+                  const comments = product.comments || "0";
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
-                        <span className="gp-name text-[14px] sm:text-[15px] font-bold text-[#15161A]">{product.name}</span>
-                      </div>
-                      <p className="text-[12px] sm:text-[13px] text-[#74778A] mb-1.5 sm:mb-2 line-clamp-1 sm:line-clamp-none">{product.tagline}</p>
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        {product.categories.map((cat: string) => (
-                          <span key={cat} className="px-2.5 py-0.5 rounded-[7px] text-[11.5px] font-semibold" style={{ background: "#EEF1F8", color: "#5C6B8A" }}>
-                            {cat}
-                          </span>
-                        ))}
-                        {product.badge && (() => {
-                          const isPurple = product.badge.includes("Top rated") || product.badge.includes("Fastest growing");
-                          return (
-                            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold"
-                              style={isPurple ? { background: "#F1ECFE", color: "#7C3AED" } : { background: "#E7F8EF", color: "#13A555" }}>
-                              {product.badge}
+                  return (
+                    <div key={product.id}>
+                      {/* Product Row */}
+                      <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-start sm:items-center gap-3 sm:gap-4 py-3.5 border-b border-[#EFEDF0] px-1 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
+                        {/* Logo */}
+                        <div className="gp-logo flex-shrink-0">
+                          <img src={logoUrl} alt={product.name} className="w-[36px] h-[36px] sm:w-[46px] sm:h-[46px] rounded-[10px] sm:rounded-[13px] object-contain" />
+                        </div>
+
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
+                            <span className="gp-name text-[14px] sm:text-[15px] font-bold text-[#15161A]">{product.name}</span>
+                          </div>
+                          <p className="text-[12px] sm:text-[13px] text-[#74778A] mb-1.5 sm:mb-2 line-clamp-1 sm:line-clamp-none">{tagline}</p>
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                            {categoriesList.map((cat: string) => (
+                              <span key={cat} className="px-2.5 py-0.5 rounded-[7px] text-[11.5px] font-semibold" style={{ background: "#EEF1F8", color: "#5C6B8A" }}>
+                                {cat}
+                              </span>
+                            ))}
+                            {badgeText && (() => {
+                              const isPurple = badgeText.includes("Top rated") || badgeText.includes("Fastest growing") || badgeText.includes("Featured");
+                              return (
+                                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold"
+                                  style={isPurple ? { background: "#F1ECFE", color: "#7C3AED" } : { background: "#E7F8EF", color: "#13A555" }}>
+                                  {badgeText}
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          {/* Mobile stats */}
+                          <div className="sm:hidden flex items-center gap-3 mt-1.5">
+                            <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5"><path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z"/></svg>
+                              {likes}
                             </span>
-                          );
-                        })()}
-                      </div>
-                      {/* Mobile stats */}
-                      <div className="sm:hidden flex items-center gap-3 mt-1.5">
-                        <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5"><path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z"/></svg>
-                          {product.likes}
-                        </span>
-                        <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
-                          {product.comments}
-                        </span>
-                      </div>
-                    </div>
+                            <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
+                              {comments}
+                            </span>
+                          </div>
+                        </div>
 
-                    {/* Stats — horizontal, hidden on mobile */}
-                    <div className="hidden sm:flex items-center gap-5 flex-shrink-0">
-                      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5">
-                          <path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z" />
-                        </svg>
-                        {product.likes}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8">
-                          <path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5" />
-                        </svg>
-                        {product.comments}
-                      </div>
-                    </div>
-                  </Link>
+                        {/* Stats — horizontal, hidden on mobile */}
+                        <div className="hidden sm:flex items-center gap-5 flex-shrink-0">
+                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5">
+                              <path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z" />
+                            </svg>
+                            {likes}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8">
+                              <path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5" />
+                            </svg>
+                            {comments}
+                          </div>
+                        </div>
+                      </Link>
 
                   {/* Sponsored Card after item 5 */}
                   {index === 4 && (
@@ -886,7 +936,9 @@ export default function ProductsPage() {
                     </div>
                   )}
                 </div>
-              ))}
+              );
+            })
+          )}
 
               {/* Load More */}
               <div className="flex justify-center mt-8">

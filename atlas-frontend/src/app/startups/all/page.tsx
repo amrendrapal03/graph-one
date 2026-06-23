@@ -2,7 +2,8 @@
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Navbar from "@/components/layout/Navbar";
+import Sidebar from "@/components/layout/Sidebar";
+import TopBar from "@/components/layout/TopBar";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import Badge from "@/components/ui/Badge";
 import { ALL_STARTUPS, CATEGORIES, type Startup } from "@/data/startups";
@@ -217,9 +218,11 @@ function AllStartupsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      <div className="pt-16">
+    // NEW
+    <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+      <Sidebar />
+      <TopBar />
+      <div className="lg:pl-[200px] pt-[56px]">
 
         {/* ── HERO ──────────────────────────────────────────────────── */}
         <section className="relative overflow-hidden bg-white px-4 md:px-8 pt-12 pb-10 max-w-[1400px] mx-auto">
@@ -437,9 +440,9 @@ function AllStartupsContent() {
             </div>
           )}
         </main>
-        <Footer plClassName="lg:pl-0" />
+        
       </div>
-
+          <Footer />
     </div>
   );
 }

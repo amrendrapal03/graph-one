@@ -1,0 +1,233 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
+import type { PrismaClient } from "@prisma/client";
+import type {
+  AuthRepository,
+  UserRecord,
+  SessionRecord,
+} from "../src/modules/auth/repository.js";
+import { AuthService } from "../src/modules/auth/service.js";
+import { createAuthRoutes } from "../src/modules/auth/routes.js";
+import { hashPassword } from "../src/modules/auth/utils.js";
+import { ModuleError } from "../src/modules/admin-review/errors.js";
+import type { Env } from "../src/config/db.js";
+import { UserRole,UserPlan} from "@prisma/client";
+
+const now = new Date("2026-06-18T00:00:00.000Z");
+const future = new Date("2026-06-25T00:00:00.000Z");
+
+const testEnv: Env = {
+  DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+  ADMIN_TOKEN: "test-admin-token",
+  INGESTION_TOKEN: "test-ingestion-token",
+};
+
+const TEST_PASSWORD = "securepass123";
+let realPasswordHash: string;
+
+function userRecord(overrides: Partial<UserRecord> = {}): UserRecord {
+  return {
+    id: "user-1",
+    email: "alice@example.com",
+    passwordHash: realPasswordHash,
+    name: "Alice",
+    imageUrl: null,
+    role: UserRole.USER,
+    plan: UserPlan.FREE,
+    createdAt: now,
+    ...overrides,
+  };
+}
+
+function sessionRecord(overrides: Partial<SessionRecord> = {}): SessionRecord {
+  return {
+    id: "session-1",
+    userId: "user-1",
+    tokenHash: "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+    expiresAt: future,
+    createdAt: now,
+    ...overrides,
+  };
+}
+
+function mockRepository(): AuthRepository {
+  return {
+    findUserByEmail: vi.fn(async () => null),
+    findUserById: vi.fn(async () => null),
+    createUser: vi.fn(async (data) => ({
+      id: "user-1",
+      email: data.email,
+      passwordHash: data.passwordHash,
+      name: null,
+      imageUrl: null,
+      role: UserRole.USER,
+      plan: UserPlan.FREE,
+      createdAt: now,
+    })),
+    createSession: vi.fn(async (data) => ({
+      id: "session-1",
+      userId: data.userId,
+      tokenHash: data.tokenHash,
+      expiresAt: data.expiresAt,
+      createdAt: now,
+    })),
+    findSessionByTokenHash: vi.fn(async () => null),
+    deleteSession: vi.fn(async () => {}),
+  };
+}
+
+type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } };
+
+function buildTestApp(repo: AuthRepository) {
+  const service = new AuthService(repo);
+  const routes = createAuthRoutes(() => service);
+
+  const app = new Hono<AppEnv>();
+
+  app.onError((error, c) => {
+    if (error instanceof ModuleError) {
+      return c.json(
+        {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details === undefined ? {} : { details: error.details }),
+          },
+        },
+        error.statusCode as any,
+      );
+    }
+    throw error;
+  });
+
+  app.route("/api/v1/auth", routes);
+  return app;
+}
+
+function request(
+  app: ReturnType<typeof buildTestApp>,
+  path: string,
+  init?: RequestInit,
+  env: Env = testEnv,
+) {
+  return app.request(path, init, env);
+}
+
+describe("auth routes", () => {
+  beforeAll(async () => {
+    realPasswordHash = await hashPassword(TEST_PASSWORD);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("register returns 201 with user and session token", async () => {
+    const repo = mockRepository();
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "alice@example.com", password: "securepass123" }),
+    });
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as any;
+    expect(body.data.user.email).toBe("alice@example.com");
+    expect(body.data.user.id).toBe("user-1");
+    expect(typeof body.data.sessionToken).toBe("string");
+    expect(body.data.sessionToken.length).toBeGreaterThan(0);
+    expect(vi.mocked(repo.createUser)).toHaveBeenCalledOnce();
+    expect(vi.mocked(repo.createSession)).toHaveBeenCalledOnce();
+  });
+
+  it("duplicate register returns 409 USER_ALREADY_EXISTS", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findUserByEmail).mockResolvedValue(userRecord());
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "alice@example.com", password: "securepass123" }),
+    });
+
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as any;
+    expect(body.error.code).toBe("USER_ALREADY_EXISTS");
+    expect(vi.mocked(repo.createUser)).not.toHaveBeenCalled();
+  });
+
+  it("login returns 200 with user and session token", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findUserByEmail).mockResolvedValue(userRecord());
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "alice@example.com", password: "securepass123" }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as any;
+    expect(body.data.user.email).toBe("alice@example.com");
+    expect(typeof body.data.sessionToken).toBe("string");
+    expect(vi.mocked(repo.createSession)).toHaveBeenCalledOnce();
+  });
+
+  it("login with invalid password returns 401 INVALID_CREDENTIALS", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findUserByEmail).mockResolvedValue(
+      userRecord({
+        passwordHash:
+          "pbkdf2:sha256:100000:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      }),
+    );
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "alice@example.com", password: "wrongpassword" }),
+    });
+
+    expect(response.status).toBe(401);
+    const body = (await response.json()) as any;
+    expect(body.error.code).toBe("INVALID_CREDENTIALS");
+    expect(vi.mocked(repo.createSession)).not.toHaveBeenCalled();
+  });
+
+  it("me returns 200 with the authenticated user", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/me", {
+      headers: { Authorization: "Bearer test-token-for-me" },
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as any;
+    expect(body.data.user.id).toBe("user-1");
+    expect(body.data.user.email).toBe("alice@example.com");
+  });
+
+  it("logout returns 200 with success message", async () => {
+    const repo = mockRepository();
+    vi.mocked(repo.findSessionByTokenHash).mockResolvedValue(sessionRecord());
+    const app = buildTestApp(repo);
+
+    const response = await request(app, "/api/v1/auth/logout", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-token-for-logout" },
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as any;
+    expect(body.data.message).toBe("Logged out.");
+    expect(vi.mocked(repo.deleteSession)).toHaveBeenCalledWith("session-1");
+  });
+});

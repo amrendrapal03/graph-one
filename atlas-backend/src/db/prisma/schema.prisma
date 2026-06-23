@@ -31,8 +31,10 @@ model Startup {
   publishedAt         DateTime?
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
-  categories          Category[]
+  primaryCategory     Category? @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  categories          Category[] @relation("StartupCategories")
   jobs                Job[]
+  products            Product[]
 
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
@@ -70,6 +72,13 @@ enum EntityType {
   FUNDING_ROUND
   JOB
   RESEARCH_REPORT
+}
+
+enum PricingModel {
+  FREE
+  FREEMIUM
+  PAID
+  ENTERPRISE
 }
 
 enum ClaimReviewStatus {
@@ -116,6 +125,17 @@ enum OutboxStatus {
   PROCESSING
   COMPLETED
   FAILED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserPlan {
+  FREE
+  PRO
+  ENTERPRISE
 }
 
 enum InvestorType {
@@ -170,6 +190,115 @@ enum FundingStage {
   PUBLIC
 }
 
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  passwordHash String?
+  name         String?
+  imageUrl     String?
+
+  role UserRole @default(USER)
+  plan UserPlan @default(FREE)
+
+  sessions    Session[]
+  apiKeys     ApiKey[]
+  comments    NewsComment[]
+  newsVotes   NewsArticleVote[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum NewsletterStatus {
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+model NewsComment {
+  id        String   @id @default(cuid())
+  articleId String
+  parentId  String?
+  userId    String
+  userName  String
+  text      String
+  points    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  article NewsArticle   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  parent  NewsComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies NewsComment[] @relation("CommentReplies")
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, createdAt])
+  @@index([parentId])
+  @@index([userId])
+  @@map("news_comments")
+}
+
+model NewsArticleVote {
+  id        String   @id @default(cuid())
+  articleId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@map("news_article_votes")
+}
+
+model NewsletterSubscription {
+  id                String           @id @default(cuid())
+  email             String           @unique
+  status            NewsletterStatus @default(ACTIVE)
+  unsubscribeToken  String           @unique
+  unsubscribedAt    DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([status])
+  @@map("newsletter_subscriptions")
+}
+
+model Session {
+  id             String    @id @default(cuid())
+  userId         String
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  lastAccessedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([prefix])
+}
+
 model Category {
   id              String  @id @default(uuid())
   name            String  @unique
@@ -179,7 +308,8 @@ model Category {
   metaDescription String?
 
   jobs     Job[]
-  startups Startup[]
+  primaryForStartups  Startup[] @relation("PrimaryCategory")
+  startups            Startup[] @relation("StartupCategories")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -191,24 +321,23 @@ model Job {
   id         String    @id @default(uuid())
   slug       String    @unique
   title      String
-  roleFamily String? // Added: Crucial for "AI Engineering" vs "Research" filtering
-  seniority  String? // Added: e.g., "Senior", "Lead"
+  roleFamily String?
+  seniority  String?
   status     JobStatus @default(ACTIVE)
 
-  salaryMinUsd Int? // Standardized to USD per PRD
+  salaryMinUsd Int?
   salaryMaxUsd Int?
 
   isRemote  Boolean @default(false)
-  sourceUrl String // Replaces applyUrl to act as the source of truth
+  sourceUrl String
 
   postedAt  DateTime  @default(now())
-  expiresAt DateTime? // Added: Required for the Job Freshness Cron job
+  expiresAt DateTime?
 
-  // Foreign keys
   startupId String
   startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
 
-  locationId String? // Changed to relation instead of raw string
+  locationId String?
   location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   categoryId String?
@@ -218,20 +347,20 @@ model Job {
   updatedAt DateTime @updatedAt
 
   @@index([startupId])
-  @@index([roleFamily]) // Added index for fast job filtering
+  @@index([roleFamily])
   @@index([isRemote])
   @@index([status])
-  @@index([postedAt]) // Added index for cron job freshness checks
+  @@index([postedAt])
 }
 
 model DuplicateCandidate {
   id             String    @id @default(cuid())
-  entityType     String // e.g., "JOB"
-  entityIdA      String // Existing active job ID
-  entityIdB      String // New incoming job ID
-  matchScore     Float // e.g., 0.95
-  matchingFields Json // e.g., { "title": "AI Engineer", "startupId": "123" }
-  status         String    @default("PENDING") // PENDING, RESOLVED_MERGE, RESOLVED_IGNORE
+  entityType     String
+  entityIdA      String
+  entityIdB      String
+  matchScore     Float
+  matchingFields Json
+  status         String    @default("PENDING")
   resolvedBy     String?
   resolvedAt     DateTime?
   createdAt      DateTime  @default(now())
@@ -259,10 +388,13 @@ model NewsArticle {
   relevanceScore  Float?
   confidenceScore Float?
   duplicateOfId   String?
+  upvoteCount     Int               @default(0)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
   entityLinks NewsEntityLink[]
+  comments    NewsComment[]
+  votes       NewsArticleVote[]
 
   @@index([status])
   @@index([publishedAt])
@@ -316,6 +448,7 @@ model Source {
   updatedAt        DateTime       @updatedAt
   claims           SourceClaim[]
   runs             IngestionRun[]
+  products         Product[]
 
   @@index([sourceType, isActive])
 }
@@ -574,4 +707,52 @@ model StartupFounder {
   @@index([founderId])
   @@index([startupId])
   @@map("startup_founders")
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  startupId       String
+  sourceId        String?
+  name            String
+  slug            String        @unique
+  description     String?       @db.Text
+  about           String?       @db.Text
+  website         String?
+  logoUrl         String?
+  category        String?
+  pricingModel    PricingModel?
+  launchDate      DateTime?
+  screenshotUrls  String[]
+  features        String[]
+  sourceUrl       String?
+  confidenceScore Float?
+  rawValues       Json?
+  isVerified      Boolean       @default(false)
+  isFeatured      Boolean       @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  startup          Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  source           Source?              @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  alternativesFrom ProductAlternative[] @relation("ProductFrom")
+  alternativesTo   ProductAlternative[] @relation("ProductTo")
+
+  @@index([startupId])
+  @@index([sourceId])
+  @@index([category])
+  @@index([pricingModel])
+  @@index([deletedAt])
+  @@map("products")
+}
+
+model ProductAlternative {
+  productFromId String
+  productToId   String
+
+  productFrom Product @relation("ProductFrom", fields: [productFromId], references: [id], onDelete: Cascade)
+  productTo   Product @relation("ProductTo", fields: [productToId], references: [id], onDelete: Cascade)
+
+  @@id([productFromId, productToId])
+  @@map("product_alternatives")
 }

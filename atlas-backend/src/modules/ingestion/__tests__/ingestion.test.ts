@@ -6,6 +6,8 @@ const {
   mockIngestionRun,
   mockSourceClaim,
   mockAdminReviewItem,
+  mockStartup,
+  mockProduct,
   mockPrisma,
 } = vi.hoisted(() => {
   const mockSource = {
@@ -42,11 +44,27 @@ const {
     createMany: vi.fn(),
   };
 
+  const mockStartup = {
+    findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    upsert: vi.fn(),
+  };
+
+  const mockProduct = {
+    findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+  };
+
   const mockPrisma = {
     source: mockSource,
     ingestionRun: mockIngestionRun,
     sourceClaim: mockSourceClaim,
     adminReviewItem: mockAdminReviewItem,
+    startup: mockStartup,
+    product: mockProduct,
     $transaction: vi.fn(),
   };
 
@@ -55,6 +73,8 @@ const {
     mockIngestionRun,
     mockSourceClaim,
     mockAdminReviewItem,
+    mockStartup,
+    mockProduct,
     mockPrisma,
   };
 });
@@ -501,6 +521,223 @@ describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
     expect(mockReply.statusCode).toBe(400);
     expect(mockReply.body.error).toBe('VALIDATION_ERROR');
     expect(mockReply.body.details).toBeInstanceOf(Array);
+  });
+
+  it('resolves a startup slug and routes PRODUCT records through the Product port', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: {
+        name: 'OpenAI Product Page',
+        url: 'https://openai.com/chatgpt',
+        isOfficial: true,
+        credibilityScore: 0.98,
+      },
+      content: {
+        startupSlug: 'openai',
+        name: 'ChatGPT',
+        slug: 'chatgpt',
+        description: 'A conversational AI assistant.',
+        website: 'https://chatgpt.com',
+        pricingModel: 'FREEMIUM',
+        sourceUrl: 'https://openai.com/chatgpt',
+        confidenceScore: 0.96,
+        rawValues: { pricing: 'Free and paid plans' },
+      },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'OpenAI Product Page',
+      rootUrl: 'https://openai.com/chatgpt',
+    });
+    mockStartup.findUnique.mockResolvedValue({ id: 'startup-1', slug: 'openai' });
+
+    const mockProductPort = {
+      upsertProduct: vi.fn().mockResolvedValue({
+        product: { id: 'product-1', slug: 'chatgpt' },
+        action: 'created',
+      }),
+    };
+    const mockContext = {
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+      mockProductPort as any,
+    ) as any;
+
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startupId: 'startup-1',
+        sourceId: 'source-1',
+        name: 'ChatGPT',
+        slug: 'chatgpt',
+        confidenceScore: 0.96,
+      }),
+    );
+    expect(response.data).toEqual(
+      expect.objectContaining({
+        success: true,
+        record_type: 'PRODUCT',
+        action: 'product_created',
+        product_id: 'product-1',
+      }),
+    );
+  });
+
+  it('auto-creates an unpublished STUB startup when a PRODUCT startup is missing', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: { name: 'Acme Product Page', url: 'https://acme.example/product' },
+      content: {
+        startupId: 'missing-startup-id',
+        startupName: 'Acme AI',
+        name: 'Acme Assistant',
+      },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Acme Product Page',
+      rootUrl: 'https://acme.example/product',
+    });
+    mockStartup.findUnique.mockResolvedValue(null);
+    mockStartup.findFirst.mockResolvedValue(null);
+    mockStartup.upsert.mockResolvedValue({
+      id: 'stub-startup-1',
+      name: 'Acme AI',
+      slug: 'acme-ai',
+      status: 'STUB',
+    });
+
+    const mockProductPort = {
+      upsertProduct: vi.fn().mockResolvedValue({
+        product: { id: 'product-1', slug: 'acme-assistant' },
+        action: 'created',
+      }),
+    };
+    const mockContext = {
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+      mockProductPort as any,
+    ) as any;
+
+    expect(mockStartup.upsert).toHaveBeenCalledWith({
+      where: { slug: 'acme-ai' },
+      update: {},
+      create: expect.objectContaining({
+        name: 'Acme AI',
+        slug: 'acme-ai',
+        status: 'STUB',
+        publishedAt: null,
+      }),
+    });
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ startupId: 'stub-startup-1' }),
+    );
+    expect(response.data).toEqual(
+      expect.objectContaining({ success: true, action: 'product_created' }),
+    );
+  });
+
+  it('uses an atomic startup upsert for concurrent PRODUCT ingestion', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: { name: 'Concurrent Source', url: 'https://concurrent.example/product' },
+      content: { startupName: 'Concurrent AI', name: 'Concurrent Product' },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Concurrent Source',
+      rootUrl: 'https://concurrent.example/product',
+    });
+    mockStartup.findFirst.mockResolvedValue(null);
+    mockStartup.upsert.mockResolvedValue({
+      id: 'shared-stub-id',
+      name: 'Concurrent AI',
+      slug: 'concurrent-ai',
+      status: 'STUB',
+    });
+    const mockProductPort = {
+      upsertProduct: vi.fn().mockResolvedValue({
+        product: { id: 'product-1', slug: 'concurrent-product' },
+        action: 'created',
+      }),
+    };
+    const makeContext = () => ({
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any);
+
+    await Promise.all([
+      submitCrawlerRecordHandler(
+        makeContext(),
+        { upsertNewsArticle: vi.fn() } as any,
+        { createSourceClaim: vi.fn() } as any,
+        mockProductPort as any,
+      ),
+      submitCrawlerRecordHandler(
+        makeContext(),
+        { upsertNewsArticle: vi.fn() } as any,
+        { createSourceClaim: vi.fn() } as any,
+        mockProductPort as any,
+      ),
+    ]);
+
+    expect(mockStartup.upsert).toHaveBeenCalledTimes(2);
+    expect(mockStartup.create).not.toHaveBeenCalled();
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledTimes(2);
+    expect(mockProductPort.upsertProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ startupId: 'shared-stub-id' }),
+    );
+  });
+
+  it('rejects PRODUCT records when a missing startup has no name for a STUB', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'PRODUCT',
+      source: { name: 'Example', url: 'https://example.com' },
+      content: { startupSlug: 'missing', name: 'Missing Product' },
+      collectedAt: '2026-06-20T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Example',
+      rootUrl: 'https://example.com',
+    });
+    mockStartup.findUnique.mockResolvedValue(null);
+
+    const mockContext = {
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(mockContext) as any;
+
+    expect(response.status).toBe(422);
+    expect(response.data.error).toBe('PRODUCT_STARTUP_NOT_FOUND');
   });
 
   it('stores crawler credibility scores using the database decimal scale', async () => {

@@ -12,10 +12,18 @@ import {
   SubmitClaimsSchema,
   CrawlerEnvelopeSchema,
 } from './ingestion.schema.js';
-import type { NewsIngestionPort, SourceClaimPort, NewsUpsertInput, ResolvedSourceClaimInput } from './ingestion.types.js';
+import type {
+  NewsIngestionPort,
+  NewsUpsertInput,
+  ProductIngestionPort,
+  ProductUpsertInput,
+  ResolvedSourceClaimInput,
+  SourceClaimPort,
+} from './ingestion.types.js';
 import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
 import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
+import { upsertProductFromIngestion } from '../products/product.service.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -231,7 +239,8 @@ export async function resolveEntityId(
  */
 async function resolveOrCreateSource(
   prisma: PrismaClient,
-  sourcePayload: { name: string; url: string; credibilityScore?: number }
+  sourcePayload: { name: string; url: string; credibilityScore?: number },
+  sourceType: 'news' | 'website',
 ) {
   let dbSource = await prisma.source.findUnique({
     where: { name: sourcePayload.name },
@@ -241,7 +250,7 @@ async function resolveOrCreateSource(
     dbSource = await prisma.source.create({
       data: {
         name: sourcePayload.name,
-        sourceType: 'news',
+        sourceType,
         rootUrl: sourcePayload.url,
         credibilityScore: sourcePayload.credibilityScore ?? 0.8,
         robotsPolicy: 'allowed',
@@ -251,6 +260,54 @@ async function resolveOrCreateSource(
     });
   }
   return dbSource;
+}
+
+async function resolveProductStartup(
+  prisma: PrismaClient,
+  identity: {
+    startupId?: string | undefined;
+    startupSlug?: string | undefined;
+    startupName?: string | undefined;
+  },
+) {
+  if (identity.startupId) {
+    const startup = await prisma.startup.findUnique({ where: { id: identity.startupId } });
+    if (startup) return startup;
+  }
+  if (identity.startupSlug) {
+    const startup = await prisma.startup.findUnique({ where: { slug: identity.startupSlug } });
+    if (startup) return startup;
+  }
+  if (identity.startupName) {
+    const startup = await prisma.startup.findFirst({
+      where: { name: { equals: identity.startupName, mode: 'insensitive' } },
+    });
+    if (startup) return startup;
+  }
+
+  const startupName = identity.startupName?.trim();
+  if (!startupName) return null;
+
+  const slugSource = identity.startupSlug?.trim() || startupName;
+  const normalizedSlug = slugSource
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const startupSlug = normalizedSlug
+    || `startup-${createHash('sha256').update(startupName).digest('hex').slice(0, 10)}`;
+
+  return prisma.startup.upsert({
+    where: { slug: startupSlug },
+    update: {},
+    create: {
+      name: startupName,
+      slug: startupSlug,
+      status: 'STUB',
+      dataQualityScore: 0,
+      profileCompleteness: 0,
+      publishedAt: null,
+    },
+  });
 }
 
 // Controller Hono Handlers
@@ -433,7 +490,8 @@ export async function getPipelineStatsHandler(c: HonoContext) {
 export async function submitCrawlerRecordHandler(
   c: HonoContext,
   newsPort?: NewsIngestionPort,
-  claimsPort?: SourceClaimPort
+  claimsPort?: SourceClaimPort,
+  productPort?: ProductIngestionPort,
 ) {
   const prisma = c.var.prisma;
   try {
@@ -449,7 +507,11 @@ export async function submitCrawlerRecordHandler(
     if (source.credibilityScore !== undefined) {
       sourceParam.credibilityScore = source.credibilityScore;
     }
-    const dbSource = await resolveOrCreateSource(prisma, sourceParam);
+    const dbSource = await resolveOrCreateSource(
+      prisma,
+      sourceParam,
+      recordType === 'NEWS_ARTICLE' ? 'news' : 'website',
+    );
 
     // 2. Resolve related entity names to database IDs
     const resolvedEntities: Array<{ entityType: any; entityName: string; entityId?: string }> = [];
@@ -516,6 +578,12 @@ export async function submitCrawlerRecordHandler(
         return result.claim;
       },
     };
+
+    const activeProductPort: ProductIngestionPort = productPort || {
+      upsertProduct: async (input) => upsertProductFromIngestion(prisma, input),
+    };
+
+    let productResult: Awaited<ReturnType<ProductIngestionPort['upsertProduct']>> | undefined;
 
     // 3. Handle routing by Record Type
     if (recordType === 'NEWS_ARTICLE') {
@@ -616,6 +684,160 @@ export async function submitCrawlerRecordHandler(
       })
     }
 
+if (recordType === 'STARTUP') {
+  const { content } = envelope;
+
+  const existing = await prisma.startup.findFirst({
+    where: { name: { equals: content.name, mode: 'insensitive' } }
+  });
+
+  const slug = (content.slug ?? content.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Build the data object once, reused for both create and the STUB-promotion update
+  const startupData: Record<string, any> = {
+    name: content.name,
+    status: 'ACTIVE',
+  };
+if (content.hqLocation) {
+  const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
+  console.log(locationId)
+  if (locationId) startupData.hqLocationId = locationId;
+}
+
+// Resolve categories (array of names) for the many-to-many relation
+let categoryConnect: { id: string }[] = [];
+if (content.categories && Array.isArray(content.categories)) {
+  for (const catName of content.categories) {
+    const catId = await resolveOrCreateCategory(prisma, catName);
+    if (catId) categoryConnect.push({ id: catId });
+  }
+}
+
+// Resolve single primary category, if your schema truly has a scalar primaryCategoryId
+if (content.primaryCategory) {
+  const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
+  if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
+}
+
+  if (content.legalName !== undefined) startupData.legalName = content.legalName;
+  if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
+  if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
+  if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
+  if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
+  if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
+  if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
+  if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
+  if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
+  if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
+  if (content.hqLocationId !== undefined) startupData.hqLocationId = content.hqLocationId;
+  if (content.primaryCategoryId !== undefined) startupData.primaryCategoryId = content.primaryCategoryId;
+
+  startupData.lastVerifiedAt = new Date();
+
+  let startup;
+  let action: string;
+
+  if (existing) {
+    if (existing.status === 'STUB') {
+      // Promote STUB → ACTIVE, fill in real data
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
+      });
+      action = 'stub_promoted';
+      console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
+    } else {
+      // Already a real profile — just refresh fields (don't overwrite status)
+      const { status, ...updateData } = startupData;
+      startup = await prisma.startup.update({
+        where: { id: existing.id },
+        data: {
+      ...startupData,
+      ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+    },
+      });
+      action = 'updated';
+    }
+  } else {
+    startup = await prisma.startup.create({
+      data: {
+        name: content.name,
+        slug,
+        publishedAt: new Date(),
+        ...startupData,
+        ...(categoryConnect.length > 0 && {
+        categories: { connect: categoryConnect }
+      }),
+      },
+    });
+    action = 'created';
+  }
+
+  return c.json({
+    success: true,
+    record_type: 'STARTUP',
+    action,
+    startup_id: startup.id,
+    startup_slug: startup.slug,
+    source_id: dbSource.id,
+    claims_count: 0,
+  }, 200);
+}
+
+
+
+    if (recordType === 'PRODUCT') {
+      const { content } = envelope;
+      const startup = await resolveProductStartup(prisma, content);
+
+      if (!startup) {
+        throw new ingestionService.IngestionError(
+          'PRODUCT_STARTUP_NOT_FOUND',
+          'The product could not be matched to an existing startup.',
+          422,
+          {
+            startupId: content.startupId ?? null,
+            startupSlug: content.startupSlug ?? null,
+            startupName: content.startupName ?? null,
+          },
+        );
+      }
+
+      const productInput: ProductUpsertInput = {
+        startupId: startup.id,
+        sourceId: dbSource.id,
+        name: content.name,
+        screenshotUrls: content.screenshotUrls,
+        features: content.features,
+      };
+
+      if (content.slug !== undefined) productInput.slug = content.slug;
+      if (content.description !== undefined) productInput.description = content.description;
+      if (content.about !== undefined) productInput.about = content.about;
+      if (content.website !== undefined) productInput.website = content.website;
+      if (content.logoUrl !== undefined) productInput.logoUrl = content.logoUrl;
+      if (content.category !== undefined) productInput.category = content.category;
+      if (content.pricingModel !== undefined) productInput.pricingModel = content.pricingModel;
+      if (content.launchDate !== undefined) productInput.launchDate = content.launchDate;
+      productInput.sourceUrl = content.sourceUrl ?? source.url;
+      if (content.confidenceScore !== undefined) {
+        productInput.confidenceScore = content.confidenceScore;
+      }
+      if (content.rawValues !== undefined) productInput.rawValues = content.rawValues;
+
+      productResult = await activeProductPort.upsertProduct(productInput);
+    }
+
     // 4. Resolve and route extracted claims
     const submittedClaims = [];
     for (const claim of extractedClaims) {
@@ -640,6 +862,8 @@ export async function submitCrawlerRecordHandler(
 
       if (recordType === 'NEWS_ARTICLE') {
         claimInput.sourceUrl = envelope.content.url;
+      } else if (recordType === 'PRODUCT') {
+        claimInput.sourceUrl = envelope.content.sourceUrl ?? source.url;
       } else if (source.url !== undefined) {
         claimInput.sourceUrl = source.url;
       }
@@ -653,11 +877,87 @@ export async function submitCrawlerRecordHandler(
       record_type: recordType,
       source_id: dbSource.id,
       claims_count: submittedClaims.length,
+      ...(productResult === undefined
+        ? {}
+        : {
+            action: `product_${productResult.action}`,
+            product_id: productResult.product.id,
+            product_slug: productResult.product.slug,
+          }),
     }, 200);
   } catch (err: any) {
     if (err instanceof ZodError) {
       return c.json({ error: 'VALIDATION_ERROR', details: err.issues }, 400);
     }
+    if (err instanceof ingestionService.IngestionError) {
+      return c.json(
+        { error: err.code, message: err.message, details: err.details },
+        err.statusCode as any,
+      );
+    }
     throw err;
   }
+}
+
+
+
+async function resolveOrCreateCategory(
+  prisma: PrismaClient,
+  categoryName: string
+): Promise<string | null> {
+  if (!categoryName?.trim()) return null;
+
+  const existing = await prisma.category.findFirst({
+    where: { name: { equals: categoryName, mode: 'insensitive' } }
+  });
+
+  if (existing) return existing.id;
+
+  const slug = categoryName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const created = await prisma.category.create({
+    data: { name: categoryName, slug }
+  });
+
+  return created.id;
+}
+
+
+async function resolveOrCreateLocation(
+  prisma: PrismaClient,
+  locationInput: { city?: string | undefined; country?: string | undefined; countryCode?: string | undefined; raw?: string | undefined }
+): Promise<string | null> {
+  if (!locationInput.city && !locationInput.raw) return null;
+
+  const city = locationInput.city ?? locationInput.raw ?? '';
+  const country = locationInput.country ?? '';
+
+  // Try to find existing location by city + country
+  const existing = await prisma.location.findFirst({
+    where: {
+      city: { equals: city, mode: 'insensitive' },
+      ...(country && { country: { equals: country, mode: 'insensitive' } }),
+    },
+  });
+
+  if (existing) return existing.id;
+
+  const slug = `${city}-${country || 'unknown'}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  // Create new location
+  const created = await prisma.location.create({
+    data: {
+      slug,
+      city,
+      country: country || 'Unknown',
+    },
+  });
+
+  return created.id;
 }

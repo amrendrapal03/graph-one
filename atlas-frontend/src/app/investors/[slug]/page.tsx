@@ -1,4 +1,5 @@
 "use client";
+export const runtime = 'edge';
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";

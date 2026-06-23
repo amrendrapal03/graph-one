@@ -365,31 +365,28 @@ function Hero({
   return (
     <section className="mt-9 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_0.96fr] lg:items-start">
       <div className="grid grid-cols-1 gap-7 sm:grid-cols-[176px_1fr]">
-        <div className="flex h-[176px] w-[176px] items-center justify-center rounded-[14px] border border-[#e8ebf2] bg-white shadow-[0_18px_45px_rgba(15,23,42,0.10)]">
+        <div className="flex h-[176px] w-[176px] mx-auto sm:mx-0 items-center justify-center rounded-[14px] border border-[#e8ebf2] bg-white shadow-[0_18px_45px_rgba(15,23,42,0.10)]">
           <SequoiaLogo />
         </div>
 
-        <div className="pt-0.5">
+        <div className="pt-0.5 text-center sm:text-left">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ddf8eb] px-3 py-1.5 text-[11px] font-extrabold text-[#00a862]">
             <VerifiedInvestorIcon />
             Verified Investor
           </div>
 
-          <div className="mt-5">
-            <h1 className="text-[34px] font-black leading-[1.1] tracking-[-0.045em] text-[#05060a] sm:text-[42px] lg:text-[46px]">
+          <div className="mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
+            <h1 className="text-[30px] sm:text-[40px] lg:text-[44px] font-black leading-[1.1] tracking-[-0.045em] text-[#05060a]">
               Sequoia Capital
             </h1>
-          </div>
-
-          <div className="mt-3">
             <VerifiedSeal />
           </div>
 
-          <p className="mt-5 text-[15px] font-extrabold tracking-[-0.025em] text-[#1d2534]">
+          <p className="mt-4 text-[14px] sm:text-[15px] font-extrabold tracking-[-0.025em] text-[#1d2534] max-w-[320px] sm:max-w-none mx-auto sm:mx-0">
             Backing the daring from idea to iconic.
           </p>
 
-          <div className="mt-6 flex flex-col gap-3 text-[12px] font-bold text-[#526074]">
+          <div className="mt-5 flex flex-col items-center sm:items-start gap-2.5 text-[12px] font-bold text-[#526074]">
             <span className="flex items-center gap-2">
               <PinIcon /> Menlo Park, California, USA
             </span>
@@ -398,28 +395,28 @@ function Hero({
             </span>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap justify-center sm:justify-start gap-2">
             {["VC", "Growth Equity", "Private Equity"].map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-[#e1e5ee] bg-white px-4 py-1.5 text-[11px] font-extrabold text-[#526074]"
+                className="rounded-full border border-[#e1e5ee] bg-white px-3.5 py-1 text-[11px] font-extrabold text-[#526074]"
               >
                 {tag}
               </span>
             ))}
           </div>
 
-          <div className="mt-8 flex items-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4">
             <button
               onClick={onFollow}
-              className="inline-flex h-[46px] items-center gap-2 rounded-[8px] bg-[#ff0f5f] px-7 text-[13px] font-extrabold text-white shadow-[0_14px_28px_rgba(255,15,95,0.18)] transition hover:bg-[#e80950]"
+              className="inline-flex h-[46px] items-center justify-center gap-2 rounded-[8px] bg-[#ff0f5f] px-6 text-[13px] font-extrabold text-white shadow-[0_12px_24px_rgba(255,15,95,0.18)] transition hover:bg-[#e80950] flex-1 sm:flex-none"
             >
               <span className="text-lg leading-none">+</span>
               {followed ? "Following" : "Follow Investor"}
             </button>
             <button
               onClick={onSave}
-              className={`flex h-[46px] w-[46px] items-center justify-center rounded-[8px] border text-[#273448] transition ${
+              className={`flex h-[46px] w-[46px] items-center justify-center rounded-[8px] border text-[#273448] transition shrink-0 ${
                 saved ? "border-[#ff0f5f] bg-[#fff0f4]" : "border-[#dfe4ee] bg-white"
               }`}
               aria-label="Save investor"
@@ -449,7 +446,7 @@ function Hero({
           
           <button 
             onClick={onToggleTeam} 
-            className="absolute -right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl text-[#41516a] shadow-[0_12px_28px_rgba(15,23,42,0.14)] hover:scale-105 transition-transform"
+            className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl text-[#41516a] shadow-[0_12px_28px_rgba(15,23,42,0.14)] hover:scale-105 transition-transform"
             aria-label="Next key people"
           >
             &gt;
@@ -469,22 +466,35 @@ function Hero({
 function StatsStrip() {
   return (
     <section className="mt-10 rounded-[14px] border border-[#e2e7ef] bg-white px-5 py-6 shadow-[0_14px_36px_rgba(15,23,42,0.08)]">
-      <div className="grid grid-cols-2 divide-y divide-[#edf0f5] sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
-        {stats.map((stat, index) => (
-          <div
-            key={`${stat.value}-${index}`}
-            className="flex min-h-[72px] flex-col items-center justify-center px-3 py-3 text-center first:pt-0 last:pb-0 lg:py-0"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff5f7] text-[#ff385c]">
-                {stat.icon}
-              </span>
-              <span className={`text-[20px] font-black tracking-[-0.04em] ${stat.tone}`}>{stat.value}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-6 sm:gap-y-8 lg:gap-y-0">
+        {stats.map((stat, index) => {
+          const borderClass = [
+            "flex min-h-[72px] flex-col items-center justify-center px-3 text-center",
+            // Mobile borders (2 columns): top border for items 2-5, left border for odd indices (second column)
+            index >= 2 ? "border-t border-[#edf0f5] pt-5 sm:border-t-0 sm:pt-0" : "",
+            index % 2 === 1 ? "border-l border-[#edf0f5] pl-3 sm:border-l-0 sm:pl-0" : "",
+            // Reset mobile borders on tablet & desktop
+            "sm:border-t-0 sm:border-l-0",
+            // Tablet borders (3 columns): top border for items 3-5, left border for items not in the first column
+            index >= 3 ? "sm:border-t sm:border-[#edf0f5] sm:pt-5 lg:sm:border-t-0 lg:sm:pt-0" : "",
+            index % 3 !== 0 ? "sm:border-l sm:border-[#edf0f5] sm:pl-3 lg:sm:border-l-0 lg:sm:pl-0" : "",
+            // Desktop borders (6 columns): left borders for all items except the first
+            index > 0 ? "lg:border-l lg:border-[#edf0f5] lg:pl-3 lg:border-t-0 lg:pt-0" : "",
+          ].join(" ");
+
+          return (
+            <div key={`${stat.value}-${index}`} className={borderClass}>
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff5f7] text-[#ff385c]">
+                  {stat.icon}
+                </span>
+                <span className={`text-[20px] font-black tracking-[-0.04em] ${stat.tone}`}>{stat.value}</span>
+              </div>
+              {stat.label ? <p className="mt-3 text-[11px] font-black text-[#0c1220]">{stat.label}</p> : null}
+              {stat.sub ? <p className="mt-1 text-[11px] font-black text-[#0c1220]">{stat.sub}</p> : null}
             </div>
-            {stat.label ? <p className="mt-3 text-[11px] font-black text-[#0c1220]">{stat.label}</p> : null}
-            {stat.sub ? <p className="mt-1 text-[11px] font-black text-[#0c1220]">{stat.sub}</p> : null}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -551,7 +561,7 @@ function PortfolioConcentration() {
       <h2 className="text-[20px] font-black tracking-[-0.03em]">Portfolio Concentration</h2>
       <div className="mt-7 grid items-center gap-7 sm:grid-cols-[1fr_230px]">
         <div
-          className="relative mx-auto h-[184px] w-[184px] rounded-full p-[30px] transition-all duration-300"
+          className="relative mx-auto h-[184px] w-[184px] rounded-full p-[18px] transition-all duration-300"
           style={{ background: `conic-gradient(${gradient})` }}
         >
           <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white text-center shadow-[inset_0_0_0_1px_rgba(15,23,42,0.03)]">
@@ -574,10 +584,10 @@ function PortfolioConcentration() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.03)] border border-[#EBEBEB]">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
               </span>
-              <span className="w-9 font-black" style={{ color: index === activeIndex ? segment.color : "#1b2535" }}>
+              <span className="w-9 font-black text-[#0f172a]">
                 {segment.percent}%
               </span>
-              <span className="text-[#0f172a]">{segment.label}</span>
+              <span className="text-[#0f172a] font-bold">{segment.label}</span>
             </button>
           ))}
         </div>
@@ -589,20 +599,26 @@ function PortfolioConcentration() {
 function InvestmentCard({ investment }: { investment: typeof investments[0] }) {
   return (
     <article
-      className={`relative min-h-[238px] overflow-hidden rounded-[12px] bg-gradient-to-br ${investment.accent} p-6 text-white shadow-[0_14px_28px_rgba(15,23,42,0.16)] transition-all duration-300 ease-out hover:scale-[1.03] hover:shadow-[0_20px_40px_rgba(15,23,42,0.28)] hover:-translate-y-1`}
+      className={`relative min-h-[248px] overflow-hidden rounded-[14px] bg-gradient-to-br ${investment.accent} p-6 text-white shadow-[0_12px_24px_rgba(0,0,0,0.12)] transition-all duration-300 ease-out hover:scale-[1.03] hover:shadow-[0_20px_40px_rgba(0,0,0,0.22)] hover:-translate-y-1`}
     >
       <div className={`absolute inset-0 ${investment.glow}`} />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(0deg,rgba(255,255,255,0.06),transparent)]" />
-      <div className="relative">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[9px] bg-black/48 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
-          {investment.logo}
+      <div className="relative flex flex-col justify-between h-full min-h-[200px]">
+        <div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-black/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            {investment.logo}
+          </div>
+          <h3 className="mt-6 text-[18px] font-black tracking-[-0.02em]">{investment.name}</h3>
+          <p className="mt-1 text-[11.5px] font-semibold text-white/70">{investment.field}</p>
         </div>
-        <h3 className="mt-7 text-[16px] font-black tracking-[-0.02em]">{investment.name}</h3>
-        <p className="mt-1 text-[11px] font-semibold text-white/75">{investment.field}</p>
-        <p className="mt-5 text-[10px] font-bold text-white/75">{investment.stage}</p>
-        <p className="mt-3 text-[21px] font-black tracking-[-0.04em]">{investment.amount}</p>
-        <p className="mt-6 text-[11px] font-semibold text-white/75">{investment.date}</p>
-        <p className="mt-1 text-[11px] font-bold text-white">{investment.role}</p>
+        <div className="mt-4">
+          <p className="text-[10px] font-bold tracking-wider uppercase text-white/60">{investment.stage}</p>
+          <p className="mt-1 text-[24px] font-black tracking-[-0.03em] leading-none">{investment.amount}</p>
+          <div className="mt-4 flex items-center justify-between text-[11px] text-white/70 border-t border-white/10 pt-3">
+            <span>{investment.date}</span>
+            <span className="font-bold text-white">{investment.role}</span>
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -638,7 +654,7 @@ function RecentInvestments() {
           </div>
         ) : (
           <>
-            <div ref={railRef} className="grid auto-cols-[205px] grid-flow-col gap-5 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
+            <div ref={railRef} className="grid auto-cols-[230px] grid-flow-col gap-5 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
               {investments.map((investment) => (
                 <InvestmentCard key={investment.name} investment={investment} />
               ))}
@@ -864,20 +880,24 @@ function ResearchMentions() {
     <Card className="p-7">
       <div className="flex items-center justify-between gap-4">
         <SectionTitle icon={<DocumentIcon />} title="Research & Mentions" />
-        <button onClick={() => setShowAll((value) => !value)} className="text-[10px] font-extrabold text-[#ff0f5f]">
+        <button onClick={() => setShowAll((value) => !value)} className="text-[10px] font-extrabold text-[#ff0f5f] hover:underline">
           {showAll ? "Show fewer" : "View all research"} -&gt;
         </button>
       </div>
       <div className="mt-6 space-y-4">
         {visible.map(([title, source, date]) => (
-          <div key={title} className="grid grid-cols-[22px_1fr_auto_auto_auto] items-center gap-3 text-[12px]">
-            <span className="text-[#ff385c]">
-              <DocumentIcon />
-            </span>
-            <span className="font-black">{title}</span>
-            <span className="hidden font-semibold text-[#687489] sm:inline">{source}</span>
-            <span className="hidden text-[#687489] sm:inline">.</span>
-            <span className="font-semibold text-[#687489]">{date}</span>
+          <div key={title} className="flex items-center justify-between gap-3 text-[12px] min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="text-[#ff385c] flex-shrink-0">
+                <DocumentIcon />
+              </span>
+              <span className="font-black truncate">{title}</span>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0 text-[11px] font-semibold text-[#687489]">
+              <span className="hidden sm:inline">{source}</span>
+              <span className="hidden sm:inline">•</span>
+              <span>{date}</span>
+            </div>
           </div>
         ))}
       </div>

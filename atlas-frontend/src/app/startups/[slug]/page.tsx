@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { use, useState, useEffect } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 
@@ -273,8 +273,8 @@ type PageProps = { params: Promise<{ slug: string }> };
 export default function CompanyProfilePage({ params }: PageProps) {
   const [activeTab, setActiveTab] = useState("overview");
   
-  // Unwrap params using React.use
-  const { slug } = React.use(params);
+  // Unwrap params using use
+  const { slug } = use(params);
 
   // Handle active sub-navigation highlight on scroll
   useEffect(() => {

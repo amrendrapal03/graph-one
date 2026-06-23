@@ -1,5 +1,4 @@
 "use client";
-
 import React from "react";
 import {
   ArrowRight,
@@ -302,8 +301,8 @@ export default function InvestorsPage() {
             <div className="mt-10 flex max-w-xl items-center gap-3 rounded-full border border-slate-100 bg-white p-2 pl-7 shadow-[0_22px_70px_rgba(15,23,42,0.08)]">
               <Search className="h-5 w-5 text-slate-400" />
               <input
-                className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
-                placeholder="Search investors, funds, firms..."
+                 className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
+                 placeholder="Search investors, funds, firms..."
               />
               <button className="grid h-12 w-12 place-items-center rounded-full bg-[#ff2f65] text-white shadow-[0_12px_28px_rgba(255,47,101,0.28)]">
                 <Search className="h-5 w-5" />
@@ -645,7 +644,7 @@ export default function InvestorsPage() {
           </div>
         </section>
       </div>
-        <InvestorFooter />
+      <InvestorFooter />
       </main>
     </div>
   );

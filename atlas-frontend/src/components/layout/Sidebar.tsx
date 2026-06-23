@@ -110,7 +110,7 @@ const NAV_MAIN = [
   { href: "/",          label: "Home",        color: "#FF5A5F", icon: "Home"      },
   { href: "/startups",  label: "AI Startups", color: "#3B82F6", icon: "Rocket"    },
   { href: "/products",  label: "AI Products", color: "#10B981", icon: "Cube"      },
-  { href: "/investors", label: "Investors",   color: "#F59E0B", icon: "Users"     },
+  { href: "/investors/sequoia-capital", label: "Investors",   color: "#F59E0B", icon: "Users"     },
   { href: "/funding",   label: "Funding",     color: "#22C55E", icon: "Coins"     },
   { href: "/jobs",      label: "Jobs",        color: "#0EA5E9", icon: "Briefcase" },
   { href: "/news",      label: "News",        color: "#8B5CF6", icon: "Newspaper" },
@@ -174,7 +174,7 @@ export default function Sidebar() {
           // ── KEY FIX: NO inline style for background.
           // All bg states handled purely via className so hover works.
           const rowClass = [
-            "flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2]",
+            "flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2",
             "text-[14px] font-medium transition-all duration-150",
             active
               ? "bg-[#FEF0F0] hover:bg-[#FEE8E8]"

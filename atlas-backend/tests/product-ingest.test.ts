@@ -176,6 +176,24 @@ describe('Product Duplicate Checking', () => {
     const res = await checkProductDuplicate('chatgpt-new', 'https://chat.openai.com', mockPrismaClient);
     expect(res.is_duplicate).toBe(false);
   });
+
+  it('allows update when slug exists and website belongs to same product, but flags duplicate when website is used by different product', async () => {
+    vi.clearAllMocks();
+
+    mockPrismaClient.product.findUnique.mockResolvedValue({ id: 'prod-1', slug: 'chatgpt' });
+
+    // Case: website belongs to same product -> allowed
+    mockPrismaClient.product.findFirst.mockResolvedValue({ id: 'prod-1', slug: 'chatgpt' });
+    let res = await checkProductDuplicate('chatgpt', 'https://chat.openai.com', mockPrismaClient as any);
+    expect(res.is_duplicate).toBe(false);
+
+    // Case: website belongs to different product -> duplicate flagged
+    mockPrismaClient.product.findFirst.mockResolvedValue({ id: 'prod-2', slug: 'other' });
+    mockPrismaClient.duplicateCandidate.create.mockResolvedValue({ id: 'dup-xyz' });
+    res = await checkProductDuplicate('chatgpt', 'https://chat.openai.com', mockPrismaClient as any);
+    expect(res.is_duplicate).toBe(true);
+    expect(res.existing_product_id).toBe('prod-2');
+  });
 });
 
 describe('Product Ingestion Payload Validation', () => {

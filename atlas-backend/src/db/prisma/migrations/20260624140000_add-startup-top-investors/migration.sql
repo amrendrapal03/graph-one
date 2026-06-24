@@ -1,2 +1,2 @@
 -- AlterTable
-ALTER TABLE "startups" ADD COLUMN "top_investors" JSONB;
+ALTER TABLE "Startup" ADD COLUMN "topInvestors" JSONB;

@@ -3,6 +3,7 @@ import type { Job, Startup, Location, Category } from '@prisma/client'
 export interface IngestedJobResponse extends Job {
   description: string | null;
   description_is_real: boolean;
+  recruiter_is_active: boolean;
   startup?: {
     id: string;
     slug: string;
@@ -17,6 +18,7 @@ export interface IngestedJobResponse extends Job {
     hq_location: { name: string, country_code: string } | null;
     isActivelyHiring: boolean;
     top_investors: string[];
+    recruiter_last_active_at: string | null;
     totalFunding: string | null;
     latestRound: { amount: string | null; type: string; date: string | null } | null;
   } | null;

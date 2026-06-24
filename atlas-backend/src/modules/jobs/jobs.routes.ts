@@ -3,13 +3,16 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { cache } from 'hono/cache'
 import { JobsController } from './jobs.controller.js'
+import { requireAdmin } from '../auth/admin.middleware.js'
 import type { Env } from '../../config/db.js'
 import type { PrismaClient } from '@prisma/client'
 
-export const jobsApp = new Hono<{ 
+type JobsRouterEnv = {
   Bindings: Env
-  Variables: { prisma: PrismaClient } 
-}>()
+  Variables: { prisma: PrismaClient }
+}
+
+export const jobsApp = new Hono<JobsRouterEnv>()
 
 const jobQuerySchema = z.object({
   keyword: z.string().optional(), // Used for the search bar
@@ -34,8 +37,26 @@ jobsApp.get(
   JobsController.getJobs
 )
 
+// Event tracking endpoints — no auth required (public, fire-and-forget signals)
+jobsApp.post('/:jobId/view', JobsController.trackView)
+jobsApp.post('/:jobId/apply-click', JobsController.trackApplyClick)
+
 // Get similar jobs
 jobsApp.get('/:jobId/similar', JobsController.getSimilarJobs)
 
 // Get a job by its URL-friendly slug
 jobsApp.get('/:slug', JobsController.getJobBySlug)
+
+// ---------------------------------------------------------------------------
+// Admin sub-app — mounted at /api/v1/admin/jobs in app.ts
+// ---------------------------------------------------------------------------
+export const adminJobsApp = new Hono<JobsRouterEnv>()
+
+adminJobsApp.use('*', requireAdmin)
+
+/**
+ * POST /api/v1/admin/jobs/compute-trending
+ * Manually triggers the daily trending-score computation job.
+ * Useful for forcing a refresh after bulk data imports.
+ */
+adminJobsApp.post('/compute-trending', JobsController.computeTrending)

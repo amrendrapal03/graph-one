@@ -371,6 +371,12 @@ model Job {
 
   savedJobs   SavedJob[]
 
+  // HOT badge / trending signal (B11)
+  isTrending      Boolean @default(false)
+  trendingScore   Float?
+  viewCount       Int     @default(0)
+  applyClickCount Int     @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -379,6 +385,8 @@ model Job {
   @@index([isRemote])
   @@index([status])
   @@index([postedAt])
+  @@index([isTrending])
+  @@index([trendingScore])
 }
 
 model DuplicateCandidate {

@@ -457,4 +457,58 @@ export class JobsService {
       .slice(0, limit)
       .map(({ _priority, _postedAtTime, ...cleanJob }) => cleanJob)
   }
+
+  /**
+   * Increments view_count by 1 for the given job ID.
+   * No auth required — call on every public job detail page load.
+   *
+   * @param prisma - PrismaClient instance
+   * @param jobId  - The job UUID to increment
+   * @returns true if updated, false if job not found
+   */
+  static async trackJobView(prisma: PrismaClient, jobId: string): Promise<boolean> {
+    try {
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { viewCount: { increment: 1 } },
+      })
+      return true
+    } catch {
+      // PrismaClientKnownRequestError P2025 = record not found
+      return false
+    }
+  }
+
+  /**
+   * Increments apply_click_count by 1 for the given job ID.
+   * No auth required — call when user clicks "Apply" on a job.
+   *
+   * @param prisma - PrismaClient instance
+   * @param jobId  - The job UUID to increment
+   * @returns true if updated, false if job not found
+   */
+  static async trackApplyClick(prisma: PrismaClient, jobId: string): Promise<boolean> {
+    try {
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { applyClickCount: { increment: 1 } },
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Manually triggers the trending-score computation job.
+   * Intended for admin use via POST /api/v1/admin/jobs/compute-trending.
+   * The same function is called by the daily cron scheduler.
+   *
+   * @param prisma - PrismaClient instance
+   * @returns TrendingComputeResult
+   */
+  static async triggerComputeTrending(prisma: PrismaClient) {
+    const { computeTrendingJobs } = await import('../../jobs/compute-trending.job.js')
+    return computeTrendingJobs(prisma)
+  }
 }

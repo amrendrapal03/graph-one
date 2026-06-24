@@ -50,10 +50,25 @@ describe('JobsService.getJobBySlug', () => {
         tagline: 'Building safe and beneficial AGI',
         employeeCount: 1500,
         stage: 'growth',
+        isActivelyHiring: true,
         hqLocation: {
           city: 'San Francisco',
           country: 'US',
         },
+        fundingRounds: [
+          {
+            id: 'round-1',
+            roundType: 'Series C',
+            amountUsd: 10000000000,
+            announcedAt: new Date('2023-01-23T00:00:00.000Z'),
+          },
+          {
+            id: 'round-2',
+            roundType: 'Series B',
+            amountUsd: 1300000000,
+            announcedAt: new Date('2021-10-15T00:00:00.000Z'),
+          }
+        ],
       },
       location: { id: 'location-1', city: 'San Francisco' },
     }
@@ -78,6 +93,13 @@ describe('JobsService.getJobBySlug', () => {
         hq_location: {
           name: 'San Francisco',
           country_code: 'US',
+        },
+        isActivelyHiring: true,
+        totalFunding: '11300000000',
+        latestRound: {
+          amount: '10000000000',
+          type: 'Series C',
+          date: '2023-01-23T00:00:00.000Z',
         },
       },
     })
@@ -108,7 +130,9 @@ describe('JobsService.getJobBySlug', () => {
         tagline: null,
         employeeCount: 150,
         stage: null,
+        isActivelyHiring: false,
         hqLocation: null,
+        fundingRounds: [],
       },
       location: null,
     }
@@ -131,6 +155,9 @@ describe('JobsService.getJobBySlug', () => {
         website_url: null,
         total_funding_usd: null,
         hq_location: null,
+        isActivelyHiring: false,
+        totalFunding: null,
+        latestRound: null,
       },
     })
   })

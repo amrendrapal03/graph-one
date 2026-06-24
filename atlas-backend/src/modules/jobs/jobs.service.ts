@@ -85,7 +85,8 @@ export class JobsService {
             totalFundingUsd: true,
             companyStage: true,
             employeeRange: true,
-            status: true
+            status: true,
+            isActivelyHiring: true
           }
         },
         location: {
@@ -109,7 +110,7 @@ export class JobsService {
   }
 
   static async getJobBySlug(prisma: PrismaClient, slug: string) {
-    return prisma.job.findUnique({
+    const job = await prisma.job.findUnique({
       where: { slug },
       include: {
         startup: {
@@ -122,7 +123,18 @@ export class JobsService {
             totalFundingUsd: true,
             companyStage: true,
             employeeRange: true,
-            status: true
+            status: true,
+            isActivelyHiring: true,
+            fundingRounds: {
+              orderBy: { announcedAt: 'desc' },
+              take: 5,
+              select: {
+                id: true,
+                roundType: true,
+                amountUsd: true,
+                announcedAt: true,
+              }
+            }
           }
         },
         location: {
@@ -143,5 +155,34 @@ export class JobsService {
         }
       }
     })
+
+    if (!job) return null
+
+    let totalFunding: string | null = null
+    let latestRound: { amount: string | null; type: string; date: string | null } | null = null
+
+    if (job.startup && job.startup.fundingRounds && job.startup.fundingRounds.length > 0) {
+      const total = job.startup.fundingRounds.reduce(
+        (sum, round) => sum + (round.amountUsd ? BigInt(round.amountUsd) : 0n),
+        0n
+      )
+      totalFunding = total.toString()
+
+      const firstRound = job.startup.fundingRounds[0]
+      latestRound = {
+        amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
+        type: firstRound.roundType,
+        date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
+      }
+    }
+
+    return {
+      ...job,
+      startup: job.startup ? {
+        ...job.startup,
+        totalFunding,
+        latestRound
+      } : null
+    }
   }
 }

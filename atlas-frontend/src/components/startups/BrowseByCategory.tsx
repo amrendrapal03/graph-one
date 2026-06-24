@@ -1,30 +1,21 @@
+// src/components/startups/BrowseByCategory.tsx
 "use client";
 
 import { useRef } from "react";
 import Link from "next/link";
-import { CATEGORIES, ALL_STARTUPS } from "@/data/startups";
+import { CATEGORIES, type Startup } from "@/data/startups";
 
-// ── Real counts: match s.category === cat.name ───────────────
-function buildCounts(): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const s of ALL_STARTUPS) {
-    counts[s.category] = (counts[s.category] || 0) + 1;
-  }
-  return counts;
-}
-const RAW_COUNTS = buildCounts();
+// ── Props: receives allStartups + pre-computed counts from parent ──
+type Props = {
+  allStartups: Startup[];
+  categoryCounts: Record<string, number>;
+};
 
-// ── Icons ─────────────────────────────────────────────────────
 function CategoryIcon({ id, color }: { id: string; color: string }) {
   const p = {
-    width: 22,
-    height: 22,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: color,
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
+    width: 22, height: 22, viewBox: "0 0 24 24", fill: "none",
+    stroke: color, strokeWidth: 1.8,
+    strokeLinecap: "round" as const, strokeLinejoin: "round" as const,
   };
   switch (id) {
     case "ai-agents":
@@ -97,20 +88,18 @@ function CategoryIcon({ id, color }: { id: string; color: string }) {
   }
 }
 
-// ── Component ─────────────────────────────────────────────────
-export default function BrowseByCategory() {
+export default function BrowseByCategory({ allStartups, categoryCounts }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (dir: "left" | "right") => {
     if (!scrollRef.current) return;
-    // scroll by one card width + gap (cards are now <a> links, not <button>)
     const cardW = scrollRef.current.querySelector("a")?.offsetWidth ?? 120;
     scrollRef.current.scrollBy({ left: dir === "right" ? cardW + 12 : -(cardW + 12), behavior: "smooth" });
   };
 
+  // JSX is exactly the same — only CategoryCard gets categoryCounts as prop
   return (
     <section className="px-4 sm:px-5 lg:px-6 py-6 sm:py-7 lg:py-8">
-      {/* Header */}
       <div className="flex items-start gap-3 mb-4 sm:mb-5">
         <div>
           <h2 className="text-[15px] sm:text-[16px] lg:text-[17px] font-bold text-[#222] leading-tight">
@@ -122,38 +111,21 @@ export default function BrowseByCategory() {
         </div>
       </div>
 
-      {/* Cards row + arrow */}
       <div className="relative">
-        {/*
-          Below lg: flex scroll row, each card fixed min-width, horizontal scroll-snap.
-          Desktop (lg+): grid 8 equal cols — fills full width, no scroll.
-        */}
         <div
           ref={scrollRef}
-          className="
-            flex lg:grid lg:grid-cols-8
-            gap-2.5 sm:gap-3
-            overflow-x-auto lg:overflow-visible
-            scrollbar-hide
-            -mx-4 px-4 sm:mx-0 sm:px-0
-          "
+          className="flex lg:grid lg:grid-cols-8 gap-2.5 sm:gap-3 overflow-x-auto lg:overflow-visible scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0"
           style={{ scrollSnapType: "x mandatory" }}
         >
           {CATEGORIES.map((cat) => (
-            <CategoryCard key={cat.id} cat={cat} rawCounts={RAW_COUNTS} />
+            <CategoryCard key={cat.id} cat={cat} categoryCounts={categoryCounts} />
           ))}
         </div>
 
-        {/* Scroll arrow — only visible on small/medium screens when cards overflow */}
         <button
+        suppressHydrationWarning
           onClick={() => scroll("right")}
-          className="
-            lg:hidden
-            absolute -right-2 sm:-right-3 top-1/2 -translate-y-1/2 z-10
-            w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-[#EBEBEB] shadow-md
-            flex items-center justify-center text-[#484848]
-            hover:bg-[#F7F7F7] active:scale-95 transition-all
-          "
+          className="lg:hidden absolute -right-2 sm:-right-3 top-1/2 -translate-y-1/2 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-[#EBEBEB] shadow-md flex items-center justify-center text-[#484848] hover:bg-[#F7F7F7] active:scale-95 transition-all"
           aria-label="Scroll right"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
@@ -166,58 +138,35 @@ export default function BrowseByCategory() {
   );
 }
 
-// ── Card ──────────────────────────────────────────────────────
 function CategoryCard({
   cat,
-  rawCounts,
+  categoryCounts,
 }: {
   cat: typeof CATEGORIES[number];
-  rawCounts: Record<string, number>;
+  categoryCounts: Record<string, number>;
 }) {
   const { id, name, color, bgColor } = cat;
-
-  // Real count: match on category name string from startups.ts
-  const count = rawCounts[name] ?? 0;
+  const count = categoryCounts[name] ?? 0;
   const label = count === 1 ? "1 company" : `${count.toLocaleString()} companies`;
 
   return (
     <Link
       href={`/startups/category/${id}`}
-      className="
-        flex flex-col items-center justify-center gap-2 sm:gap-2.5
-        rounded-2xl border border-[#EBEBEB]
-        hover:border-[#D0D0D0] hover:shadow-md
-        transition-all duration-200 cursor-pointer group
-        py-4 sm:py-5 px-2
-        flex-shrink-0
-        min-w-[96px] sm:min-w-[110px] lg:min-w-0 lg:w-full
-        no-underline
-      "
+      className="flex flex-col items-center justify-center gap-2 sm:gap-2.5 rounded-2xl border border-[#EBEBEB] hover:border-[#D0D0D0] hover:shadow-md transition-all duration-200 cursor-pointer group py-4 sm:py-5 px-2 flex-shrink-0 min-w-[96px] sm:min-w-[110px] lg:min-w-0 lg:w-full no-underline"
       style={{
         scrollSnapAlign: "start",
         background: `linear-gradient(155deg, ${bgColor} 0%, rgba(255,255,255,0) 55%), #ffffff`,
       }}
     >
-      {/* Icon pill */}
       <div
-        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center
-                   transition-transform duration-200 group-hover:scale-110"
-        style={{
-          background: bgColor,
-          boxShadow: `0 2px 8px ${color}30`,
-        }}
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-110"
+        style={{ background: bgColor, boxShadow: `0 2px 8px ${color}30` }}
       >
         <CategoryIcon id={id} color={color} />
       </div>
-
-      {/* Label */}
       <div className="text-center">
-        <p className="text-[11px] sm:text-[12px] font-semibold text-[#222] leading-tight whitespace-nowrap">
-          {name}
-        </p>
-        <p className="text-[10px] sm:text-[10.5px] text-[#717171] mt-0.5 leading-tight">
-          {label}
-        </p>
+        <p className="text-[11px] sm:text-[12px] font-semibold text-[#222] leading-tight whitespace-nowrap">{name}</p>
+        <p className="text-[10px] sm:text-[10.5px] text-[#717171] mt-0.5 leading-tight">{label}</p>
       </div>
     </Link>
   );

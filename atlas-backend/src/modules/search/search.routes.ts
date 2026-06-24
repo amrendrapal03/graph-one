@@ -65,4 +65,33 @@ searchRouter.get('/autocomplete', async (c) => {
   return c.json(result)
 })
 
+/**
+ * GET /api/v1/search/suggestions?q={term}&context=jobs|companies
+ */
+searchRouter.get('/suggestions', async (c) => {
+  const q = c.req.query('q')
+  const context = c.req.query('context')
+  const prisma = c.var.prisma
+
+  if (q === undefined || q === null) {
+    return c.json({ error: 'QUERY_REQUIRED' }, 400)
+  }
+
+  if (typeof q !== 'string' || q.length === 0) {
+    return c.json({ suggestions: [], query: String(q), total: 0 })
+  }
+
+  if (q.length > 100) {
+    return c.json({ error: 'QUERY_TOO_LONG' }, 400)
+  }
+
+  const ctx = (context === 'companies') ? 'companies' : 'jobs'
+
+  const searchService = new SearchService(prisma)
+  const result = await searchService.getSuggestions(q, ctx)
+
+  c.header('Cache-Control', 'public, max-age=60')
+  return c.json(result)
+})
+
 export { searchRouter }

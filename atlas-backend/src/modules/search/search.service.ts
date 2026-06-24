@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import type { SearchQueryDto } from './search.dto.js'
-import type { SearchResponse, SearchResultItem, AutocompleteResponse } from './search.types.js'
+import type { SearchResponse, SearchResultItem, AutocompleteResponse, SearchSuggestion } from './search.types.js'
 import { SEARCH_DEFAULTS } from './search.constants.js'
 
 export class SearchService {
@@ -98,6 +98,63 @@ export class SearchService {
     })
 
     return { results: rows.map(this.toResultItem) }
+  }
+
+  /**
+   * Return type-ahead suggestions for jobs or companies.
+   * @param q The query string (required)
+   * @param context 'jobs' | 'companies' — controls ordering preference
+   */
+  async getSuggestions(q: string, context: string | undefined): Promise<{ suggestions: SearchSuggestion[]; query: string; total: number }> {
+    const raw = (q || '').trim()
+    const term = raw.length > 100 ? raw.slice(0, 100) : raw
+    const ctx = (context === 'companies') ? 'companies' : 'jobs'
+
+    if (!term) {
+      throw new Error('QUERY_REQUIRED')
+    }
+
+    if (term.length < 2) {
+      return { suggestions: [], query: term, total: 0 }
+    }
+
+    // Use parameterized raw queries to avoid SQL injection
+    const jobTitlesQuery = this.prisma.$queryRaw`
+      SELECT DISTINCT title FROM "Job"
+      WHERE title ILIKE ${`%${term}%`} AND status = 'ACTIVE'
+      ORDER BY title ASC
+      LIMIT 5
+    `
+
+    const companyQuery = this.prisma.$queryRaw`
+      SELECT name, slug FROM "Startup"
+      WHERE name ILIKE ${`%${term}%`} AND status = 'ACTIVE'
+      ORDER BY name ASC
+      LIMIT 5
+    `
+
+    const [jobRows, companyRows] = await Promise.all([jobTitlesQuery, companyQuery])
+
+    const jobSuggestions: SearchSuggestion[] = (jobRows as any[]).map(r => ({ type: 'job_title', value: r.title }))
+    const companySuggestions: SearchSuggestion[] = (companyRows as any[]).map(r => ({ type: 'company', value: r.name, slug: r.slug }))
+
+    // Merge results respecting context preference and deduplicate by value
+    const combined: SearchSuggestion[] = []
+    const seen = new Set<string>()
+
+    const preferred = ctx === 'companies' ? companySuggestions : jobSuggestions
+    const other = ctx === 'companies' ? jobSuggestions : companySuggestions
+
+    for (const s of [...preferred, ...other]) {
+      if (combined.length >= 8) break
+      const key = s.type + '::' + s.value.toLowerCase()
+      if (!seen.has(key)) {
+        seen.add(key)
+        combined.push(s)
+      }
+    }
+
+    return { suggestions: combined, query: term, total: combined.length }
   }
 
   // ── Private helper ────────────────────────────────────────────────────────

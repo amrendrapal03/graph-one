@@ -1,2 +1,2 @@
--- AlterTable: add recruiter_last_active_at to startups (B12)
-ALTER TABLE "startups" ADD COLUMN "recruiter_last_active_at" TIMESTAMP(3);
+-- AlterTable: add recruiter_last_active_at to Startup (B12)
+ALTER TABLE "Startup" ADD COLUMN "recruiterLastActiveAt" TIMESTAMP(3);

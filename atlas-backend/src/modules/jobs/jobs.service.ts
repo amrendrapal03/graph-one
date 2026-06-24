@@ -286,7 +286,7 @@ export class JobsService {
 
       const latestRounds = await prisma.fundingRound.findMany({
         where: { startupId: rawStartup.id },
-        orderBy: { announcedAt: 'desc' },
+        orderBy: { announcedAt: { sort: 'desc', nulls: 'last' } },
         take: 1,
         select: {
           roundType: true,

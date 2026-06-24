@@ -124,17 +124,7 @@ export class JobsService {
             companyStage: true,
             employeeRange: true,
             status: true,
-            isActivelyHiring: true,
-            fundingRounds: {
-              orderBy: { announcedAt: 'desc' },
-              take: 5,
-              select: {
-                id: true,
-                roundType: true,
-                amountUsd: true,
-                announcedAt: true,
-              }
-            }
+            isActivelyHiring: true
           }
         },
         location: {
@@ -161,19 +151,25 @@ export class JobsService {
     let totalFunding: string | null = null
     let latestRound: { amount: string | null; type: string; date: string | null } | null = null
 
-    if (job.startup && job.startup.fundingRounds && job.startup.fundingRounds.length > 0) {
-      const total = job.startup.fundingRounds.reduce(
-        (sum, round) => sum + (round.amountUsd ? BigInt(round.amountUsd) : 0n),
-        0n
-      )
-      totalFunding = total.toString()
+    if (job.startup) {
+      const aggregate = await prisma.fundingRound.aggregate({
+        where: { startupId: job.startup.id },
+        _sum: { amountUsd: true }
+      })
+      totalFunding = aggregate._sum.amountUsd 
+        ? aggregate._sum.amountUsd.toString() 
+        : null
 
-      const firstRound = job.startup.fundingRounds[0]
-      latestRound = {
-        amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
-        type: firstRound.roundType,
-        date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
-      }
+      const latest = await prisma.fundingRound.findFirst({
+        where: { startupId: job.startup.id },
+        orderBy: { announcedAt: 'desc' },
+        select: { roundType: true, amountUsd: true, announcedAt: true }
+      })
+      latestRound = latest ? {
+        amount: latest.amountUsd ? latest.amountUsd.toString() : null,
+        type: latest.roundType,
+        date: latest.announcedAt ? new Date(latest.announcedAt).toISOString() : null
+      } : null
     }
 
     return {

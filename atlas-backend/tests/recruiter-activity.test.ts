@@ -179,7 +179,9 @@ describe('updateRecruiterActivity', () => {
     await updateRecruiterActivity(prisma, 'startup-acme')
     const after = new Date()
 
-    const passedDate: Date = startupMock.update.mock.calls[0][0].data.recruiterLastActiveAt
+    const call = startupMock.update.mock.calls[0]
+    if (!call) throw new Error('startup.update was not called')
+    const passedDate: Date = (call[0]?.data?.recruiterLastActiveAt) as Date
     expect(passedDate.getTime()).toBeGreaterThanOrEqual(before.getTime())
     expect(passedDate.getTime()).toBeLessThanOrEqual(after.getTime())
   })

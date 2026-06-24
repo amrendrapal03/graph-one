@@ -85,6 +85,7 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: true,
+      recruiter_is_active: false,
       startup: {
         id: 'startup-1',
         slug: 'openai',
@@ -102,6 +103,7 @@ describe('JobsService.getJobBySlug', () => {
         },
         isActivelyHiring: true,
         top_investors: ['Sequoia Capital', 'Andreessen Horowitz', 'Y Combinator'],
+        recruiter_last_active_at: null,
         totalFunding: '11300000000',
         latestRound: {
           amount: '10000000000',
@@ -151,6 +153,7 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: false,
+      recruiter_is_active: false,
       startup: {
         id: 'startup-2',
         slug: 'figma',
@@ -165,6 +168,7 @@ describe('JobsService.getJobBySlug', () => {
         hq_location: null,
         isActivelyHiring: false,
         top_investors: [],
+        recruiter_last_active_at: null,
         totalFunding: null,
         latestRound: null,
       },
@@ -192,6 +196,7 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: true,
+      recruiter_is_active: false,
       startup: null,
     })
   })
@@ -248,6 +253,7 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: true,
+      recruiter_is_active: false,
       startup: {
         id: 'startup-4',
         slug: 'anthropic',
@@ -262,6 +268,7 @@ describe('JobsService.getJobBySlug', () => {
         hq_location: null,
         isActivelyHiring: true,
         top_investors: [],
+        recruiter_last_active_at: null,
         totalFunding: '1500000000',
         latestRound: {
           amount: '500000000',

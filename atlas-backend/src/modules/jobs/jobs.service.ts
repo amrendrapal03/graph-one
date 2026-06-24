@@ -139,6 +139,7 @@ export class JobsService {
             stage: true,
             topInvestors: true,
             isActivelyHiring: true,
+            recruiterLastActiveAt: true,
             hqLocation: {
               select: {
                 city: true,
@@ -230,13 +231,24 @@ export class JobsService {
       } : null,
       isActivelyHiring: rawStartup.isActivelyHiring,
       top_investors: Array.isArray(rawStartup.topInvestors) ? (rawStartup.topInvestors as string[]) : [],
+      recruiter_last_active_at: rawStartup.recruiterLastActiveAt
+        ? rawStartup.recruiterLastActiveAt.toISOString()
+        : null,
       totalFunding,
       latestRound
     } : null
 
+    // Compute recruiter_is_active in the service layer (B12).
+    // The 14-day window is enforced server-side — frontend only reads the boolean.
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    const recruiter_is_active = rawStartup?.recruiterLastActiveAt
+      ? rawStartup.recruiterLastActiveAt >= fourteenDaysAgo
+      : false
+
     return {
       ...job,
       description_is_real,
+      recruiter_is_active,
       startup: startupProfile
     }
   }

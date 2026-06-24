@@ -31,6 +31,7 @@ model Startup {
   stage               String?
   topInvestors        Json?
   isActivelyHiring    Boolean   @default(false)
+  recruiterLastActiveAt DateTime?
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?

@@ -85,12 +85,43 @@ export async function checkProductDuplicate(
   const existingBySlug = await tx.product.findUnique({
     where: { slug },
   });
+
+  // If a product already exists with this slug, treat this as an update.
+  // We must ensure the website (if provided) does not belong to a different product.
   if (existingBySlug) {
-    return {
-      is_duplicate: false,
-    };
+    if (!websiteUrl) {
+      return { is_duplicate: false };
+    }
+
+    const existingByUrl = await tx.product.findFirst({
+      where: { website: websiteUrl },
+    });
+
+    // If the website belongs to a different product, flag as duplicate
+    if (existingByUrl && existingByUrl.id !== existingBySlug.id) {
+      await tx.duplicateCandidate.create({
+        data: {
+          entityType: 'PRODUCT',
+          entityIdA: existingByUrl.id,
+          entityIdB: existingBySlug.id,
+          matchScore: 85.0,
+          matchingFields: { website_url: websiteUrl },
+          status: 'PENDING',
+        },
+      });
+
+      return {
+        is_duplicate: true,
+        existing_product_id: existingByUrl.id,
+        match_score: 85.0,
+      };
+    }
+
+    // Website is unused or belongs to the same product — allow update
+    return { is_duplicate: false };
   }
 
+  // No product with this slug exists — treat as create and keep original checks
   if (websiteUrl) {
     const existingByUrl = await tx.product.findFirst({
       where: { website: websiteUrl },

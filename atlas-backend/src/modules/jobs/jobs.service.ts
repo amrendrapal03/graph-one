@@ -106,7 +106,7 @@ export class JobsService {
         orderBy: { postedAt: 'desc' },
         include: {
           startup: {
-            select: { id: true, name: true, slug: true, logoUrl: true, websiteUrl: true, totalFundingUsd: true, companyStage: true, employeeRange: true, status: true }
+            select: { id: true, name: true, slug: true, logoUrl: true, websiteUrl: true, totalFundingUsd: true, companyStage: true, employeeRange: true, status: true, isActivelyHiring: true }
           },
           location: {
             select: { id: true, slug: true, city: true, region: true, country: true }
@@ -230,10 +230,21 @@ export class JobsService {
             tagline: true,
             employeeCount: true,
             stage: true,
+            isActivelyHiring: true,
             hqLocation: {
               select: {
                 city: true,
                 country: true
+              }
+            },
+            fundingRounds: {
+              orderBy: { announcedAt: 'desc' },
+              take: 5,
+              select: {
+                id: true,
+                roundType: true,
+                amountUsd: true,
+                announcedAt: true,
               }
             }
           }
@@ -261,6 +272,24 @@ export class JobsService {
 
     const description_is_real = !!(job.description && job.description.trim().length > 0)
 
+    let totalFunding: string | null = null
+    let latestRound: { amount: string | null; type: string; date: string | null } | null = null
+
+    if (job.startup && job.startup.fundingRounds && job.startup.fundingRounds.length > 0) {
+      const total = job.startup.fundingRounds.reduce(
+        (sum, round) => sum + (round.amountUsd ? BigInt(round.amountUsd) : 0n),
+        0n
+      )
+      totalFunding = total.toString()
+
+      const firstRound = job.startup.fundingRounds[0]
+      latestRound = {
+        amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
+        type: firstRound.roundType,
+        date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
+      }
+    }
+
     const rawStartup = job.startup
     const startupProfile = rawStartup ? {
       id: rawStartup.id,
@@ -276,7 +305,10 @@ export class JobsService {
       hq_location: rawStartup.hqLocation ? {
         name: rawStartup.hqLocation.city ?? '',
         country_code: rawStartup.hqLocation.country
-      } : null
+      } : null,
+      isActivelyHiring: rawStartup.isActivelyHiring ?? false,
+      totalFunding,
+      latestRound
     } : null
 
     return {

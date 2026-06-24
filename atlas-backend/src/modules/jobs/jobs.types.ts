@@ -5,14 +5,16 @@ export interface IngestedJobResponse extends Job {
   description_is_real: boolean;
   startup?: {
     id: string;
-    name: string;
     slug: string;
-    logoUrl: string | null;
-    websiteUrl: string | null;
-    totalFundingUsd: number | null;
-    companyStage: string | null;
-    employeeRange: string | null;
-    status: string | null;
+    name: string;
+    logo_url: string | null;
+    description: string | null;
+    tagline: string | null;
+    employee_range: string | null;
+    stage: 'early' | 'growth' | 'scale' | 'public' | null;
+    website_url: string | null;
+    total_funding_usd: number | null;
+    hq_location: { name: string, country_code: string } | null;
   } | null;
   location?: {
     id: string;

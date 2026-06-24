@@ -225,7 +225,17 @@ export class JobsService {
             totalFundingUsd: true,
             companyStage: true,
             employeeRange: true,
-            status: true
+            status: true,
+            description: true,
+            tagline: true,
+            employeeCount: true,
+            stage: true,
+            hqLocation: {
+              select: {
+                city: true,
+                country: true
+              }
+            }
           }
         },
         location: {
@@ -251,9 +261,28 @@ export class JobsService {
 
     const description_is_real = !!(job.description && job.description.trim().length > 0)
 
+    const rawStartup = job.startup
+    const startupProfile = rawStartup ? {
+      id: rawStartup.id,
+      slug: rawStartup.slug,
+      name: rawStartup.name,
+      logo_url: rawStartup.logoUrl ?? null,
+      description: rawStartup.description ?? null,
+      tagline: rawStartup.tagline ?? null,
+      employee_range: rawStartup.employeeRange ?? rawStartup.employeeCount?.toString() ?? null,
+      stage: (rawStartup.stage as 'early' | 'growth' | 'scale' | 'public' | null) ?? null,
+      website_url: rawStartup.websiteUrl ?? null,
+      total_funding_usd: rawStartup.totalFundingUsd ?? null,
+      hq_location: rawStartup.hqLocation ? {
+        name: rawStartup.hqLocation.city ?? '',
+        country_code: rawStartup.hqLocation.country
+      } : null
+    } : null
+
     return {
       ...job,
-      description_is_real
+      description_is_real,
+      startup: startupProfile
     }
   }
 }

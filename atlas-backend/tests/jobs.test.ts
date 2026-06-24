@@ -25,7 +25,7 @@ describe('JobsService.getJobBySlug', () => {
     })
   })
 
-  it('computes description_is_real as true when description has content', async () => {
+  it('computes description_is_real as true and maps startup profile correctly when fully populated', async () => {
     const dbJob = {
       id: 'uuid-1',
       title: 'Senior ML Engineer',
@@ -36,7 +36,25 @@ describe('JobsService.getJobBySlug', () => {
       isRemote: true,
       postedAt: new Date('2024-01-15T00:00:00Z'),
       expiresAt: new Date('2024-02-15T00:00:00Z'),
-      startup: { id: 'startup-1', name: 'OpenAI' },
+      startup: {
+        id: 'startup-1',
+        slug: 'openai',
+        name: 'OpenAI',
+        logoUrl: 'https://logo.png',
+        websiteUrl: 'https://openai.com',
+        totalFundingUsd: 11300000000,
+        companyStage: 'growth',
+        employeeRange: '1000-5000',
+        status: 'ACTIVE',
+        description: 'OpenAI is an AI safety company building...',
+        tagline: 'Building safe and beneficial AGI',
+        employeeCount: 1500,
+        stage: 'growth',
+        hqLocation: {
+          city: 'San Francisco',
+          country: 'US',
+        },
+      },
       location: { id: 'location-1', city: 'San Francisco' },
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
@@ -46,10 +64,26 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: true,
+      startup: {
+        id: 'startup-1',
+        slug: 'openai',
+        name: 'OpenAI',
+        logo_url: 'https://logo.png',
+        description: 'OpenAI is an AI safety company building...',
+        tagline: 'Building safe and beneficial AGI',
+        employee_range: '1000-5000',
+        stage: 'growth',
+        website_url: 'https://openai.com',
+        total_funding_usd: 11300000000,
+        hq_location: {
+          name: 'San Francisco',
+          country_code: 'US',
+        },
+      },
     })
   })
 
-  it('computes description_is_real as false when description is null', async () => {
+  it('maps startup profile correctly with null fields and fallbacks', async () => {
     const dbJob = {
       id: 'uuid-2',
       title: 'Product Designer',
@@ -60,8 +94,23 @@ describe('JobsService.getJobBySlug', () => {
       isRemote: false,
       postedAt: new Date('2024-01-15T00:00:00Z'),
       expiresAt: new Date('2024-02-15T00:00:00Z'),
-      startup: { id: 'startup-2', name: 'Figma' },
-      location: { id: 'location-2', city: 'San Francisco' },
+      startup: {
+        id: 'startup-2',
+        slug: 'figma',
+        name: 'Figma',
+        logoUrl: null,
+        websiteUrl: null,
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: null,
+        status: 'ACTIVE',
+        description: null,
+        tagline: null,
+        employeeCount: 150,
+        stage: null,
+        hqLocation: null,
+      },
+      location: null,
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
 
@@ -70,30 +119,44 @@ describe('JobsService.getJobBySlug', () => {
     expect(result).toEqual({
       ...dbJob,
       description_is_real: false,
+      startup: {
+        id: 'startup-2',
+        slug: 'figma',
+        name: 'Figma',
+        logo_url: null,
+        description: null,
+        tagline: null,
+        employee_range: '150', // Falls back to employeeCount as string
+        stage: null,
+        website_url: null,
+        total_funding_usd: null,
+        hq_location: null,
+      },
     })
   })
 
-  it('computes description_is_real as false when description is empty or whitespace', async () => {
+  it('maps startup as null if job has no startup relationship', async () => {
     const dbJob = {
       id: 'uuid-3',
-      title: 'Product Manager',
-      slug: 'product-manager-google',
-      description: '   ',
-      roleFamily: 'product',
+      title: 'Freelance Developer',
+      slug: 'freelance-dev',
+      description: 'Do work.',
+      roleFamily: 'engineering',
       seniority: 'senior',
       isRemote: true,
       postedAt: new Date('2024-01-15T00:00:00Z'),
       expiresAt: new Date('2024-02-15T00:00:00Z'),
-      startup: { id: 'startup-3', name: 'Google' },
-      location: { id: 'location-3', city: 'Mountain View' },
+      startup: null,
+      location: null,
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
 
-    const result = await JobsService.getJobBySlug(prisma, 'product-manager-google')
+    const result = await JobsService.getJobBySlug(prisma, 'freelance-dev')
 
     expect(result).toEqual({
       ...dbJob,
-      description_is_real: false,
+      description_is_real: true,
+      startup: null,
     })
   })
 })

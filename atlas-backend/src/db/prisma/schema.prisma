@@ -25,6 +25,10 @@ model Startup {
   hqLocationId        String?
   primaryCategoryId   String?
   status              String?
+  description         String?
+  tagline             String?
+  employeeCount       Int?
+  stage               String?
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?

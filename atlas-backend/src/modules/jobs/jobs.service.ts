@@ -1,5 +1,5 @@
 import { PrismaClient, Prisma, JobStatus } from '@prisma/client'
-import type { IngestedJobResponse } from './jobs.types.js'
+import type { IngestedJobResponse, SimilarJob } from './jobs.types.js'
 
 interface JobFilters {
   keyword?: string
@@ -316,5 +316,129 @@ export class JobsService {
       description_is_real,
       startup: startupProfile
     }
+  }
+
+  /**
+   * Retrieves similar jobs based on same role family or same company.
+   * Excludes the current job itself and only returns active, non-expired jobs.
+   * Prioritizes jobs matching both criteria first, then role family, then company.
+   * 
+   * // TODO: replace with vector embedding similarity when LLM layer is available (see Atlas roadmap)
+   * 
+   * @param prisma The Prisma Client instance.
+   * @param jobId The current job ID.
+   * @param limit The maximum number of similar jobs to return.
+   * @returns An array of similar jobs, or null if the current job does not exist.
+   */
+  static async getSimilarJobs(
+    prisma: PrismaClient,
+    jobId: string,
+    limit: number
+  ): Promise<SimilarJob[] | null> {
+    // 1. Fetch the target job to get its roleFamily and startupId
+    const targetJob = await prisma.job.findUnique({
+      where: { id: jobId },
+      select: { id: true, roleFamily: true, startupId: true }
+    })
+
+    if (!targetJob) return null
+
+    // 2. Fetch potential similar jobs in a single query
+    const now = new Date()
+    const candidates = await prisma.job.findMany({
+      where: {
+        id: { not: jobId },
+        status: JobStatus.ACTIVE,
+        AND: [
+          {
+            OR: [
+              { expiresAt: { gt: now } },
+              { expiresAt: null }
+            ]
+          },
+          {
+            OR: [
+              ...(targetJob.roleFamily ? [{ roleFamily: { equals: targetJob.roleFamily, mode: 'insensitive' as const } }] : []),
+              ...(targetJob.startupId ? [{ startupId: targetJob.startupId }] : [])
+            ]
+          }
+        ]
+      },
+      include: {
+        startup: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            logoUrl: true
+          }
+        },
+        location: {
+          select: {
+            city: true,
+            country: true
+          }
+        }
+      },
+      orderBy: {
+        postedAt: 'desc'
+      }
+    })
+
+    // 3. Classify match reasons and assign priority
+    const mapped = candidates.map(j => {
+      const matchesRoleFamily = targetJob.roleFamily && j.roleFamily?.toLowerCase() === targetJob.roleFamily.toLowerCase()
+      const matchesCompany = targetJob.startupId && j.startupId === targetJob.startupId
+
+      let match_reason: 'same_role_family' | 'same_company' | 'same_role_family_and_company' = 'same_role_family'
+      let priority = 1
+
+      if (matchesRoleFamily && matchesCompany) {
+        match_reason = 'same_role_family_and_company'
+        priority = 3
+      } else if (matchesRoleFamily) {
+        match_reason = 'same_role_family'
+        priority = 2
+      } else if (matchesCompany) {
+        match_reason = 'same_company'
+        priority = 1
+      }
+
+      return {
+        id: j.id,
+        slug: j.slug,
+        title: j.title,
+        role_family: j.roleFamily,
+        seniority: j.seniority,
+        is_remote: j.isRemote,
+        posted_at: j.postedAt.toISOString(),
+        startup: j.startup ? {
+          id: j.startup.id,
+          slug: j.startup.slug,
+          name: j.startup.name,
+          logo_url: j.startup.logoUrl ?? null
+        } : null,
+        location: j.location ? {
+          name: j.location.city ?? '',
+          country_code: j.location.country
+        } : null,
+        match_reason,
+        _priority: priority,
+        _postedAtTime: j.postedAt.getTime()
+      }
+    })
+
+    // 4. Sort: Priority descending, then postedAt descending
+    mapped.sort((a, b) => {
+      if (b._priority !== a._priority) {
+        return b._priority - a._priority
+      }
+      return b._postedAtTime - a._postedAtTime
+    })
+
+    // 5. Remove helper properties and limit results
+    return mapped
+      .slice(0, limit)
+      .map(({ _priority, _postedAtTime, ...cleanJob }) => cleanJob)
   }
 }

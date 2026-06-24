@@ -29,3 +29,24 @@ export interface IngestedJobResponse extends Job {
     slug: string;
   } | null;
 }
+
+export interface SimilarJob {
+  id: string;
+  slug: string;
+  title: string;
+  role_family: string | null;
+  seniority: string | null;
+  is_remote: boolean;
+  posted_at: string;
+  startup: {
+    id: string;
+    slug: string;
+    name: string;
+    logo_url: string | null;
+  } | null;
+  location: {
+    name: string;
+    country_code: string;
+  } | null;
+  match_reason: 'same_role_family' | 'same_company' | 'same_role_family_and_company';
+}

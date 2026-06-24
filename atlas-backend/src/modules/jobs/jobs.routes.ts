@@ -34,5 +34,8 @@ jobsApp.get(
   JobsController.getJobs
 )
 
+// Get similar jobs
+jobsApp.get('/:jobId/similar', JobsController.getSimilarJobs)
+
 // Get a job by its URL-friendly slug
 jobsApp.get('/:slug', JobsController.getJobBySlug)

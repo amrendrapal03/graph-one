@@ -25,6 +25,12 @@ model Startup {
   hqLocationId        String?
   primaryCategoryId   String?
   status              String?
+  description         String?
+  tagline             String?
+  employeeCount       Int?
+  stage               String?
+  topInvestors        Json?
+  isActivelyHiring    Boolean   @default(false)
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?
@@ -204,9 +210,24 @@ model User {
   apiKeys     ApiKey[]
   comments    NewsComment[]
   newsVotes   NewsArticleVote[]
+  savedJobs   SavedJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId],  references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId])
+  @@map("saved_jobs")
 }
 
 enum NewsletterStatus {
@@ -324,12 +345,17 @@ model Job {
   roleFamily String?
   seniority  String?
   status     JobStatus @default(ACTIVE)
+  description String?
 
   salaryMinUsd Int?
   salaryMaxUsd Int?
 
   isRemote  Boolean @default(false)
   sourceUrl String
+  hiringContactName     String?
+  hiringContactRole     String?
+  hiringContactEmail    String?
+  hiringContactLinkedIn String?
 
   postedAt  DateTime  @default(now())
   expiresAt DateTime?
@@ -343,6 +369,14 @@ model Job {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  savedJobs   SavedJob[]
+
+  // HOT badge / trending signal (B11)
+  isTrending      Boolean @default(false)
+  trendingScore   Float?
+  viewCount       Int     @default(0)
+  applyClickCount Int     @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -351,6 +385,8 @@ model Job {
   @@index([isRemote])
   @@index([status])
   @@index([postedAt])
+  @@index([isTrending])
+  @@index([trendingScore])
 }
 
 model DuplicateCandidate {

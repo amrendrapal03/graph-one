@@ -16,6 +16,11 @@ export class SavedJobsService {
         ;(err as any).code = 'ALREADY_SAVED'
         throw err
       }
+      if (error.code === 'P2003') {
+        const err = new Error('INVALID_JOB_ID')
+        ;(err as any).code = 'INVALID_JOB_ID'
+        throw err
+      }
       throw error
     }
   }
@@ -27,7 +32,7 @@ export class SavedJobsService {
         jobId
       }
     })
-    
+
     if (result.count === 0) {
       const err = new Error('NOT_FOUND')
       ;(err as any).code = 'NOT_FOUND'

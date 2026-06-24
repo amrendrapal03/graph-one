@@ -33,11 +33,10 @@ export type ValidatedProductItem = z.infer<typeof ProductIngestItemSchema>;
 
 /**
  * Validates the product ingestion payload using Zod.
- * 
+ *
  * @param payload The raw payload to validate.
  * @throws {z.ZodError} If validation fails.
  */
 export function validateProductPayload(payload: unknown): ValidatedProductPayload {
   return ProductIngestPayloadSchema.parse(payload);
 }
-

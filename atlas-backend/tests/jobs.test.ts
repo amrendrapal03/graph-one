@@ -6,7 +6,16 @@ const jobMock = {
   findUnique: vi.fn(),
 }
 
-const prisma = { job: jobMock } as unknown as PrismaClient
+const fundingRoundMock = {
+  count: vi.fn(),
+  aggregate: vi.fn(),
+  findMany: vi.fn(),
+}
+
+const prisma = {
+  job: jobMock,
+  fundingRound: fundingRoundMock,
+} as unknown as PrismaClient
 
 describe('JobsService.getJobBySlug', () => {
   beforeEach(() => {
@@ -70,9 +79,19 @@ describe('JobsService.getJobBySlug', () => {
           }
         ],
       },
-      location: { id: 'location-1', city: 'San Francisco' },
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(2)
+    fundingRoundMock.aggregate.mockResolvedValue({
+      _sum: { amountUsd: 11300000000n }
+    })
+    fundingRoundMock.findMany.mockResolvedValue([
+      {
+        roundType: 'Series C',
+        amountUsd: 10000000000n,
+        announcedAt: new Date('2023-01-23T00:00:00.000Z'),
+      }
+    ])
 
     const result = await JobsService.getJobBySlug(prisma, 'senior-ml-engineer-openai')
 
@@ -134,9 +153,10 @@ describe('JobsService.getJobBySlug', () => {
         hqLocation: null,
         fundingRounds: [],
       },
-      location: null,
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(0)
+    fundingRoundMock.findMany.mockResolvedValue([])
 
     const result = await JobsService.getJobBySlug(prisma, 'product-designer-figma')
 
@@ -184,6 +204,94 @@ describe('JobsService.getJobBySlug', () => {
       ...dbJob,
       description_is_real: true,
       startup: null,
+    })
+  })
+
+  it('correctly calculates total funding across >5 rounds, selects latest round, and handles null amountUsd', async () => {
+    const dbJob = {
+      id: 'uuid-4',
+      title: 'ML Engineer',
+      slug: 'ml-engineer',
+      description: 'Work on LLMs.',
+      roleFamily: 'engineering',
+      seniority: 'mid',
+      isRemote: true,
+      postedAt: new Date('2024-01-15T00:00:00Z'),
+      expiresAt: new Date('2024-02-15T00:00:00Z'),
+      startup: {
+        id: 'startup-4',
+        slug: 'anthropic',
+        name: 'Anthropic',
+        logoUrl: null,
+        websiteUrl: null,
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: null,
+        status: 'ACTIVE',
+        description: null,
+        tagline: null,
+        employeeCount: 300,
+        stage: null,
+        isActivelyHiring: true,
+        hqLocation: null,
+      },
+      location: null,
+    }
+
+    jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(6)
+    fundingRoundMock.aggregate.mockResolvedValue({
+      _sum: {
+        amountUsd: 1500000000n,
+      },
+    })
+    fundingRoundMock.findMany.mockResolvedValue([
+      {
+        roundType: 'Series D',
+        amountUsd: 500000000n,
+        announcedAt: new Date('2024-03-01T00:00:00.000Z'),
+      },
+    ])
+
+    const result = await JobsService.getJobBySlug(prisma, 'ml-engineer')
+
+    expect(result).toEqual({
+      ...dbJob,
+      description_is_real: true,
+      startup: {
+        id: 'startup-4',
+        slug: 'anthropic',
+        name: 'Anthropic',
+        logo_url: null,
+        description: null,
+        tagline: null,
+        employee_range: '300',
+        stage: null,
+        website_url: null,
+        total_funding_usd: null,
+        hq_location: null,
+        isActivelyHiring: true,
+        totalFunding: '1500000000',
+        latestRound: {
+          amount: '500000000',
+          type: 'Series D',
+          date: '2024-03-01T00:00:00.000Z',
+        },
+      },
+    })
+
+    expect(fundingRoundMock.count).toHaveBeenCalledWith({
+      where: { startupId: 'startup-4' },
+    })
+    expect(fundingRoundMock.aggregate).toHaveBeenCalledWith({
+      where: { startupId: 'startup-4' },
+      _sum: { amountUsd: true },
+    })
+    expect(fundingRoundMock.findMany).toHaveBeenCalledWith({
+      where: { startupId: 'startup-4' },
+      orderBy: { announcedAt: 'desc' },
+      take: 1,
+      select: expect.any(Object),
     })
   })
 })

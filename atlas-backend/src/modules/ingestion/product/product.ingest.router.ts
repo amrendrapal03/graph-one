@@ -5,6 +5,7 @@ import { ProductIngestService } from './product.ingest.service.js';
 import type { PrismaClient } from '@prisma/client';
 import type { Env } from '../../../config/db.js';
 import { ZodError } from 'zod';
+import { IngestionError } from '../ingestion.service.js';
 
 export const productIngestRouter = new Hono<{
   Bindings: Env;
@@ -44,6 +45,13 @@ productIngestRouter.post('/products', requireIngestionToken, async (c) => {
         })),
       }, 422);
     }
+    if (err instanceof IngestionError) {
+      return c.json({
+        error: err.code,
+        message: err.message,
+        details: err.details,
+      }, err.statusCode as any);
+    }
     return c.json({
       success: false,
       error: 'INTERNAL_SERVER_ERROR',
@@ -51,4 +59,3 @@ productIngestRouter.post('/products', requireIngestionToken, async (c) => {
     }, 500);
   }
 });
-

@@ -9,6 +9,7 @@ import {
   normalizeUrl,
 } from './product.ingest.normalize.js';
 import { upsertProductFromIngestion } from '../../products/product.service.js';
+import { IngestionError } from '../ingestion.service.js';
 
 /**
  * Custom error class for relation lookup failures.
@@ -30,7 +31,7 @@ export class ResolutionError extends Error {
 
 /**
  * Resolves startup and category slugs to their respective database IDs and names.
- * 
+ *
  * @param product The product containing slugs to resolve.
  * @param tx The Prisma transaction or client instance.
  * @throws {ResolutionError} If startup or category is not found.
@@ -71,7 +72,7 @@ export async function resolveProductRelations(
 /**
  * Checks if a product with the same slug or website URL already exists.
  * If a duplicate is found, a record is added to the duplicateCandidate table.
- * 
+ *
  * @param slug The normalized product slug.
  * @param websiteUrl The normalized product website URL.
  * @param tx The Prisma transaction or client instance.
@@ -85,21 +86,8 @@ export async function checkProductDuplicate(
     where: { slug },
   });
   if (existingBySlug) {
-    const newProductId = randomUUID();
-    await tx.duplicateCandidate.create({
-      data: {
-        entityType: 'PRODUCT',
-        entityIdA: existingBySlug.id,
-        entityIdB: newProductId,
-        matchScore: 100.0,
-        matchingFields: { slug },
-        status: 'PENDING',
-      },
-    });
     return {
-      is_duplicate: true,
-      existing_product_id: existingBySlug.id,
-      match_score: 100.0,
+      is_duplicate: false,
     };
   }
 
@@ -135,7 +123,7 @@ export async function checkProductDuplicate(
 /**
  * Writes source claims for each field on the product, checking for conflicts
  * and creating admin review items for conflicts or low confidence scores.
- * 
+ *
  * @param productId The ID of the product.
  * @param fields Array of field details containing values and confidence.
  * @param sourceId The ID of the crawler source.
@@ -162,7 +150,7 @@ export async function writeProductClaims(
 
   for (const field of fields) {
     const claimId = randomUUID();
-    
+
     // 1. Check if approved claim already exists
     const existingApprovedClaim = await tx.sourceClaim.findFirst({
       where: {
@@ -172,7 +160,7 @@ export async function writeProductClaims(
       }
     });
 
-    let reviewStatus: 'PENDING' | 'APPROVED' = 'PENDING';
+    let reviewStatus: 'PENDING' | 'APPROVED' = 'APPROVED';
     let reviewDraft: any = null;
 
     if (existingApprovedClaim) {
@@ -288,7 +276,7 @@ export class ProductIngestService {
   /**
    * Main orchestrator function for ingesting a batch of products from the data team.
    * Runs the entire pipeline inside a single Prisma transaction.
-   * 
+   *
    * @param prisma The Prisma Client instance.
    * @param payload The validated products payload.
    */
@@ -311,12 +299,36 @@ export class ProductIngestService {
       // 1. Verify source and run
       const source = await tx.source.findUnique({ where: { id: payload.source_id } });
       if (!source || !source.isActive) {
-        throw new Error(`Source is missing or inactive: ${payload.source_id}`);
+        throw new IngestionError(
+          'SOURCE_NOT_FOUND_OR_INACTIVE',
+          `Source is missing or inactive: ${payload.source_id}`,
+          422
+        );
       }
 
       const run = await tx.ingestionRun.findUnique({ where: { id: payload.run_id } });
       if (!run) {
-        throw new Error(`Ingestion run not found: ${payload.run_id}`);
+        throw new IngestionError(
+          'RUN_NOT_FOUND',
+          `Ingestion run not found: ${payload.run_id}`,
+          422
+        );
+      }
+
+      if (run.sourceId !== payload.source_id) {
+        throw new IngestionError(
+          'RUN_SOURCE_MISMATCH',
+          `The run does not belong to the supplied source. Expected source: ${run.sourceId}, provided: ${payload.source_id}`,
+          422
+        );
+      }
+
+      if (run.status !== 'pending' && run.status !== 'running') {
+        throw new IngestionError(
+          'INVALID_RUN_STATE',
+          `The run is not in an allowed state (pending or running). Current status: ${run.status}`,
+          409
+        );
       }
 
       // 2. Loop products
@@ -366,8 +378,8 @@ export class ProductIngestService {
           const parsedLaunchDate = normLaunchDate.normalized_value ? new Date(normLaunchDate.normalized_value) : null;
           const normalizedDescription = item.description ? item.description.trim() : null;
 
-          const pricingModelValue = normPricingModel.normalized_value 
-            ? (normPricingModel.normalized_value === 'open_source' ? undefined : normPricingModel.normalized_value.toUpperCase() as any) 
+          const pricingModelValue = normPricingModel.normalized_value
+            ? (normPricingModel.normalized_value === 'open_source' ? undefined : normPricingModel.normalized_value.toUpperCase() as any)
             : undefined;
 
           const productInput = {
@@ -500,7 +512,7 @@ export class ProductIngestService {
 /**
  * Triggers a revalidation for the product page to ensure the cache is refreshed.
  * Writes to the entityChangeOutbox table.
- * 
+ *
  * @param productId The product ID.
  * @param slug The product slug.
  * @param tx The Prisma transaction instance.
@@ -520,4 +532,3 @@ export async function triggerProductPageRevalidation(
     },
   });
 }
-

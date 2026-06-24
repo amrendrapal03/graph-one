@@ -150,14 +150,12 @@ describe('Product Duplicate Checking', () => {
     vi.clearAllMocks();
   });
 
-  it('detects slug duplicate and creates candidate', async () => {
+  it('does not flag slug match as duplicate and allows update', async () => {
     mockPrismaClient.product.findUnique.mockResolvedValue({ id: 'prod-existing' });
-    mockPrismaClient.duplicateCandidate.create.mockResolvedValue({ id: 'dup-1' });
 
     const res = await checkProductDuplicate('chatgpt', 'https://chat.openai.com', mockPrismaClient);
-    expect(res.is_duplicate).toBe(true);
-    expect(res.match_score).toBe(100.0);
-    expect(mockPrismaClient.duplicateCandidate.create).toHaveBeenCalledOnce();
+    expect(res.is_duplicate).toBe(false);
+    expect(mockPrismaClient.duplicateCandidate.create).not.toHaveBeenCalled();
   });
 
   it('detects url duplicate and creates candidate', async () => {
@@ -250,15 +248,16 @@ describe('Product Ingestion Router', () => {
 
   it('processes valid product ingestion successfully', async () => {
     mockPrismaClient.source.findUnique.mockResolvedValue({
-      id: 'src-1',
+      id: 'a1234567-b123-c123-d123-e1234567890f',
       name: 'Web',
       sourceType: 'website',
       credibilityScore: 0.9,
       isActive: true,
     });
     mockPrismaClient.ingestionRun.findUnique.mockResolvedValue({
-      id: 'run-1',
-      sourceId: 'src-1',
+      id: 'b1234567-c123-d123-e123-f1234567890f',
+      sourceId: 'a1234567-b123-c123-d123-e1234567890f',
+      status: 'pending',
     });
     mockPrismaClient.startup.findUnique.mockResolvedValue({
       id: 'startup-1',
@@ -383,5 +382,204 @@ describe('Product Ingestion Router', () => {
 
     const slugIssue = body.issues.find((i: any) => i.field === 'products[0].slug');
     expect(slugIssue).toBeDefined();
+  });
+
+  it('updates an existing product when slug matches (refreshes data)', async () => {
+    mockPrismaClient.source.findUnique.mockResolvedValue({
+      id: 'a1234567-b123-c123-d123-e1234567890f',
+      name: 'Web',
+      isActive: true,
+    });
+    mockPrismaClient.ingestionRun.findUnique.mockResolvedValue({
+      id: 'b1234567-c123-d123-e123-f1234567890f',
+      sourceId: 'a1234567-b123-c123-d123-e1234567890f',
+      status: 'running',
+    });
+    mockPrismaClient.startup.findUnique.mockResolvedValue({ id: 'startup-1' });
+    mockPrismaClient.category.findUnique.mockResolvedValue({ id: 'cat-1' });
+
+    // Simulating existing product with same slug
+    mockPrismaClient.product.findUnique.mockResolvedValue({ id: 'prod-1', name: 'Old ChatGPT', slug: 'chatgpt' });
+    mockPrismaClient.product.findFirst.mockResolvedValue(null);
+    mockPrismaClient.product.update.mockResolvedValue({ id: 'prod-1', name: 'ChatGPT', slug: 'chatgpt' });
+    mockPrismaClient.duplicateCandidate.findFirst.mockResolvedValue(null);
+    mockPrismaClient.sourceClaim.create.mockResolvedValue({});
+    mockPrismaClient.entityChangeOutbox.create.mockResolvedValue({});
+
+    const app = buildTestApp();
+    const res = await app.request('/api/v1/ingestion/products', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer super-secret-token',
+      },
+      body: JSON.stringify({
+        source_id: 'a1234567-b123-c123-d123-e1234567890f',
+        run_id: 'b1234567-c123-d123-e123-f1234567890f',
+        products: [
+          {
+            name: 'ChatGPT',
+            slug: 'chatgpt',
+            startup_slug: 'openai',
+            primary_category_slug: 'conversational-ai',
+            pricing_model: 'freemium',
+            confidence_score: 95,
+            source_url: 'https://openai.com/chatgpt',
+            raw_values: {},
+          },
+        ],
+      }),
+    }, {
+      INGESTION_TOKEN: 'super-secret-token',
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.created).toBe(0);
+    expect(body.updated).toBe(1);
+  });
+
+  it('returns 422 if run sourceId does not match payload source_id', async () => {
+    mockPrismaClient.source.findUnique.mockResolvedValue({
+      id: 'a1234567-b123-c123-d123-e1234567890f',
+      name: 'Web',
+      isActive: true,
+    });
+    mockPrismaClient.ingestionRun.findUnique.mockResolvedValue({
+      id: 'b1234567-c123-d123-e123-f1234567890f',
+      sourceId: 'different-source-id',
+      status: 'pending',
+    });
+
+    const app = buildTestApp();
+    const res = await app.request('/api/v1/ingestion/products', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer super-secret-token',
+      },
+      body: JSON.stringify({
+        source_id: 'a1234567-b123-c123-d123-e1234567890f',
+        run_id: 'b1234567-c123-d123-e123-f1234567890f',
+        products: [
+          {
+            name: 'ChatGPT',
+            slug: 'chatgpt',
+            startup_slug: 'openai',
+            primary_category_slug: 'conversational-ai',
+            pricing_model: 'freemium',
+            confidence_score: 95,
+            source_url: 'https://openai.com/chatgpt',
+            raw_values: {},
+          },
+        ],
+      }),
+    }, {
+      INGESTION_TOKEN: 'super-secret-token',
+    });
+
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as any;
+    expect(body.error).toBe('RUN_SOURCE_MISMATCH');
+  });
+
+  it('returns 409 if run is not in pending or running state', async () => {
+    mockPrismaClient.source.findUnique.mockResolvedValue({
+      id: 'a1234567-b123-c123-d123-e1234567890f',
+      name: 'Web',
+      isActive: true,
+    });
+    mockPrismaClient.ingestionRun.findUnique.mockResolvedValue({
+      id: 'b1234567-c123-d123-e123-f1234567890f',
+      sourceId: 'a1234567-b123-c123-d123-e1234567890f',
+      status: 'completed',
+    });
+
+    const app = buildTestApp();
+    const res = await app.request('/api/v1/ingestion/products', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer super-secret-token',
+      },
+      body: JSON.stringify({
+        source_id: 'a1234567-b123-c123-d123-e1234567890f',
+        run_id: 'b1234567-c123-d123-e123-f1234567890f',
+        products: [
+          {
+            name: 'ChatGPT',
+            slug: 'chatgpt',
+            startup_slug: 'openai',
+            primary_category_slug: 'conversational-ai',
+            pricing_model: 'freemium',
+            confidence_score: 95,
+            source_url: 'https://openai.com/chatgpt',
+            raw_values: {},
+          },
+        ],
+      }),
+    }, {
+      INGESTION_TOKEN: 'super-secret-token',
+    });
+
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as any;
+    expect(body.error).toBe('INVALID_RUN_STATE');
+  });
+
+  it('correctly maps auto-approvals for high confidence claims vs pending reviews for low confidence/conflicts', async () => {
+    mockPrismaClient.source.findUnique.mockResolvedValue({
+      id: 'a1234567-b123-c123-d123-e1234567890f',
+      isActive: true,
+    });
+    mockPrismaClient.ingestionRun.findUnique.mockResolvedValue({
+      id: 'b1234567-c123-d123-e123-f1234567890f',
+      sourceId: 'a1234567-b123-c123-d123-e1234567890f',
+      status: 'pending',
+    });
+    mockPrismaClient.startup.findUnique.mockResolvedValue({ id: 'startup-1' });
+    mockPrismaClient.category.findUnique.mockResolvedValue({ id: 'cat-1' });
+    mockPrismaClient.product.findUnique.mockResolvedValue(null);
+    mockPrismaClient.product.findFirst.mockResolvedValue(null);
+    mockPrismaClient.product.create.mockResolvedValue({ id: 'prod-1', name: 'ChatGPT', slug: 'chatgpt' });
+    mockPrismaClient.duplicateCandidate.findFirst.mockResolvedValue(null);
+    mockPrismaClient.sourceClaim.create.mockResolvedValue({});
+    mockPrismaClient.entityChangeOutbox.create.mockResolvedValue({});
+
+    const app = buildTestApp();
+    await app.request('/api/v1/ingestion/products', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer super-secret-token',
+      },
+      body: JSON.stringify({
+        source_id: 'a1234567-b123-c123-d123-e1234567890f',
+        run_id: 'b1234567-c123-d123-e123-f1234567890f',
+        products: [
+          {
+            name: 'ChatGPT',
+            slug: 'chatgpt',
+            startup_slug: 'openai',
+            primary_category_slug: 'conversational-ai',
+            pricing_model: 'freemium',
+            confidence_score: 50, // low confidence (50 < 80)
+            source_url: 'https://openai.com/chatgpt',
+            raw_values: {},
+          },
+        ],
+      }),
+    }, {
+      INGESTION_TOKEN: 'super-secret-token',
+    });
+
+    const calls = mockPrismaClient.sourceClaim.createMany.mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    const insertedClaims = calls[0]![0]!.data;
+
+    const nameClaim = insertedClaims.find((c: any) => c.fieldName === 'name');
+    expect(nameClaim?.reviewStatus).toBe('PENDING');
+
+    expect(mockPrismaClient.adminReviewItem.createMany).toHaveBeenCalled();
   });
 });

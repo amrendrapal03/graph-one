@@ -4,7 +4,7 @@ interface JobFilters {
   keyword?: string
   role_family?: string
   location?: string
-  remote?: 'true' | 'false'   
+  remote?: 'true' | 'false'
   startup?: string
   salary_min?: number
   cursor?: string
@@ -156,13 +156,11 @@ export class JobsService {
         where: { startupId: job.startup.id },
         _sum: { amountUsd: true }
       })
-      totalFunding = aggregate._sum.amountUsd 
-        ? aggregate._sum.amountUsd.toString() 
-        : null
+      totalFunding = aggregate._sum.amountUsd?.toString() ?? null
 
       const latest = await prisma.fundingRound.findFirst({
         where: { startupId: job.startup.id },
-        orderBy: { announcedAt: 'desc' },
+        orderBy: { announcedAt: { sort: 'desc', nulls: 'last' } },
         select: { roundType: true, amountUsd: true, announcedAt: true }
       })
       latestRound = latest ? {

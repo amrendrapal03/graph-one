@@ -132,7 +132,7 @@ describe('Similar Jobs API (GET /api/v1/jobs/:jobId/similar)', () => {
     const response = await app.request('/api/v1/jobs/11111111-1111-1111-1111-111111111111/similar?limit=3')
 
     expect(response.status).toBe(200)
-    const body = await response.json()
+    const body = (await response.json()) as any
 
     expect(body.total).toBe(3)
     expect(body.similar_jobs).toHaveLength(3)

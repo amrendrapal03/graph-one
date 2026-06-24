@@ -20,7 +20,7 @@ export function normalizeName(name: string): string {
 
 export function normalizePricingModel(raw: string): NormalizeResult {
   const cleaned = raw.toLowerCase().trim();
-  
+
   if (cleaned === 'free') {
     return { normalized_value: 'free', confidence_adjustment: 0, needs_review: false };
   }
@@ -51,7 +51,7 @@ export function normalizePricingModel(raw: string): NormalizeResult {
 
 export function normalizeLaunchDate(raw: string): NormalizeResult {
   const trimmed = raw.trim();
-  
+
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     return {
       normalized_value: trimmed,

@@ -6,7 +6,7 @@ interface JobFilters {
   role_family?: string
   seniority?: string
   location?: string
-  remote?: 'true' | 'false'   
+  remote?: 'true' | 'false'
   startup?: string
   salary_min?: number
   cursor?: string
@@ -206,7 +206,7 @@ export class JobsService {
   /**
    * Fetches a job by its slug, including startup, location, and category relations,
    * and computes description_is_real.
-   * 
+   *
    * @param prisma The Prisma Client instance.
    * @param slug The job slug.
    * @returns The job object with computed description_is_real, or null if not found.
@@ -236,16 +236,6 @@ export class JobsService {
                 city: true,
                 country: true
               }
-            },
-            fundingRounds: {
-              orderBy: { announcedAt: 'desc' },
-              take: 5,
-              select: {
-                id: true,
-                roundType: true,
-                amountUsd: true,
-                announcedAt: true,
-              }
             }
           }
         },
@@ -272,25 +262,49 @@ export class JobsService {
 
     const description_is_real = !!(job.description && job.description.trim().length > 0)
 
+    const rawStartup = job.startup
+
     let totalFunding: string | null = null
     let latestRound: { amount: string | null; type: string; date: string | null } | null = null
 
-    if (job.startup && job.startup.fundingRounds && job.startup.fundingRounds.length > 0) {
-      const total = job.startup.fundingRounds.reduce(
-        (sum, round) => sum + (round.amountUsd ? BigInt(round.amountUsd) : 0n),
-        0n
-      )
-      totalFunding = total.toString()
+    if (rawStartup) {
+      const roundCount = await prisma.fundingRound.count({
+        where: { startupId: rawStartup.id }
+      })
+      if (roundCount > 0) {
+        const aggregate = await prisma.fundingRound.aggregate({
+          where: { startupId: rawStartup.id },
+          _sum: {
+            amountUsd: true
+          }
+        })
+        const total = aggregate._sum.amountUsd ?? 0n
+        totalFunding = total.toString()
+      }
 
-      const firstRound = job.startup.fundingRounds[0]
-      latestRound = {
-        amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
-        type: firstRound.roundType,
-        date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
+      const latestRounds = await prisma.fundingRound.findMany({
+        where: { startupId: rawStartup.id },
+        orderBy: { announcedAt: 'desc' },
+        take: 1,
+        select: {
+          roundType: true,
+          amountUsd: true,
+          announcedAt: true,
+        }
+      })
+
+      if (latestRounds.length > 0) {
+        const firstRound = latestRounds[0]
+        if (firstRound) {
+          latestRound = {
+            amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
+            type: firstRound.roundType,
+            date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
+          }
+        }
       }
     }
 
-    const rawStartup = job.startup
     const startupProfile = rawStartup ? {
       id: rawStartup.id,
       slug: rawStartup.slug,
@@ -322,9 +336,9 @@ export class JobsService {
    * Retrieves similar jobs based on same role family or same company.
    * Excludes the current job itself and only returns active, non-expired jobs.
    * Prioritizes jobs matching both criteria first, then role family, then company.
-   * 
+   *
    * // TODO: replace with vector embedding similarity when LLM layer is available (see Atlas roadmap)
-   * 
+   *
    * @param prisma The Prisma Client instance.
    * @param jobId The current job ID.
    * @param limit The maximum number of similar jobs to return.

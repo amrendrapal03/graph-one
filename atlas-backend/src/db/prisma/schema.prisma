@@ -29,6 +29,7 @@ model Startup {
   tagline             String?
   employeeCount       Int?
   stage               String?
+  topInvestors        Json?
   isActivelyHiring    Boolean   @default(false)
   dataQualityScore    Float?
   profileCompleteness Float?

@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma, JobStatus } from '@prisma/client'
+import type { IngestedJobResponse } from './jobs.types.js'
 
 interface JobFilters {
   keyword?: string
@@ -108,8 +109,16 @@ export class JobsService {
     })
   }
 
-  static async getJobBySlug(prisma: PrismaClient, slug: string) {
-    return prisma.job.findUnique({
+  /**
+   * Fetches a job by its slug, including startup, location, and category relations,
+   * and computes description_is_real.
+   * 
+   * @param prisma The Prisma Client instance.
+   * @param slug The job slug.
+   * @returns The job object with computed description_is_real, or null if not found.
+   */
+  static async getJobBySlug(prisma: PrismaClient, slug: string): Promise<IngestedJobResponse | null> {
+    const job = await prisma.job.findUnique({
       where: { slug },
       include: {
         startup: {
@@ -143,5 +152,14 @@ export class JobsService {
         }
       }
     })
+
+    if (!job) return null
+
+    const description_is_real = !!(job.description && job.description.trim().length > 0)
+
+    return {
+      ...job,
+      description_is_real
+    }
   }
 }

@@ -324,6 +324,7 @@ model Job {
   roleFamily String?
   seniority  String?
   status     JobStatus @default(ACTIVE)
+  description String?
 
   salaryMinUsd Int?
   salaryMaxUsd Int?

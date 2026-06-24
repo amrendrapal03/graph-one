@@ -287,7 +287,7 @@ describe('JobsService.getJobBySlug', () => {
     })
     expect(fundingRoundMock.findMany).toHaveBeenCalledWith({
       where: { startupId: 'startup-4' },
-      orderBy: { announcedAt: 'desc' },
+      orderBy: { announcedAt: { sort: 'desc', nulls: 'last' } },
       take: 1,
       select: expect.any(Object),
     })

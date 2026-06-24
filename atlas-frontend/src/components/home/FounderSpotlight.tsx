@@ -24,7 +24,7 @@ function FounderCard({ founder }: { founder: Founder }) {
     if (next < fallbacks.length) { setAttempt(next); setSrc(fallbacks[next]); }
   };
   return (
-    <Link href={`/startups/${founder.companySlug}`}
+    <Link href={`/founders/${founder.id}`}
       className="flex-shrink-0 w-[160px] sm:w-[185px] rounded-2xl overflow-hidden border border-[#EBEBEB] bg-white hover:shadow-lg hover:border-[#D0D0D0] transition-all duration-300 cursor-pointer"
       style={{ display: "block" }}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>

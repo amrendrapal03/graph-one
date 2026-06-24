@@ -64,7 +64,7 @@ const EmergingStartups: React.FC = () => {
             </p>
           </div>
         </div>
-        <Link href="/startups?filter=emerging" style={styles.viewAll}>
+        <Link href="/startups/all" style={styles.viewAll}>
           View all
         </Link>
       </div>

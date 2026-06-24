@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ALL_STARTUPS, NEWLY_ADDED_EXTRA, type Startup, type BadgeColor } from "@/data/startups";
+import { ALL_STARTUPS, NEWLY_ADDED_EXTRA, type Startup, type BadgeColor, type NewEntry } from "@/data/startups";
 
 // ── helpers ──────────────────────────────────────────────────
 function getFaviconUrl(website: string) {
@@ -38,7 +38,6 @@ function teamSizeBucket(employees: string): TeamBucket {
   return "1-50";
 }
 
-// ── badge color palette — maps each Startup/NewEntry's badgeColor to pill colors ──
 const BADGE_COLOR_MAP: Record<BadgeColor, { bg: string; text: string }> = {
   coral:  { bg: "rgba(255,90,95,0.10)",  text: "#FF5A5F" },
   blue:   { bg: "rgba(59,130,246,0.10)", text: "#3B82F6" },
@@ -52,7 +51,6 @@ const BADGE_COLOR_MAP: Record<BadgeColor, { bg: string; text: string }> = {
   indigo: { bg: "rgba(99,102,241,0.10)", text: "#6366F1" },
 };
 
-// ── company mark (favicon w/ initials fallback) ─────────────
 function CompanyMark({
   website, logoInitial, logoBg, logoColor, name, size = 40, radius = 12,
 }: { website: string; logoInitial: string; logoBg: string; logoColor: string; name: string; size?: number; radius?: number }) {
@@ -88,7 +86,6 @@ function CompanyMark({
   );
 }
 
-// ── reusable filter dropdown ──────────────────────────────────
 type DropdownOption = { value: string; label: string };
 
 function FilterDropdown({
@@ -117,7 +114,7 @@ function FilterDropdown({
   return (
     <div ref={ref} className={`relative ${widthClass}`}>
       <button
-      suppressHydrationWarning
+        suppressHydrationWarning
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`flex w-full items-center justify-between gap-2 rounded-full border px-3.5 sm:px-4 py-2 sm:py-2.5 text-[12.5px] sm:text-[13px] font-medium transition-colors ${
@@ -152,7 +149,6 @@ function FilterDropdown({
   );
 }
 
-// ── compact logo+name tile (used by Explore All Companies grid) ──
 function LogoTile({
   s, size = 48,
 }: {
@@ -160,10 +156,7 @@ function LogoTile({
   size?: number;
 }) {
   return (
-    <Link
-      href={`/startups/${s.slug}`}
-      className="group flex flex-col items-center gap-2 text-center"
-    >
+    <Link href={`/startups/${s.slug}`} className="group flex flex-col items-center gap-2 text-center">
       <CompanyMark website={s.website} logoInitial={s.logoInitial} logoBg={s.logoBg} logoColor={s.logoColor} name={s.name} size={size} radius={13} />
       <div className="w-full leading-tight">
         <p className="truncate text-[11.5px] sm:text-[12.5px] font-semibold text-[#16171D] group-hover:text-[#FF5A5F]">{s.name}</p>
@@ -173,7 +166,6 @@ function LogoTile({
   );
 }
 
-// ── horizontal row: logo | company name | category pill (all inline) ──
 function LogoRow({
   s, size = 38,
 }: {
@@ -187,15 +179,7 @@ function LogoRow({
       href={`/startups/${s.slug}`}
       className="group flex items-center gap-2.5 sm:gap-3 rounded-[12px] px-2 py-2 transition-colors hover:bg-black/[0.025]"
     >
-      <CompanyMark
-        website={s.website}
-        logoInitial={s.logoInitial}
-        logoBg={s.logoBg}
-        logoColor={s.logoColor}
-        name={s.name}
-        size={size}
-        radius={10}
-      />
+      <CompanyMark website={s.website} logoInitial={s.logoInitial} logoBg={s.logoBg} logoColor={s.logoColor} name={s.name} size={size} radius={10} />
       <p className="min-w-0 flex-1 truncate text-[13px] sm:text-[13.5px] font-semibold text-[#16171D] group-hover:text-[#FF5A5F]">
         {s.name}
       </p>
@@ -209,30 +193,38 @@ function LogoRow({
   );
 }
 
-// ── main section ────────────────────────────────────────────
-export default function NewAndExploreSection() {
+// ── Props ─────────────────────────────────────────────────────
+type Props = {
+  allStartups: Startup[];
+  recentlyAdded: NewEntry[];
+};
+
+export default function NewAndExploreSection({ allStartups, recentlyAdded }: Props) {
   const router = useRouter();
 
+  // Use prop data (API-merged) if available, otherwise fall back to static
+const sourceStartups = allStartups;
+
   const NEW_ON_GRAPHONE_LIMIT = 6;
-  const recentlyAdded = useMemo(
-    () => [...NEWLY_ADDED_EXTRA].sort((a, b) => a.addedDaysAgo - b.addedDaysAgo).slice(0, NEW_ON_GRAPHONE_LIMIT),
-    []
-  );
+  const sortedRecent = useMemo(
+  () => [...recentlyAdded].sort((a, b) => a.addedDaysAgo - b.addedDaysAgo).slice(0, NEW_ON_GRAPHONE_LIMIT),
+  [recentlyAdded]
+);
 
   const categoryOptions = useMemo<DropdownOption[]>(() => {
-    const unique = Array.from(new Set(ALL_STARTUPS.map((s) => s.category))).sort();
+    const unique = Array.from(new Set(sourceStartups.map((s) => s.category))).sort();
     return [{ value: "all", label: "Category" }, ...unique.map((c) => ({ value: c, label: c }))];
-  }, []);
+  }, [sourceStartups]);
 
   const fundingStageOptions = useMemo<DropdownOption[]>(() => {
-    const unique = Array.from(new Set(ALL_STARTUPS.map((s) => s.latestRound))).sort();
+    const unique = Array.from(new Set(sourceStartups.map((s) => s.latestRound))).sort();
     return [{ value: "all", label: "Funding Stage" }, ...unique.map((c) => ({ value: c, label: c }))];
-  }, []);
+  }, [sourceStartups]);
 
   const countryOptions = useMemo<DropdownOption[]>(() => {
-    const unique = Array.from(new Set(ALL_STARTUPS.map((s) => s.hqCountry))).sort();
+    const unique = Array.from(new Set(sourceStartups.map((s) => s.hqCountry))).sort();
     return [{ value: "all", label: "Country" }, ...unique.map((c) => ({ value: c, label: c }))];
-  }, []);
+  }, [sourceStartups]);
 
   const teamSizeOptions: DropdownOption[] = [
     { value: "all", label: "Team Size" },
@@ -263,10 +255,6 @@ export default function NewAndExploreSection() {
   const [moreFilter, setMoreFilter] = useState("all");
   const [sortBy, setSortBy] = useState("trending");
 
-  // Grid is responsive: 3 cols on phone, 4 on tablet, 5 on laptop+, always 2 rows.
-  // previewLimit uses the largest (5×2=10) so the dataset always has enough items;
-  // CSS grid simply reflows fewer items per row on smaller screens (showing fewer
-  // total visible rows worth, which is fine for a "preview" grid).
   const GRID_COLUMNS = 5;
   const GRID_ROWS = 2;
   const previewLimit = GRID_COLUMNS * GRID_ROWS;
@@ -275,7 +263,7 @@ export default function NewAndExploreSection() {
     category !== "all" || fundingStage !== "all" || country !== "all" || teamSize !== "all" || moreFilter !== "all";
 
   const filtered = useMemo(() => {
-    let list = ALL_STARTUPS.filter((s) => {
+    let list = sourceStartups.filter((s) => {
       if (category !== "all" && s.category !== category) return false;
       if (fundingStage !== "all" && s.latestRound !== fundingStage) return false;
       if (country !== "all" && s.hqCountry !== country) return false;
@@ -287,7 +275,7 @@ export default function NewAndExploreSection() {
     });
 
     list = [...list].sort((a, b) => {
-      if (sortBy === "newest") return b.founded - a.founded;
+      if (sortBy === "newest") return (b.founded ?? 0) - (a.founded ?? 0);
       if (sortBy === "most-funded") return parseFundingUSD(b.totalFunding) - parseFundingUSD(a.totalFunding);
       if (sortBy === "az") return a.name.localeCompare(b.name);
       const aRank = a.isTrending ? a.trendingRank ?? 99 : 999;
@@ -296,7 +284,7 @@ export default function NewAndExploreSection() {
     });
 
     return list;
-  }, [category, fundingStage, country, teamSize, moreFilter, sortBy]);
+  }, [sourceStartups, category, fundingStage, country, teamSize, moreFilter, sortBy]);
 
   const previewResults = filtered.slice(0, previewLimit);
 
@@ -322,12 +310,10 @@ export default function NewAndExploreSection() {
 
   return (
     <section className="w-full px-4 pt-4 sm:px-6 sm:pt-5 lg:px-10">
-      {/* items-stretch so both panels are the same height; the left panel dictates that height */}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[340px_1fr] lg:items-stretch">
 
         {/* ── New on GraphOne ── */}
         <div className="flex flex-col rounded-[20px] border border-black/[0.06] bg-white p-4 sm:p-5 lg:p-6">
-          {/* Header */}
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <h3 className="text-[15px] sm:text-[16px] font-bold tracking-[-0.01em] text-[#16171D]">New on GraphOne</h3>
@@ -338,37 +324,29 @@ export default function NewAndExploreSection() {
             </Link>
           </div>
 
-          {/* Rows: logo | name | category pill — all inline */}
           <div className="flex flex-col gap-0.5">
-            {recentlyAdded.map((entry) => (
-              <LogoRow key={entry.id} s={entry} />
-            ))}
+            {sortedRecent.map((entry) => (
+  <LogoRow key={entry.id} s={entry} />
+))}
           </div>
         </div>
 
         {/* ── Explore All Companies ── */}
-        {/* flex-col + fixed layout so it never grows beyond the left panel's natural height */}
         <div className="flex flex-col rounded-[20px] border border-black/[0.06] bg-white p-4 sm:p-5 lg:p-6">
-          {/* Header */}
           <div className="mb-4">
             <h3 className="text-[15px] sm:text-[16px] font-bold tracking-[-0.01em] text-[#16171D]">Explore All Companies</h3>
-            <p className="mt-1 text-[12.5px] sm:text-[13px] text-[#8B8A99]">Find, filter and discover the right companies.</p>
+            <p className="mt-1 text-[12.5px] sm:text-[13px] text-[#8B8A99]">
+  Find, filter and discover the right companies.
+</p>
           </div>
 
-          {/* Single unified filter row — all dropdowns including Sort on the same line.
-              Below sm: fixed widths drop in favor of flexible min-widths so dropdowns
-              wrap cleanly into rows instead of overflowing/cramping. */}
           <div className="flex flex-wrap items-center gap-2">
             <FilterDropdown label="Category" value={category} options={categoryOptions} onChange={setCategory} widthClass="min-w-[100px] flex-1 sm:flex-none sm:w-[112px]" />
             <FilterDropdown label="Funding Stage" value={fundingStage} options={fundingStageOptions} onChange={setFundingStage} widthClass="min-w-[110px] flex-1 sm:flex-none sm:w-[126px]" />
             <FilterDropdown label="Country" value={country} options={countryOptions} onChange={setCountry} widthClass="min-w-[95px] flex-1 sm:flex-none sm:w-[104px]" />
             <FilterDropdown label="Team Size" value={teamSize} options={teamSizeOptions} onChange={setTeamSize} widthClass="min-w-[100px] flex-1 sm:flex-none sm:w-[110px]" />
             <FilterDropdown label="More filters" value={moreFilter} options={moreFilterOptions} onChange={setMoreFilter} widthClass="min-w-[110px] flex-1 sm:flex-none sm:w-[122px]" />
-
-            {/* Divider — hidden on phone since rows already break naturally */}
             <div className="hidden sm:block h-6 w-px bg-black/[0.08]" />
-
-            {/* Sort — lives in the same row as all other filters */}
             <FilterDropdown label="Trending" value={sortBy} options={sortOptions} onChange={setSortBy} widthClass="min-w-[110px] flex-1 sm:flex-none sm:w-[130px]" />
 
             {hasActiveFilters && (
@@ -383,21 +361,15 @@ export default function NewAndExploreSection() {
                 </svg>
               </button>
             )}
-
           </div>
 
           <div className="my-4 h-px w-full bg-black/[0.06]" />
 
-          {/* Results grid — 3 cols on phone, 4 on tablet, 5 on laptop+ */}
           <div className="flex-1 overflow-hidden">
             {previewResults.length === 0 ? (
               <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-black/[0.1] text-center px-4">
                 <p className="text-[13px] sm:text-[13.5px] font-semibold text-[#16171D]">No companies match these filters</p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="text-[12px] sm:text-[12.5px] font-semibold text-[#FF5A5F] hover:underline"
-                >
+                <button type="button" onClick={clearFilters} className="text-[12px] sm:text-[12.5px] font-semibold text-[#FF5A5F] hover:underline">
                   Clear all filters
                 </button>
               </div>
@@ -410,17 +382,12 @@ export default function NewAndExploreSection() {
             )}
           </div>
 
-          {/* Footer — stacks on phone, single row from sm up */}
           <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-black/[0.05] pt-4">
-            <Link
-              href={buildExploreUrl()}
-              className="text-[12px] sm:text-[12.5px] font-semibold text-[#FF5A5F] hover:underline"
-            >
+            <Link href={buildExploreUrl()} className="text-[12px] sm:text-[12.5px] font-semibold text-[#FF5A5F] hover:underline">
               View all {filtered.length} companies
             </Link>
-
             <button
-             suppressHydrationWarning
+              suppressHydrationWarning
               type="button"
               onClick={() => router.push(buildExploreUrl())}
               className="flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[#FF5A5F] px-5 py-2.5 text-[13px] sm:text-[13.5px] font-semibold text-white shadow-[0_8px_20px_-6px_rgba(255,90,95,0.5)] transition-transform hover:scale-[1.02]"

@@ -421,7 +421,7 @@ export default function FastestGrowingSection() {
               </div>
             </div>
             <Link
-              href="/startups?filter=fastest-growing"
+              href="/startups/all"
               className="whitespace-nowrap pt-[2px] text-[11px] text-[#9CA3AF] no-underline"
             >
               View all

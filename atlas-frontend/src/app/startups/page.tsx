@@ -1,3 +1,5 @@
+// src/app/startups/page.tsx
+
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
@@ -13,33 +15,39 @@ import OpenSourceLeadersSection from "@/components/startups/OpenSourceLeadersSec
 import CuratedCollectionsSection from "@/components/startups/CuratedCollectionsSection";
 import NewAndExploreSection from "@/components/startups/NewAndExploreSection";
 import NewsletterSection from "@/components/startups/NewsletterSection";
+import { getAllStartups, getCategoryCounts } from "@/data/fetchStartups";
+import { NEWLY_ADDED_EXTRA } from "@/data/startups";
 
-export default function StartupsPage() {
+export default async function StartupsPage() {
+  // Fetch merged data — silently falls back to dummy if API fails
+  const allStartups = await getAllStartups();
+  const categoryCounts = getCategoryCounts(allStartups);
+
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />
       <TopBar />
 
       <div className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
-
-        {/* ─── SECTION 1: HERO ──────────────────────────────────── */}
         <StartupsHero />
-
-        {/* ─── Remaining sections will be added here one by one ─── */}
         <TrendingSection />
-        <FastestGrowingSection/>
+        <FastestGrowingSection />
         <EmergingStartups />
-        <BrowseByCategory/>
-        <ThreeColumnSections/>
-        <UnicornsSection/>
-        <FrontierLabsSection/>
-        <OpenSourceLeadersSection/>
-        <CuratedCollectionsSection/>
-        <NewAndExploreSection/>
-        <NewsletterSection/>
+
+        {/* These two sections now get live data */}
+        <BrowseByCategory allStartups={allStartups} categoryCounts={categoryCounts} />
+
+        <ThreeColumnSections />
+        <UnicornsSection />
+        <FrontierLabsSection />
+        <OpenSourceLeadersSection />
+        <CuratedCollectionsSection />
+
+        <NewAndExploreSection allStartups={allStartups} recentlyAdded={NEWLY_ADDED_EXTRA} />
+
+        <NewsletterSection />
       </div>
-      <Footer/>
+      <Footer />
     </div>
-    
   );
 }

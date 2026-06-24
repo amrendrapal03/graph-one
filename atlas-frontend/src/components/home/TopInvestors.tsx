@@ -1,23 +1,15 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { TRENDING_INVESTORS } from "@/data/homepage";
+import { TOP_INVESTORS, TRENDING_INVESTORS, type Investor } from "@/data/homepage";
 
-const INVESTOR_TYPE_MAP: Record<string, string[]> = {
-  "All Investors":   ["VC Firm", "Accelerator", "Angel"],
-  "VC Firms":        ["VC Firm"],
-  "Angel Investors": ["Angel"],
-  "Corporate VCs":   ["Corporate VC"],
-  "Accelerators":    ["Accelerator"],
-  "Family Offices":  ["Family Office"],
-};
-
-const INVESTOR_CARDS = [
-  {
-    id: "sequoia", name: "Sequoia Capital", type: "VC Firm",
-    investments: 156, deployed: "$18B+",
-    topGradient: "linear-gradient(145deg, #052E16 0%, #14532D 60%, #083B20 100%)",
-    pattern: (id: string) => (
+// ── Per-card visual overrides (gradients live in data; patterns + logos stay here) ──
+const CARD_VISUALS: Record<string, {
+  pattern: (id: string) => React.ReactNode;
+  logo: React.ReactNode;
+}> = {
+  sequoia: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -41,16 +33,9 @@ const INVESTOR_CARDS = [
         </div>
       </div>
     ),
-    portfolio: [
-      { name: "OpenAI", domain: "openai.com" }, { name: "Stripe", domain: "stripe.com" },
-      { name: "NVIDIA", domain: "nvidia.com" }, { name: "Discord", domain: "discord.com" },
-    ],
   },
-  {
-    id: "a16z", name: "Andreessen Horowitz", type: "VC Firm",
-    investments: 212, deployed: "$7.2B+",
-    topGradient: "linear-gradient(145deg, #050D1A 0%, #0F2444 60%, #071530 100%)",
-    pattern: (id: string) => (
+  a16z: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="30" height="26" patternUnits="userSpaceOnUse">
@@ -68,16 +53,9 @@ const INVESTOR_CARDS = [
         <span style={{ fontSize: 22, fontWeight: 700, color: "white", lineHeight: 1.2, textAlign: "center", letterSpacing: "-0.5px" }}>horowitz</span>
       </div>
     ),
-    portfolio: [
-      { name: "Anthropic", domain: "anthropic.com" }, { name: "Airbnb", domain: "airbnb.com" },
-      { name: "Notion", domain: "notion.so" }, { name: "Pinterest", domain: "pinterest.com" },
-    ],
   },
-  {
-    id: "yc", name: "Y Combinator", type: "Accelerator",
-    investments: 4812, deployed: "$8B+",
-    topGradient: "linear-gradient(145deg, #7C2500 0%, #C43D00 50%, #E55A00 100%)",
-    pattern: (id: string) => (
+  yc: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -101,16 +79,9 @@ const INVESTOR_CARDS = [
         </div>
       </div>
     ),
-    portfolio: [
-      { name: "OpenAI", domain: "openai.com" }, { name: "GitHub", domain: "github.com" },
-      { name: "Brex", domain: "brex.com" }, { name: "Rippling", domain: "rippling.com" },
-    ],
   },
-  {
-    id: "gv", name: "Google Ventures", type: "VC Firm",
-    investments: 87, deployed: "$3.6B+",
-    topGradient: "linear-gradient(145deg, #040810 0%, #0D1E36 55%, #081526 100%)",
-    pattern: (id: string) => (
+  gv: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="18" height="18" patternUnits="userSpaceOnUse">
@@ -131,16 +102,9 @@ const INVESTOR_CARDS = [
         </div>
       </div>
     ),
-    portfolio: [
-      { name: "Waymo", domain: "waymo.com" }, { name: "Character.AI", domain: "character.ai" },
-      { name: "Figma", domain: "figma.com" }, { name: "Looker", domain: "looker.com" },
-    ],
   },
-  {
-    id: "tiger", name: "Tiger Global", type: "VC Firm",
-    investments: 98, deployed: "$6B+",
-    topGradient: "linear-gradient(145deg, #100D00 0%, #2A2000 55%, #1A1500 100%)",
-    pattern: (id: string) => (
+  tiger: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="40" height="20" patternUnits="userSpaceOnUse">
@@ -165,16 +129,9 @@ const INVESTOR_CARDS = [
         </div>
       </div>
     ),
-    portfolio: [
-      { name: "Coinbase", domain: "coinbase.com" }, { name: "Discord", domain: "discord.com" },
-      { name: "Klarna", domain: "klarna.com" }, { name: "Databricks", domain: "databricks.com" },
-    ],
   },
-  {
-    id: "lightspeed", name: "Lightspeed VP", type: "VC Firm",
-    investments: 112, deployed: "$9B+",
-    topGradient: "linear-gradient(145deg, #0F0100 0%, #3D0800 55%, #1F0400 100%)",
-    pattern: (id: string) => (
+  lightspeed: {
+    pattern: (id) => (
       <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
         <defs>
           <pattern id={id} x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -195,20 +152,108 @@ const INVESTOR_CARDS = [
         <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.85)" }}>Lightspeed</span>
       </div>
     ),
-    portfolio: [
-      { name: "Snapchat", domain: "snapchat.com" }, { name: "Affirm", domain: "affirm.com" },
-      { name: "Epic Games", domain: "epicgames.com" }, { name: "Abridge", domain: "abridge.com" },
-    ],
   },
-];
+  accel: {
+    pattern: (id) => (
+      <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <defs>
+          <pattern id={id} x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.055)" strokeWidth="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id})`}/>
+        <circle cx="190" cy="20" r="70" fill="rgba(0,82,204,0.12)"/>
+        <circle cx="190" cy="20" r="40" fill="rgba(0,82,204,0.10)"/>
+      </svg>
+    ),
+    logo: (
+      <div className="flex flex-col items-center gap-1">
+        <span style={{ fontSize: 38, fontWeight: 900, color: "white", letterSpacing: "-1px", lineHeight: 1 }}>accel</span>
+        <div style={{ width: 36, height: 3, background: "#4D8BFF", borderRadius: 2 }}/>
+      </div>
+    ),
+  },
+  gc: {
+    pattern: (id) => (
+      <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <defs>
+          <pattern id={id} x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M0 0 L30 30 M30 0 L0 30" fill="none" stroke="rgba(160,100,220,0.10)" strokeWidth="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id})`}/>
+        <circle cx="200" cy="0" r="90" fill="rgba(160,100,220,0.07)"/>
+        <circle cx="200" cy="0" r="50" fill="rgba(160,100,220,0.06)"/>
+      </svg>
+    ),
+    logo: (
+      <div className="flex flex-col items-center gap-1">
+        <span style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.18em", lineHeight: 1 }}>GENERAL</span>
+        <span style={{ fontSize: 28, fontWeight: 900, color: "white", letterSpacing: "0.04em", lineHeight: 1 }}>CATALYST</span>
+      </div>
+    ),
+  },
+  khosla: {
+    pattern: (id) => (
+      <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <defs>
+          <pattern id={id} x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="10" height="10" fill="rgba(255,255,255,0.025)"/>
+            <rect x="10" y="10" width="10" height="10" fill="rgba(255,255,255,0.025)"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id})`}/>
+        <circle cx="0" cy="152" r="110" fill="rgba(231,76,60,0.08)"/>
+        <circle cx="0" cy="152" r="65" fill="rgba(231,76,60,0.07)"/>
+      </svg>
+    ),
+    logo: (
+      <div className="flex flex-col items-center gap-1">
+        <span style={{ fontSize: 26, fontWeight: 900, color: "white", letterSpacing: "0.06em", lineHeight: 1 }}>KHOSLA</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.6)", letterSpacing: "0.12em" }}>VENTURES</span>
+      </div>
+    ),
+  },
+  "nvidia-nv": {
+    pattern: (id) => (
+      <svg className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <defs>
+          <pattern id={id} x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M0 14 L14 0 L28 14 L14 28 Z" fill="none" stroke="rgba(118,185,0,0.12)" strokeWidth="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id})`}/>
+        <circle cx="200" cy="10" r="80" fill="rgba(118,185,0,0.07)"/>
+        <circle cx="200" cy="10" r="46" fill="rgba(118,185,0,0.06)"/>
+      </svg>
+    ),
+    logo: (
+      <div className="flex flex-col items-center gap-2">
+        <span style={{ fontSize: 26, fontWeight: 900, color: "#76B900", letterSpacing: "0.08em", lineHeight: 1 }}>NVIDIA</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.55)", letterSpacing: "0.15em" }}>VENTURES</span>
+      </div>
+    ),
+  },
+};
+
+const INVESTOR_TYPE_MAP: Record<string, string[]> = {
+  "All Investors":   ["VC Firm", "Accelerator", "Angel", "Hedge Fund / VC", "Corporate VC"],
+  "VC Firms":        ["VC Firm"],
+  "Angel Investors": ["Angel"],
+  "Corporate VCs":   ["Corporate VC"],
+  "Accelerators":    ["Accelerator"],
+  "Family Offices":  ["Family Office"],
+};
+
+const FILTERS = ["All Investors", "VC Firms", "Angel Investors", "Corporate VCs", "Accelerators", "Family Offices"];
 
 export default function TopInvestors() {
   const [activeFilter, setActiveFilter] = useState("All Investors");
-  const FILTERS = ["All Investors", "VC Firms", "Angel Investors", "Corporate VCs", "Accelerators", "Family Offices"];
 
   const allowedTypes = INVESTOR_TYPE_MAP[activeFilter];
-  const isShowAll = allowedTypes.includes("VC Firm") && allowedTypes.includes("Accelerator") && allowedTypes.includes("Angel");
-  const filteredCards = isShowAll ? INVESTOR_CARDS : INVESTOR_CARDS.filter(c => allowedTypes.includes(c.type));
+  const filteredCards = activeFilter === "All Investors"
+    ? TOP_INVESTORS
+    : TOP_INVESTORS.filter((c) => allowedTypes.includes(c.type));
 
   return (
     <section className="mb-12">
@@ -273,67 +318,72 @@ export default function TopInvestors() {
 
       {/* Cards scroll */}
       <div className="relative group mb-5">
-        <div className="flex gap-[12px] overflow-x-auto no-scrollbar pb-2">
+        <div id="investor-scroll" className="flex gap-[12px] overflow-x-auto no-scrollbar pb-2">
           {filteredCards.length === 0 ? (
             <div className="flex items-center justify-center w-full py-16">
               <p className="text-[13px]" style={{ color: "#9CA3AF" }}>No investors found for this category.</p>
             </div>
-          ) : filteredCards.map((inv) => (
-            <div key={inv.id}
-              className="flex-shrink-0 flex flex-col overflow-hidden hover:scale-[1.015] transition-all duration-200 cursor-pointer w-[210px] sm:w-[224px] lg:w-[clamp(200px,calc((100vw-250px-48px)/5),236px)]"
-              style={{ borderRadius: 16, border: "1px solid #E2E2E2", background: "white" }}>
-              <div className="relative flex items-center justify-center overflow-hidden" style={{ background: inv.topGradient, height: 152 }}>
-                {inv.pattern(`pat-${inv.id}`)}
-                <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 35%, transparent 65%)" }}/>
-                <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{ height: 60, background: "linear-gradient(to top, rgba(0,0,0,0.22) 0%, transparent 100%)" }}/>
-                <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.20) 40%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.20) 60%, transparent)" }}/>
-                <div className="relative z-10 flex items-center justify-center w-full">{inv.logo}</div>
-                <div className="absolute bottom-3 left-3 z-10">
-                  <span className="text-[10px] font-bold px-3 py-[3px] rounded-full"
-                    style={{ background: "rgba(255,255,255,0.92)", color: "#FF5A5F", border: "1px solid rgba(255,255,255,0.6)", letterSpacing: "0.02em" }}>
-                    {inv.type}
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-col bg-white">
-                <div className="grid grid-cols-2 divide-x divide-[#F0F0F0]" style={{ borderBottom: "1px solid #F0F0F0" }}>
-                  <div style={{ padding: "10px 14px" }}>
-                    <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{inv.investments.toLocaleString()}</p>
-                    <p className="text-[#9CA3AF] mt-0.5" style={{ fontSize: 9 }}>Investments</p>
-                  </div>
-                  <div style={{ padding: "10px 14px" }}>
-                    <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{inv.deployed}</p>
-                    <p className="text-[#9CA3AF] mt-0.5" style={{ fontSize: 9 }}>Deployed</p>
+          ) : filteredCards.map((inv: Investor) => {
+            const visual = CARD_VISUALS[inv.id];
+            return (
+              <Link key={inv.id} href={`/investors/${inv.id}`}
+  className="flex-shrink-0 flex flex-col overflow-hidden hover:scale-[1.015] hover:shadow-lg transition-all duration-200 cursor-pointer w-[210px] sm:w-[224px] lg:w-[clamp(200px,calc((100vw-250px-48px)/5),236px)]"
+  style={{ borderRadius: 16, border: "1px solid #E2E2E2", background: "white", textDecoration: "none" }}>
+                <div className="relative flex items-center justify-center overflow-hidden" style={{ background: inv.cardGradient, height: 152 }}>
+                  {visual?.pattern(`pat-${inv.id}`)}
+                  <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 35%, transparent 65%)" }}/>
+                  <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{ height: 60, background: "linear-gradient(to top, rgba(0,0,0,0.22) 0%, transparent 100%)" }}/>
+                  <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.20) 40%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.20) 60%, transparent)" }}/>
+                  <div className="relative z-10 flex items-center justify-center w-full">{visual?.logo}</div>
+                  <div className="absolute bottom-3 left-3 z-10">
+                    <span className="text-[10px] font-bold px-3 py-[3px] rounded-full"
+                      style={{ background: "rgba(255,255,255,0.92)", color: "#FF5A5F", border: "1px solid rgba(255,255,255,0.6)", letterSpacing: "0.02em" }}>
+                      {inv.type}
+                    </span>
                   </div>
                 </div>
-                <div className="grid grid-cols-2">
-                  {inv.portfolio.map((co, pi) => (
-                    <div key={co.name} className="flex items-center gap-2"
-                      style={{ padding: "8px 14px", borderBottom: pi < 2 ? "1px solid #F5F5F5" : "none", borderRight: pi % 2 === 0 ? "1px solid #F5F5F5" : "none" }}>
-                      <div className="flex-shrink-0" style={{ width: 18, height: 18, background: "#F3F4F6", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <img src={`https://www.google.com/s2/favicons?sz=32&domain=${co.domain}`} alt={co.name} width={16} height={16} style={{ objectFit: "contain" }}/>
-                      </div>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: "#222" }} className="truncate">{co.name}</span>
+                <div className="flex flex-col bg-white">
+                  <div className="grid grid-cols-2 divide-x divide-[#F0F0F0]" style={{ borderBottom: "1px solid #F0F0F0" }}>
+                    <div style={{ padding: "10px 14px" }}>
+                      <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{inv.aiInvestments.toLocaleString()}</p>
+                      <p className="text-[#9CA3AF] mt-0.5" style={{ fontSize: 9 }}>Investments</p>
                     </div>
-                  ))}
+                    <div style={{ padding: "10px 14px" }}>
+                      <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{inv.totalRaised}</p>
+                      <p className="text-[#9CA3AF] mt-0.5" style={{ fontSize: 9 }}>Deployed</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2">
+                    {inv.portfolio.map((co, pi) => (
+                      <div key={co.name} className="flex items-center gap-2"
+                        style={{ padding: "8px 14px", borderBottom: pi < 2 ? "1px solid #F5F5F5" : "none", borderRight: pi % 2 === 0 ? "1px solid #F5F5F5" : "none" }}>
+                        <div className="flex-shrink-0" style={{ width: 18, height: 18, background: "#F3F4F6", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <img src={`https://www.google.com/s2/favicons?sz=32&domain=${co.domain}`} alt={co.name} width={16} height={16} style={{ objectFit: "contain" }}/>
+                        </div>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: "#222" }} className="truncate">{co.name}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              </Link>
+            );
+          })}
         </div>
+
+        {/* Scroll arrows — now target by id */}
         <button suppressHydrationWarning
           className="absolute left-[-14px] top-[76px] w-8 h-8 bg-white border border-[#E0E0E0] rounded-full shadow-md items-center justify-center opacity-0 group-hover:opacity-100 transition-all z-10 hidden md:flex"
-          onClick={(e) => { const el = (e.currentTarget as HTMLElement).parentElement?.querySelector(".overflow-x-auto") as HTMLElement; el?.scrollBy({ left: -250, behavior: "smooth" }); }}>
+          onClick={() => { document.getElementById("investor-scroll")?.scrollBy({ left: -250, behavior: "smooth" }); }}>
           <svg width="13" height="13" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <button suppressHydrationWarning
           className="absolute right-[-14px] top-[76px] w-8 h-8 bg-white border border-[#E0E0E0] rounded-full shadow-md items-center justify-center opacity-0 group-hover:opacity-100 transition-all z-10 hidden md:flex"
-          onClick={(e) => { const el = (e.currentTarget as HTMLElement).parentElement?.querySelector(".overflow-x-auto") as HTMLElement; el?.scrollBy({ left: 250, behavior: "smooth" }); }}>
+          onClick={() => { document.getElementById("investor-scroll")?.scrollBy({ left: 250, behavior: "smooth" }); }}>
           <svg width="13" height="13" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
 
-      {/* Bottom two panels */}
+      {/* Bottom two panels — unchanged */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* LEFT — Unlock deeper */}
         <div className="rounded-2xl border border-[#F5DCDC] overflow-hidden"
@@ -424,25 +474,31 @@ export default function TopInvestors() {
           </div>
           <div className="flex items-start overflow-x-auto no-scrollbar md:overflow-visible" style={{ paddingTop: 16 }}>
             {TRENDING_INVESTORS.map((inv, idx) => (
-              <div key={inv.id} className="flex flex-col items-center gap-2 flex-shrink-0 w-[72px] md:w-auto md:flex-1 md:min-w-0"
-                style={{ borderLeft: idx === 0 ? "none" : "1px solid #ECECEC", paddingLeft: idx === 0 ? 0 : 14 }}>
-                <div className="rounded-full flex items-center justify-center flex-shrink-0 w-11 h-11 md:w-[60px] md:h-[60px]"
-                  style={{ background: "white", border: "1.5px solid #111", overflow: "hidden" }}>
-                  <img src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`} alt={inv.name}
-                    width={60} height={60} style={{ objectFit: "contain", width: "100%", height: "100%" }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                      const par = (e.target as HTMLImageElement).parentElement;
-                      if (par) { par.textContent = inv.logoInitial; Object.assign(par.style, { color: "#111", fontWeight: "900", fontSize: "16px" }); }
-                    }}/>
-                </div>
-                <p className="text-[9px] md:text-[10px] font-semibold text-[#111] text-center leading-tight w-full px-1 truncate">{inv.name}</p>
-                <div className="flex items-center gap-0.5">
-                  <span style={{ fontSize: 10, color: "#FF5A5F" }}>↑</span>
-                  <span style={{ fontSize: 10, fontWeight: 700, color: "#FF5A5F" }}>{inv.growth}</span>
-                </div>
-              </div>
-            ))}
+  <div key={inv.id} className="flex-shrink-0 md:flex-1 md:min-w-0"
+    style={{ borderLeft: idx === 0 ? "none" : "1px solid #ECECEC", paddingLeft: idx === 0 ? 0 : 14 }}>
+    <Link href={`/investors/${inv.id}`}
+      className="flex flex-col items-center gap-2 w-[72px] md:w-full group/inv"
+      style={{ textDecoration: "none" }}>
+      <div className="flex flex-col items-center gap-1.5 w-full px-1 py-1.5 rounded-xl transition-all duration-200 group-hover/inv:bg-[#F7F7F7]">
+        <div className="rounded-full flex items-center justify-center flex-shrink-0 w-11 h-11 md:w-[60px] md:h-[60px] transition-transform duration-200 group-hover/inv:scale-105"
+          style={{ background: "white", border: "1.5px solid #E0E0E0", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
+          <img src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`} alt={inv.name}
+            width={60} height={60} style={{ objectFit: "contain", width: "100%", height: "100%" }}
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = "none";
+              const par = (e.target as HTMLImageElement).parentElement;
+              if (par) { par.textContent = inv.logoInitial; Object.assign(par.style, { color: "#111", fontWeight: "900", fontSize: "16px" }); }
+            }}/>
+        </div>
+        <p className="text-[9px] md:text-[10px] font-semibold text-[#111] text-center leading-tight w-full truncate">{inv.name}</p>
+        <div className="flex items-center gap-0.5">
+          <span style={{ fontSize: 10, color: "#FF5A5F" }}>↑</span>
+          <span style={{ fontSize: 10, fontWeight: 700, color: "#FF5A5F" }}>{inv.growth}</span>
+        </div>
+      </div>
+    </Link>
+  </div>
+))}
           </div>
         </div>
       </div>

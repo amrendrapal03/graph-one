@@ -957,11 +957,3 @@ function resolveCollection(id: string): Startup[] {
 export const COLLECTIONS = Object.entries(COLLECTION_META).map(([id, meta]) => ({
   id, ...meta, startups: resolveCollection(id),
 }));
-
-
-// // ── Fastest Growing labels (replace the GrowthEntry type + add labels) ──
-// export type GrowthEntry = {
-//   id:string; name:string; growth:number;
-//   logoBg:string; logoColor:string; logoInitial:string;
-//   sparkline:number[]; label?: string;
-// };

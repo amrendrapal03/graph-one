@@ -59,6 +59,8 @@ describe('JobsService.getJobBySlug', () => {
         tagline: 'Building safe and beneficial AGI',
         employeeCount: 1500,
         stage: 'growth',
+        topInvestors: ['Sequoia Capital', 'Andreessen Horowitz', 'Y Combinator'],
+        isActivelyHiring: true,
         hqLocation: {
           city: 'San Francisco',
           country: 'US',
@@ -98,6 +100,14 @@ describe('JobsService.getJobBySlug', () => {
           name: 'San Francisco',
           country_code: 'US',
         },
+        isActivelyHiring: true,
+        top_investors: ['Sequoia Capital', 'Andreessen Horowitz', 'Y Combinator'],
+        totalFunding: '11300000000',
+        latestRound: {
+          amount: '10000000000',
+          type: 'Series C',
+          date: '2023-01-23T00:00:00.000Z',
+        },
       },
     })
   })
@@ -127,6 +137,8 @@ describe('JobsService.getJobBySlug', () => {
         tagline: null,
         employeeCount: 150,
         stage: null,
+        topInvestors: null,
+        isActivelyHiring: false,
         hqLocation: null,
       },
     }
@@ -151,6 +163,10 @@ describe('JobsService.getJobBySlug', () => {
         website_url: null,
         total_funding_usd: null,
         hq_location: null,
+        isActivelyHiring: false,
+        top_investors: [],
+        totalFunding: null,
+        latestRound: null,
       },
     })
   })
@@ -205,6 +221,7 @@ describe('JobsService.getJobBySlug', () => {
         tagline: null,
         employeeCount: 300,
         stage: null,
+        topInvestors: null,
         isActivelyHiring: true,
         hqLocation: null,
       },
@@ -244,6 +261,7 @@ describe('JobsService.getJobBySlug', () => {
         total_funding_usd: null,
         hq_location: null,
         isActivelyHiring: true,
+        top_investors: [],
         totalFunding: '1500000000',
         latestRound: {
           amount: '500000000',
@@ -266,5 +284,143 @@ describe('JobsService.getJobBySlug', () => {
       take: 1,
       select: expect.any(Object),
     })
+  })
+})
+
+describe('JobsService.getJobBySlug — B10: Company Stage & Investor Badges', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('returns top_investors as a populated string array when set on startup', async () => {
+    const dbJob = {
+      id: 'uuid-b10-1',
+      title: 'Staff Engineer',
+      slug: 'staff-engineer-stripe',
+      description: 'Lead systems design.',
+      roleFamily: 'engineering',
+      seniority: 'staff',
+      isRemote: false,
+      postedAt: new Date('2024-03-01T00:00:00Z'),
+      expiresAt: new Date('2024-04-01T00:00:00Z'),
+      startup: {
+        id: 'startup-stripe',
+        slug: 'stripe',
+        name: 'Stripe',
+        logoUrl: null,
+        websiteUrl: 'https://stripe.com',
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: '5000+',
+        status: 'ACTIVE',
+        description: 'Online payments infrastructure.',
+        tagline: 'Payments infrastructure for the internet',
+        employeeCount: 7000,
+        stage: 'scale',
+        topInvestors: ['Sequoia Capital', 'Andreessen Horowitz', 'Y Combinator'],
+        isActivelyHiring: true,
+        hqLocation: { city: 'San Francisco', country: 'US' },
+      },
+      location: null,
+    }
+
+    jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(0)
+    fundingRoundMock.findMany.mockResolvedValue([])
+
+    const result = await JobsService.getJobBySlug(prisma, 'staff-engineer-stripe')
+
+    expect(result?.startup?.stage).toBe('scale')
+    expect(result?.startup?.top_investors).toEqual([
+      'Sequoia Capital',
+      'Andreessen Horowitz',
+      'Y Combinator',
+    ])
+  })
+
+  it('returns top_investors as [] (not null) when topInvestors is null in DB', async () => {
+    const dbJob = {
+      id: 'uuid-b10-2',
+      title: 'Backend Engineer',
+      slug: 'backend-eng-linear',
+      description: null,
+      roleFamily: 'engineering',
+      seniority: 'mid',
+      isRemote: true,
+      postedAt: new Date('2024-03-01T00:00:00Z'),
+      expiresAt: new Date('2024-04-01T00:00:00Z'),
+      startup: {
+        id: 'startup-linear',
+        slug: 'linear',
+        name: 'Linear',
+        logoUrl: null,
+        websiteUrl: null,
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: null,
+        status: 'ACTIVE',
+        description: null,
+        tagline: null,
+        employeeCount: 50,
+        stage: 'early',
+        topInvestors: null, // null in DB — must return []
+        isActivelyHiring: true,
+        hqLocation: null,
+      },
+      location: null,
+    }
+
+    jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(0)
+    fundingRoundMock.findMany.mockResolvedValue([])
+
+    const result = await JobsService.getJobBySlug(prisma, 'backend-eng-linear')
+
+    expect(result?.startup?.stage).toBe('early')
+    // Must return [] not null — frontend renders badge list from this
+    expect(result?.startup?.top_investors).toEqual([])
+    expect(result?.startup?.top_investors).not.toBeNull()
+  })
+
+  it('returns stage as null when startup stage field is not set', async () => {
+    const dbJob = {
+      id: 'uuid-b10-3',
+      title: 'Data Scientist',
+      slug: 'data-scientist-unknown',
+      description: null,
+      roleFamily: 'data',
+      seniority: 'senior',
+      isRemote: true,
+      postedAt: new Date('2024-03-01T00:00:00Z'),
+      expiresAt: new Date('2024-04-01T00:00:00Z'),
+      startup: {
+        id: 'startup-unknown',
+        slug: 'acme',
+        name: 'Acme Corp',
+        logoUrl: null,
+        websiteUrl: null,
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: null,
+        status: 'ACTIVE',
+        description: null,
+        tagline: null,
+        employeeCount: null,
+        stage: null, // not set
+        topInvestors: null,
+        isActivelyHiring: false,
+        hqLocation: null,
+      },
+      location: null,
+    }
+
+    jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(0)
+    fundingRoundMock.findMany.mockResolvedValue([])
+
+    const result = await JobsService.getJobBySlug(prisma, 'data-scientist-unknown')
+
+    expect(result?.startup?.stage).toBeNull()
+    expect(result?.startup?.top_investors).toEqual([])
   })
 })

@@ -15,6 +15,10 @@ export interface IngestedJobResponse extends Job {
     website_url: string | null;
     total_funding_usd: number | null;
     hq_location: { name: string, country_code: string } | null;
+    isActivelyHiring: boolean;
+    top_investors: string[];
+    totalFunding: string | null;
+    latestRound: { amount: string | null; type: string; date: string | null } | null;
   } | null;
   location?: {
     id: string;

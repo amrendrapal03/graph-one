@@ -230,6 +230,7 @@ export class JobsService {
             tagline: true,
             employeeCount: true,
             stage: true,
+            topInvestors: true,
             isActivelyHiring: true,
             hqLocation: {
               select: {
@@ -321,6 +322,7 @@ export class JobsService {
         country_code: rawStartup.hqLocation.country
       } : null,
       isActivelyHiring: rawStartup.isActivelyHiring ?? false,
+      top_investors: Array.isArray(rawStartup.topInvestors) ? (rawStartup.topInvestors as string[]) : [],
       totalFunding,
       latestRound
     } : null

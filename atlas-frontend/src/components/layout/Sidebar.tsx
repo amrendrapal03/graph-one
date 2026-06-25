@@ -174,7 +174,7 @@ export default function Sidebar() {
           // ── KEY FIX: NO inline style for background.
           // All bg states handled purely via className so hover works.
           const rowClass = [
-            "flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2]",
+            "flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2",
             "text-[14px] font-medium transition-all duration-150",
             active
               ? "bg-[#FEF0F0] hover:bg-[#FEE8E8]"

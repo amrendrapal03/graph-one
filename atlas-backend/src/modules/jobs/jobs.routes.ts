@@ -14,6 +14,7 @@ export const jobsApp = new Hono<{
 const jobQuerySchema = z.object({
   keyword: z.string().optional(), // Used for the search bar
   role_family: z.string().optional(),
+  seniority: z.string().optional(),
   location: z.string().optional(),
   remote: z.enum(['true', 'false']).optional(),
   startup: z.string().optional(), 

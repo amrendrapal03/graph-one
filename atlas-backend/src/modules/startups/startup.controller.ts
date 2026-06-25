@@ -30,6 +30,7 @@ export const getStartups = async (c: Context) => {
         entityType: 'STARTUP',
         totalFundingUsd: startup.totalFundingUsd?.toString() ?? null,
         latestValuationUsd: startup.latestValuationUsd?.toString() ?? null,
+        open_job_count: (startup as any)._count?.jobs ?? 0,
     }))
 
     return c.json({
@@ -71,6 +72,7 @@ export const getStartup = async (c: Context) => {
             entityType: 'STARTUP', 
             totalFundingUsd: startup.totalFundingUsd?.toString() ?? null,
             latestValuationUsd: startup.latestValuationUsd?.toString() ?? null,
+            open_job_count: (startup as any)._count?.jobs ?? 0,
         }
     })
 }

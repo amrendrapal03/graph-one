@@ -230,7 +230,7 @@ const OperatorProductLogo = ({ className = "w-12 h-12" }: { className?: string }
     <rect width="56" height="56" rx="16" fill="url(#operator-grad)" />
     <g transform="translate(13, 12)">
       <circle cx="15" cy="17" r="9.5" stroke="white" strokeWidth="2.2" />
-      <circle cx="15" cy="17" r="4.5" stroke="white" stroke-width="2.2" />
+      <circle cx="15" cy="17" r="4.5" stroke="white" strokeWidth="2.2" />
       <circle cx="15" cy="17" r="0.75" fill="white" />
     </g>
   </svg>
@@ -241,10 +241,10 @@ const AgentsProductLogo = ({ className = "w-12 h-12" }: { className?: string }) 
     <rect width="56" height="56" rx="16" fill="#111827" />
     <g transform="translate(13, 12)">
       <polygon points="15 2 28 9.5 28 24.5 15 32 2 24.5 2 9.5" stroke="white" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M15 17V26" stroke="white" stroke-width="2.2" stroke-linecap="round" />
-      <path d="M15 17L9 13" stroke="white" stroke-width="2.2" stroke-linecap="round" />
-      <path d="M15 17L21 13" stroke="white" stroke-width="2.2" stroke-linecap="round" />
-      <circle cx="15" cy="17" r="3" fill="none" stroke="white" stroke-width="2.2" />
+      <path d="M15 17V26" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M15 17L9 13" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M15 17L21 13" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="15" cy="17" r="3" fill="none" stroke="white" strokeWidth="2.2" />
     </g>
   </svg>
 );

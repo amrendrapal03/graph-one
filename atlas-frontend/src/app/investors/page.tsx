@@ -1,6 +1,6 @@
 "use client";
-
 import React from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -302,8 +302,8 @@ export default function InvestorsPage() {
             <div className="mt-10 flex max-w-xl items-center gap-3 rounded-full border border-slate-100 bg-white p-2 pl-7 shadow-[0_22px_70px_rgba(15,23,42,0.08)]">
               <Search className="h-5 w-5 text-slate-400" />
               <input
-                className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
-                placeholder="Search investors, funds, firms..."
+                 className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
+                 placeholder="Search investors, funds, firms..."
               />
               <button className="grid h-12 w-12 place-items-center rounded-full bg-[#ff2f65] text-white shadow-[0_12px_28px_rgba(255,47,101,0.28)]">
                 <Search className="h-5 w-5" />
@@ -329,7 +329,9 @@ export default function InvestorsPage() {
             <div className="absolute bottom-[19%] left-[37%] h-2.5 w-2.5 rounded-full bg-[#ff2f65]" />
             <FloatingLogo className="left-[32%] top-[3%]" name="a16z" subtitle="Andreessen Horowitz" />
             <FloatingLogo className="left-[20%] top-[34%]" name="General Catalyst" subtitle="General Catalyst" />
-            <FloatingLogo className="left-[42%] top-[24%]" name="SEQUOIA" subtitle="Sequoia Capital" />
+            <Link href="/investors/sequoia-capital">
+              <FloatingLogo className="left-[42%] top-[24%] cursor-pointer hover:scale-105 hover:border-[#ff2f65] transition-all" name="SEQUOIA" subtitle="Sequoia Capital" />
+            </Link>
             <FloatingLogo className="right-[1%] top-[20%]" name="Lightspeed" subtitle="Lightspeed Venture Partners" />
             <FloatingLogo className="right-[21%] top-[46%]" name="Accel" subtitle="Accel Partners" />
             <FloatingLogo className="left-[51%] bottom-[3%]" name="Khosla Ventures" subtitle="Khosla Ventures" />
@@ -341,18 +343,31 @@ export default function InvestorsPage() {
         <section>
           <SectionTitle number="01" title="Trending Investors" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-            {investorCards.map((card) => (
-              <article key={card.name} className={`flex min-h-52 flex-col justify-between rounded-xl bg-gradient-to-br ${card.gradient} p-6 text-white shadow-[0_18px_42px_rgba(15,23,42,0.12)]`}>
-                <div>
-                  <h3 className="text-2xl font-black tracking-tight">{card.name}</h3>
-                  <p className="mt-7 text-sm font-extrabold leading-6">{card.focus}<br />{card.detail}</p>
+            {investorCards.map((card) => {
+              const isSequoia = card.name.toUpperCase() === "SEQUOIA";
+              const CardContent = (
+                <article className={`flex min-h-52 h-full flex-col justify-between rounded-xl bg-gradient-to-br ${card.gradient} p-6 text-white shadow-[0_18px_42px_rgba(15,23,42,0.12)] transition duration-200 hover:scale-[1.02]`}>
+                  <div>
+                    <h3 className="text-2xl font-black tracking-tight">{card.name}</h3>
+                    <p className="mt-7 text-sm font-extrabold leading-6">{card.focus}<br />{card.detail}</p>
+                  </div>
+                  <div className="mt-8 flex items-center gap-2 text-sm font-black">
+                    View portfolio
+                    <ArrowRight className="h-4 w-4" />
+                  </div>
+                </article>
+              );
+
+              return isSequoia ? (
+                <Link key={card.name} href="/investors/sequoia-capital" className="block h-full">
+                  {CardContent}
+                </Link>
+              ) : (
+                <div key={card.name} className="block h-full">
+                  {CardContent}
                 </div>
-                <button className="mt-8 flex items-center gap-2 text-sm font-black">
-                  View portfolio
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </article>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -386,23 +401,36 @@ export default function InvestorsPage() {
               <span>Velocity</span>
             </div>
             <div className="divide-y divide-slate-100">
-              {aiMatches.map((match) => (
-                <article key={match.investor} className="grid grid-cols-1 gap-4 px-5 py-5 lg:grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] lg:items-center">
-                  <div>
-                    <h3 className="text-lg font-black tracking-tight text-[#11182a]">{match.investor}</h3>
-                    <p className="mt-1 text-xs font-bold text-slate-400">{match.stage}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#ff2f65]" style={{ width: `${match.score}%` }} />
+              {aiMatches.map((match) => {
+                const isSequoia = match.investor.toUpperCase() === "SEQUOIA";
+                const RowContent = (
+                  <article className={`grid grid-cols-1 gap-4 px-5 py-5 lg:grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] lg:items-center transition ${isSequoia ? "hover:bg-[#fff5f7] cursor-pointer" : ""}`}>
+                    <div>
+                      <h3 className="text-lg font-black tracking-tight text-[#11182a]">{match.investor}</h3>
+                      <p className="mt-1 text-xs font-bold text-slate-400">{match.stage}</p>
                     </div>
-                    <span className="text-sm font-black text-[#ff2f65]">{match.score}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-[#ff2f65]" style={{ width: `${match.score}%` }} />
+                      </div>
+                      <span className="text-sm font-black text-[#ff2f65]">{match.score}</span>
+                    </div>
+                    <p className="text-sm font-bold leading-6 text-slate-600">{match.thesis}</p>
+                    <p className="text-xs font-black text-[#11182a]">{match.check}</p>
+                    <p className="text-xs font-black text-emerald-500">{match.pace}</p>
+                  </article>
+                );
+
+                return isSequoia ? (
+                  <Link key={match.investor} href="/investors/sequoia-capital" className="block">
+                    {RowContent}
+                  </Link>
+                ) : (
+                  <div key={match.investor} className="block">
+                    {RowContent}
                   </div>
-                  <p className="text-sm font-bold leading-6 text-slate-600">{match.thesis}</p>
-                  <p className="text-xs font-black text-[#11182a]">{match.check}</p>
-                  <p className="text-xs font-black text-emerald-500">{match.pace}</p>
-                </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -451,23 +479,38 @@ export default function InvestorsPage() {
         <section className="mt-16">
           <SectionTitle number="06" title="Most Active Investors" />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-            {activeInvestors.map((investor) => (
-              <article key={investor.name} className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_16px_42px_rgba(15,23,42,0.04)]">
-                <h3 className="text-2xl font-black tracking-tight">{investor.name}</h3>
-                <p className="mt-2 text-xs font-bold text-slate-400">{investor.count} portfolio companies</p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  {investor.companies.map((company) => (
-                    <span key={company} className="rounded-full bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">
-                      {company}
-                    </span>
-                  ))}
+            {activeInvestors.map((investor) => {
+              const isSequoia = investor.name.toUpperCase() === "SEQUOIA";
+              const CardContent = (
+                <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_16px_42px_rgba(15,23,42,0.04)] h-full flex flex-col justify-between transition hover:border-[#ff2f65]">
+                  <div>
+                    <h3 className="text-2xl font-black tracking-tight">{investor.name}</h3>
+                    <p className="mt-2 text-xs font-bold text-slate-400">{investor.count} portfolio companies</p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      {investor.companies.map((company) => (
+                        <span key={company} className="rounded-full bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">
+                          {company}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-8 flex items-center gap-2 text-xs font-black text-[#ff2f65]">
+                    View portfolio
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </article>
+              );
+
+              return isSequoia ? (
+                <Link key={investor.name} href="/investors/sequoia-capital" className="block h-full">
+                  {CardContent}
+                </Link>
+              ) : (
+                <div key={investor.name} className="block h-full">
+                  {CardContent}
                 </div>
-                <button className="mt-8 flex items-center gap-2 text-xs font-black text-[#ff2f65]">
-                  View portfolio
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </article>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -645,7 +688,7 @@ export default function InvestorsPage() {
           </div>
         </section>
       </div>
-        <InvestorFooter />
+      <InvestorFooter />
       </main>
     </div>
   );

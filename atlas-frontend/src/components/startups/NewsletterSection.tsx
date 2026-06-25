@@ -158,6 +158,7 @@ export default function NewsletterSection() {
                   style={{ minWidth: 0 }}
                 >
                   <input
+                  suppressHydrationWarning
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

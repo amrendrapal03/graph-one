@@ -34,7 +34,9 @@ export async function subscribe(
 ): Promise<{ id: string; email: string; status: 'ACTIVE'; unsubscribeToken: string }> {
   const email = normalizeEmail(input.email);
 
-  const existing = await prisma.newsletterSubscription.findUnique({ where: { email } });
+  const existing = await prisma.newsletterSubscription.findFirst({ 
+    where: { email, type: 'WEEKLY_DIGEST' } 
+  });
 
   if (existing) {
     if (existing.status === 'ACTIVE') {

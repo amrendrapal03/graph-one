@@ -18,6 +18,8 @@ import { buildUsersModule } from './modules/users/index.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp } from './modules/jobs/jobs.routes.js'
 import { adminProductApp, productApp } from './modules/products/product.routes.js'
+import { savedJobsApp } from './modules/saved-jobs/saved-jobs.routes.js'
+import { subscriptionsRouter } from './modules/subscriptions/subscriptions.router.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -98,6 +100,7 @@ app.route('/api/v1/users', buildUsersModule())
 app.route('/api/v1/news', newsRoutes)
 app.route('/api/v1/news', commentsRoutes)
 app.route('/api/v1/newsletter', newsletterRoutes)
+app.route('/api/v1/subscriptions', subscriptionsRouter)
 app.route('/api/v1/startups', startupRoutes)
 app.route('/api/v1/investors', investorRoutes)
 app.route('/api/v1/founders', founderRoutes)

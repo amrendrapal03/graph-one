@@ -24,6 +24,8 @@ import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
 import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
 import { upsertProductFromIngestion } from '../products/product.service.js';
+import { upsertInvestorFromIngestion } from '../investor/investor.service.js';
+import { investorIngestionInputSchema } from '../investor/investor.schema.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -793,6 +795,30 @@ if (content.primaryCategory) {
     claims_count: 0,
   }, 200);
 }
+
+    if (recordType === 'INVESTOR') {
+      const { content } = envelope;
+      const parsedContent = investorIngestionInputSchema.parse({
+        ...content,
+        publishedAt: content.publishedAt,
+        portfolioCompanies: content.portfolioCompanies,
+        fundingParticipations: content.fundingParticipations,
+      });
+
+      const result = await upsertInvestorFromIngestion(prisma, parsedContent);
+
+      return c.json({
+        success: true,
+        record_type: 'INVESTOR',
+        action: result.action,
+        investor_id: result.investor.id,
+        investor_slug: result.investor.slug,
+        portfolio_linked: result.portfolioLinked,
+        funding_linked: result.fundingLinked,
+        source_id: dbSource.id,
+        claims_count: 0,
+      }, 200);
+    }
 
 
 

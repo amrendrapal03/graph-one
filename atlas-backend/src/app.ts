@@ -111,5 +111,6 @@ app.route('/api/v1/categories', categoriesApp)
 app.route('/api/v1/jobs', jobsApp)
 app.route('/api/v1/products', productApp)
 app.route('/api/v1/admin/products', adminProductApp)
+app.route('/api/v1/saved-jobs', savedJobsApp)
 
 export { app }

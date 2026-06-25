@@ -5,7 +5,7 @@ interface JobFilters {
   role_family?: string
   seniority?: string
   location?: string
-  remote?: 'true' | 'false'   
+  remote?: 'true' | 'false'
   startup?: string
   salary_min?: number
   cursor?: string
@@ -13,10 +13,6 @@ interface JobFilters {
 }
 
 export class JobsService {
-  /**
-   * Helper to build where clause, optionally excluding a specific facet dimension
-   * for facet count queries.
-   */
   private static buildWhereInput(filters: JobFilters, exclude?: 'role_family' | 'seniority' | 'is_remote' | 'location'): Prisma.JobWhereInput {
     const { keyword, role_family, seniority, location, remote, startup, salary_min } = filters
 
@@ -79,16 +75,11 @@ export class JobsService {
     }
   }
 
-  /**
-   * Search jobs with pagination, facets, and total count.
-   * Facet logic computes the counts per dimension by excluding the filter for that specific dimension.
-   */
   static async searchJobs(prisma: PrismaClient, filters: JobFilters) {
     const { limit = 20, cursor } = filters
 
     const baseWhere = JobsService.buildWhereInput(filters)
 
-    // Execute queries in parallel using Promise.all for performance
     const [
       jobs,
       totalCount,
@@ -97,7 +88,6 @@ export class JobsService {
       locationGroupBy,
       remoteGroupBy
     ] = await Promise.all([
-      // 1. Paginated jobs
       prisma.job.findMany({
         where: baseWhere,
         take: limit,
@@ -105,7 +95,18 @@ export class JobsService {
         orderBy: { postedAt: 'desc' },
         include: {
           startup: {
-            select: { id: true, name: true, slug: true, logoUrl: true, websiteUrl: true, totalFundingUsd: true, companyStage: true, employeeRange: true, status: true }
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              logoUrl: true,
+              websiteUrl: true,
+              totalFundingUsd: true,
+              companyStage: true,
+              employeeRange: true,
+              status: true,
+              isActivelyHiring: true
+            }
           },
           location: {
             select: { id: true, slug: true, city: true, region: true, country: true }
@@ -115,23 +116,19 @@ export class JobsService {
           }
         }
       }),
-      // 2. Total count
       prisma.job.count({ where: baseWhere }),
-      // 3. Role family facets - exclude role_family filter
       prisma.job.groupBy({
         by: ['roleFamily'],
         where: JobsService.buildWhereInput(filters, 'role_family'),
         _count: { roleFamily: true },
         orderBy: { _count: { roleFamily: 'desc' } }
       }),
-      // 4. Seniority facets - exclude seniority filter
       prisma.job.groupBy({
         by: ['seniority'],
         where: JobsService.buildWhereInput(filters, 'seniority'),
         _count: { seniority: true },
         orderBy: { _count: { seniority: 'desc' } }
       }),
-      // 5. Location facets - exclude location filter
       prisma.job.groupBy({
         by: ['locationId'],
         where: JobsService.buildWhereInput(filters, 'location'),
@@ -139,7 +136,6 @@ export class JobsService {
         orderBy: { _count: { locationId: 'desc' } },
         take: 10
       }),
-      // 6. Remote facets - exclude remote filter
       prisma.job.groupBy({
         by: ['isRemote'],
         where: JobsService.buildWhereInput(filters, 'is_remote'),
@@ -147,7 +143,6 @@ export class JobsService {
       })
     ])
 
-    // Resolve location slugs and names for location facets
     const locationIds = locationGroupBy.map(g => g.locationId).filter(Boolean) as string[]
     const locations = await prisma.location.findMany({
       where: { id: { in: locationIds } },
@@ -203,7 +198,7 @@ export class JobsService {
   }
 
   static async getJobBySlug(prisma: PrismaClient, slug: string) {
-    return prisma.job.findUnique({
+    const job = await prisma.job.findUnique({
       where: { slug },
       include: {
         startup: {
@@ -216,7 +211,8 @@ export class JobsService {
             totalFundingUsd: true,
             companyStage: true,
             employeeRange: true,
-            status: true
+            status: true,
+            isActivelyHiring: true
           }
         },
         location: {
@@ -237,5 +233,38 @@ export class JobsService {
         }
       }
     })
+
+    if (!job) return null
+
+    let totalFunding: string | null = null
+    let latestRound: { amount: string | null; type: string; date: string | null } | null = null
+
+    if (job.startup) {
+      const aggregate = await prisma.fundingRound.aggregate({
+        where: { startupId: job.startup.id },
+        _sum: { amountUsd: true }
+      })
+      totalFunding = aggregate._sum.amountUsd?.toString() ?? null
+
+      const latest = await prisma.fundingRound.findFirst({
+        where: { startupId: job.startup.id },
+        orderBy: { announcedAt: { sort: 'desc', nulls: 'last' } },
+        select: { roundType: true, amountUsd: true, announcedAt: true }
+      })
+      latestRound = latest ? {
+        amount: latest.amountUsd?.toString() ?? null,
+        type: latest.roundType,
+        date: latest.announcedAt ? new Date(latest.announcedAt).toISOString() : null
+      } : null
+    }
+
+    return {
+      ...job,
+      startup: job.startup ? {
+        ...job.startup,
+        totalFunding,
+        latestRound
+      } : null
+    }
   }
 }

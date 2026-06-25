@@ -3,8 +3,5 @@
   "private": true,
   "scripts": {
     "build": "mkdir -p dist && echo '<h1>Atlas Intelligence Backend</h1>' > dist/index.html"
-  },
-  "devDependencies": {
-    "prisma": "^4.16.2"
   }
 }

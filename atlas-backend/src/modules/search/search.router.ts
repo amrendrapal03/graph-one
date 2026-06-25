@@ -77,18 +77,24 @@ searchRouter.get('/suggestions', async (c) => {
     return c.json({ error: 'QUERY_REQUIRED' }, 400)
   }
 
-  if (typeof q !== 'string' || q.length === 0) {
+  if (typeof q !== 'string') {
     return c.json({ suggestions: [], query: String(q), total: 0 })
   }
 
-  if (q.length > 100) {
+  const trimmedQ = q.trim()
+
+  if (trimmedQ.length === 0) {
+    return c.json({ suggestions: [], query: String(q), total: 0 })
+  }
+
+  if (trimmedQ.length > 100) {
     return c.json({ error: 'QUERY_TOO_LONG' }, 400)
   }
 
   const ctx = (context === 'companies') ? 'companies' : 'jobs'
 
   const searchService = new SearchService(prisma)
-  const result = await searchService.getSuggestions(q, ctx)
+  const result = await searchService.getSuggestions(trimmedQ, ctx)
 
   c.header('Cache-Control', 'public, max-age=60')
   return c.json(result)

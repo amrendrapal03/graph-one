@@ -320,7 +320,7 @@ Conflict Evaluation Logic:
 ==========================
 1. Numerical Variance (> 5%):
    If both values are numeric, a conflict is raised if the absolute percentage difference exceeds 5%.
-   
+
    Percentage Difference = |V_new - V_existing| / max(|V_new|, |V_existing|) > 0.05
 
 2. String Mismatch:

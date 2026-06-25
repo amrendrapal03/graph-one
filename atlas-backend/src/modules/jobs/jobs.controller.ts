@@ -9,11 +9,11 @@ export class JobsController {
     const filters = c.req.valid('query')
     
     try {
-      const jobs = await JobsService.searchJobs(prisma, filters)
+      const jobsResult = await JobsService.searchJobs(prisma, filters)
       
       return c.json({ 
         success: true, 
-        data: jobs 
+        ...jobsResult
       }, 200)
 
     } catch (error) {

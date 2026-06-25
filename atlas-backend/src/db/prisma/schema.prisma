@@ -25,6 +25,7 @@ model Startup {
   hqLocationId        String?
   primaryCategoryId   String?
   status              String?
+  isActivelyHiring    Boolean   @default(false)
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?
@@ -204,9 +205,24 @@ model User {
   apiKeys     ApiKey[]
   comments    NewsComment[]
   newsVotes   NewsArticleVote[]
+  savedJobs   SavedJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId],  references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId])
+  @@map("saved_jobs")
 }
 
 enum NewsletterStatus {
@@ -330,6 +346,10 @@ model Job {
 
   isRemote  Boolean @default(false)
   sourceUrl String
+  hiringContactName     String?
+  hiringContactRole     String?
+  hiringContactEmail    String?
+  hiringContactLinkedIn String?
 
   postedAt  DateTime  @default(now())
   expiresAt DateTime?
@@ -342,6 +362,8 @@ model Job {
 
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  savedJobs   SavedJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

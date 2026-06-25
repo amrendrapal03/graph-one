@@ -190,12 +190,14 @@ export class JobsService {
       })
     }
 
+    const lastJob = jobs[jobs.length - 1]
+
     return {
       jobs,
       total_count: totalCount,
       page: 1,
       page_size: limit,
-      next_cursor: jobs.length === limit ? jobs[jobs.length - 1].id : null,
+      next_cursor: jobs.length === limit && lastJob ? lastJob.id : null,
       facets
     }
   }

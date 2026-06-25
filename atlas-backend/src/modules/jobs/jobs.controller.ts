@@ -13,7 +13,7 @@ export class JobsController {
       
       return c.json({ 
         success: true, 
-        ...jobsResult 
+        ...jobsResult
       }, 200)
 
     } catch (error) {

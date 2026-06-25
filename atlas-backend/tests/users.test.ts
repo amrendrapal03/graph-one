@@ -11,7 +11,7 @@ import { ModuleError } from "../src/modules/admin-review/errors.js";
 import type { Env } from "../src/config/db.js";
 
 const now = new Date("2026-06-18T00:00:00.000Z");
-const future = new Date("2026-06-25T00:00:00.000Z");
+const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
 const testEnv: Env = {
   DATABASE_URL: "postgresql://test:test@localhost:5432/test",

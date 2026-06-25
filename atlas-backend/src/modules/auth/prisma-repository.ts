@@ -154,4 +154,35 @@ export class PrismaAuthRepository implements AuthRepository {
   async deleteSessionsByUserId(userId: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { userId } });
   }
+
+  async consumePasswordResetToken(
+    tokenId: string,
+    userId: string,
+    passwordHash: string,
+  ): Promise<boolean> {
+    return await this.prisma.$transaction(async (tx) => {
+      const result = await tx.passwordResetToken.updateMany({
+        where: {
+          id: tokenId,
+          usedAt: null,
+        },
+        data: { usedAt: new Date() },
+      });
+
+      if (result.count === 0) {
+        return false;
+      }
+
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+      });
+
+      await tx.session.deleteMany({
+        where: { userId },
+      });
+
+      return true;
+    });
+  }
 }

@@ -275,7 +275,7 @@ export default function HottestProducts() {
           {filtered.slice(0, 10).map((p) => {
             const i = TOP_PRODUCTS.findIndex(tp => tp.id === p.id);
             return (
-              <Link key={p.id} href={`/startups/${p.companySlug}`}
+              <Link key={p.id} href={`/products/${p.id}`}
                 className="rounded-2xl border bg-white hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col group"
                 style={{ borderColor: "#F0F0F0" }}>
                 <div className="relative w-full overflow-hidden flex-shrink-0" style={{ height: 100 }}>

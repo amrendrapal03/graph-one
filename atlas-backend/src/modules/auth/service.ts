@@ -185,9 +185,15 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(input.password);
-    await this.repository.updateUserPassword(resetToken.userId, passwordHash);
-    await this.repository.markPasswordResetTokenUsed(resetToken.id);
-    await this.repository.deleteSessionsByUserId(resetToken.userId);
+    const consumed = await this.repository.consumePasswordResetToken(
+      resetToken.id,
+      resetToken.userId,
+      passwordHash,
+    );
+
+    if (!consumed) {
+      throw new InvalidResetTokenError();
+    }
 
     return { message: "Password has been reset successfully." };
   }

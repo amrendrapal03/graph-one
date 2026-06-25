@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import type { PrismaClient } from "@prisma/client";
 import type {
@@ -15,8 +15,9 @@ import { ModuleError } from "../src/modules/admin-review/errors.js";
 import type { Env } from "../src/config/db.js";
 import { UserRole,UserPlan} from "@prisma/client";
 
-const now = new Date("2026-06-18T00:00:00.000Z");
-const future = new Date("2026-06-25T00:00:00.000Z");
+const FROZEN_TIME = new Date("2026-06-18T00:00:00.000Z");
+let now: Date;
+let future: Date;
 
 const testEnv: Env = {
   DATABASE_URL: "postgresql://test:test@localhost:5432/test",
@@ -101,6 +102,7 @@ function mockRepository(): AuthRepository {
     markPasswordResetTokenUsed: vi.fn(async () => {}),
     updateUserPassword: vi.fn(async () => {}),
     deleteSessionsByUserId: vi.fn(async () => {}),
+    consumePasswordResetToken: vi.fn(async () => false),
   };
 }
 
@@ -190,8 +192,16 @@ describe("auth routes", () => {
     realPasswordHash = await hashPassword(TEST_PASSWORD);
   });
 
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FROZEN_TIME);
+    now = new Date(FROZEN_TIME.getTime());
+    future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("register returns 201 with user and session token", async () => {
@@ -309,7 +319,7 @@ describe("auth routes", () => {
     vi.mocked(repo.findUserById).mockResolvedValue(userRecord());
     vi.mocked(repo.listSessionsByUserId).mockResolvedValue([
       sessionRecord({ id: "session-1" }),
-      sessionRecord({ id: "session-2", createdAt: new Date("2026-06-17T00:00:00.000Z") }),
+      sessionRecord({ id: "session-2", createdAt: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000) }),
     ]);
     const app = buildTestApp(repo);
 
@@ -380,7 +390,7 @@ describe("auth routes", () => {
     expect(body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("forgot password existing user returns 200 with generic message", async () => {
+  it("forgot password existing user returns 501 FEATURE_DISABLED", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findUserByEmail).mockResolvedValue(userRecord());
     const notification: AuthNotification = {
@@ -394,18 +404,15 @@ describe("auth routes", () => {
       body: JSON.stringify({ email: "alice@example.com" }),
     });
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(501);
     const body = (await response.json()) as any;
-    expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
-    expect(vi.mocked(repo.createPasswordResetToken)).toHaveBeenCalledOnce();
-    expect(vi.mocked(notification.sendPasswordReset)).toHaveBeenCalledOnce();
-    const callArg = vi.mocked(notification.sendPasswordReset).mock.calls[0]![0] as PasswordResetPayload;
-    expect(callArg.email).toBe("alice@example.com");
-    expect(typeof callArg.resetToken).toBe("string");
-    expect(callArg.resetToken.length).toBeGreaterThan(0);
+    expect(body.error.code).toBe("FEATURE_DISABLED");
+    expect(body.error.message).toBe("Password reset email delivery is not available.");
+    expect(vi.mocked(repo.createPasswordResetToken)).not.toHaveBeenCalled();
+    expect(vi.mocked(notification.sendPasswordReset)).not.toHaveBeenCalled();
   });
 
-  it("forgot password non-existing user returns 200 with generic message", async () => {
+  it("forgot password non-existing user returns 501 FEATURE_DISABLED", async () => {
     const repo = mockRepository();
     const app = buildTestApp(repo);
 
@@ -415,15 +422,17 @@ describe("auth routes", () => {
       body: JSON.stringify({ email: "unknown@example.com" }),
     });
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(501);
     const body = (await response.json()) as any;
-    expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
+    expect(body.error.code).toBe("FEATURE_DISABLED");
+    expect(body.error.message).toBe("Password reset email delivery is not available.");
     expect(vi.mocked(repo.createPasswordResetToken)).not.toHaveBeenCalled();
   });
 
   it("reset password success returns 200", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue(passwordResetTokenRecord());
+    vi.mocked(repo.consumePasswordResetToken).mockResolvedValue(true);
     const app = buildTestApp(repo);
 
     const response = await request(app, "/api/v1/auth/reset-password", {
@@ -435,9 +444,11 @@ describe("auth routes", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as any;
     expect(body.data.message).toBe("Password has been reset successfully.");
-    expect(vi.mocked(repo.updateUserPassword)).toHaveBeenCalledWith("user-1", expect.any(String));
-    expect(vi.mocked(repo.markPasswordResetTokenUsed)).toHaveBeenCalledWith("reset-1");
-    expect(vi.mocked(repo.deleteSessionsByUserId)).toHaveBeenCalledWith("user-1");
+    expect(vi.mocked(repo.consumePasswordResetToken)).toHaveBeenCalledWith(
+      "reset-1",
+      "user-1",
+      expect.any(String),
+    );
   });
 
   it("reset password invalid token returns 400", async () => {
@@ -453,13 +464,13 @@ describe("auth routes", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as any;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
-    expect(vi.mocked(repo.updateUserPassword)).not.toHaveBeenCalled();
+    expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });
 
   it("reset password expired token returns 400", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue(
-      passwordResetTokenRecord({ expiresAt: new Date("2026-01-01T00:00:00.000Z") }),
+      passwordResetTokenRecord({ expiresAt: new Date(now.getTime() - 1000) }),
     );
     const app = buildTestApp(repo);
 
@@ -472,13 +483,13 @@ describe("auth routes", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as any;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
-    expect(vi.mocked(repo.updateUserPassword)).not.toHaveBeenCalled();
+    expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });
 
   it("reset password already used token returns 400", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue(
-      passwordResetTokenRecord({ usedAt: new Date("2026-06-18T00:00:00.000Z") }),
+      passwordResetTokenRecord({ usedAt: new Date(now.getTime()) }),
     );
     const app = buildTestApp(repo);
 
@@ -491,12 +502,13 @@ describe("auth routes", () => {
     expect(response.status).toBe(400);
     const body = (await response.json()) as any;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
-    expect(vi.mocked(repo.updateUserPassword)).not.toHaveBeenCalled();
+    expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });
 
   it("reset password revokes all sessions", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findPasswordResetTokenByHash).mockResolvedValue(passwordResetTokenRecord());
+    vi.mocked(repo.consumePasswordResetToken).mockResolvedValue(true);
     const app = buildTestApp(repo);
 
     await request(app, "/api/v1/auth/reset-password", {
@@ -505,6 +517,10 @@ describe("auth routes", () => {
       body: JSON.stringify({ token: "valid-token", password: "newpassword123" }),
     });
 
-    expect(vi.mocked(repo.deleteSessionsByUserId)).toHaveBeenCalledWith("user-1");
+    expect(vi.mocked(repo.consumePasswordResetToken)).toHaveBeenCalledWith(
+      "reset-1",
+      "user-1",
+      expect.any(String),
+    );
   });
 });

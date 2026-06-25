@@ -84,9 +84,15 @@ export function createAuthRoutes(getService: ServiceFactory): Hono<AppEnv> {
   });
 
   router.post("/forgot-password", async (c) => {
-    const input = parse(forgotPasswordRequestSchema, await readJson(c));
-    const result = await getService(c).forgotPassword(input);
-    return c.json({ data: result });
+    return c.json(
+      {
+        error: {
+          code: "FEATURE_DISABLED",
+          message: "Password reset email delivery is not available.",
+        },
+      },
+      501,
+    );
   });
 
   router.post("/reset-password", async (c) => {

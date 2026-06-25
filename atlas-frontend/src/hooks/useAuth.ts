@@ -71,7 +71,9 @@ export function useAuth(): UseAuthReturn {
         });
 
         if (!res.ok) {
-          removeToken();
+          if (res.status === 401 || res.status === 403) {
+            removeToken();
+          }
           return;
         }
 
@@ -85,9 +87,9 @@ export function useAuth(): UseAuthReturn {
         } else {
           removeToken();
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          removeToken();
+          console.error("Auth check failed (network error):", err);
         }
       } finally {
         if (!cancelled) setLoading(false);

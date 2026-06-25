@@ -101,19 +101,121 @@ export type Investor = {
   logoBg: string; logoColor: string;
   logoInitial: string; website: string;
   notable: string;
+  cardGradient: string;
+  portfolio: { name: string; domain: string }[];
 };
 
 export const TOP_INVESTORS: Investor[] = [
-  { id: "a16z",       name: "Andreessen Horowitz",         type: "Venture Capital", aum: "$90B+", aiInvestments: 200, portfolioCompanies: 200, totalRaised: "$21.8B+", logoBg: "#000000", logoColor: "#fff", logoInitial: "A", website: "a16z.com",            notable: "OpenAI, Anthropic, Mistral" },
-  { id: "sequoia",    name: "Sequoia Capital",             type: "Venture Capital", aum: "$85B+", aiInvestments: 156, portfolioCompanies: 156, totalRaised: "$18B+",   logoBg: "#111111", logoColor: "#fff", logoInitial: "S", website: "sequoiacap.com",      notable: "OpenAI, Harvey, Hugging Face" },
-  { id: "lightspeed", name: "Lightspeed Venture Partners", type: "Venture Capital", aum: "$25B+", aiInvestments: 112, portfolioCompanies: 112, totalRaised: "$9B+",    logoBg: "#FF4B00", logoColor: "#fff", logoInitial: "L", website: "lsvp.com",            notable: "Hippocratic AI, Abridge" },
-  { id: "accel",      name: "Accel",                       type: "Venture Capital", aum: "$20B+", aiInvestments: 89,  portfolioCompanies: 89,  totalRaised: "$900M+",  logoBg: "#0052CC", logoColor: "#fff", logoInitial: "A", website: "accel.com",           notable: "Scale AI, Decagon, H Company" },
-  { id: "gc",         name: "General Catalyst",            type: "Venture Capital", aum: "$30B+", aiInvestments: 98,  portfolioCompanies: 98,  totalRaised: "$1.4B+",  logoBg: "#6C3483", logoColor: "#fff", logoInitial: "G", website: "generalcatalyst.com", notable: "Adept AI, Ema, Lindy" },
-  { id: "khosla",     name: "Khosla Ventures",             type: "Venture Capital", aum: "$15B+", aiInvestments: 74,  portfolioCompanies: 74,  totalRaised: "$800M+",  logoBg: "#E74C3C", logoColor: "#fff", logoInitial: "K", website: "khoslaventures.com", notable: "OpenAI, Aikon, Nabla" },
-  { id: "greylock",   name: "Greylock Partners",           type: "Venture Capital", aum: "$10B+", aiInvestments: 62,  portfolioCompanies: 62,  totalRaised: "$650M+",  logoBg: "#2C3E50", logoColor: "#fff", logoInitial: "G", website: "greylock.com",        notable: "Inflection, LlamaIndex, Coreweave" },
-  { id: "tiger",      name: "Tiger Global",                type: "Hedge Fund/VC",   aum: "$58B+", aiInvestments: 145, portfolioCompanies: 145, totalRaised: "$4.2B+",  logoBg: "#F39C12", logoColor: "#fff", logoInitial: "T", website: "tigerglobal.com",     notable: "Databricks, Scale AI, Stripe" },
-  { id: "founders-fund", name: "Founders Fund",            type: "Venture Capital", aum: "$12B+", aiInvestments: 55,  portfolioCompanies: 55,  totalRaised: "$700M+",  logoBg: "#1ABC9C", logoColor: "#fff", logoInitial: "F", website: "foundersfund.com",    notable: "Cognition AI, Anduril, Palantir" },
-  { id: "nvidia-nv",  name: "NVIDIA Ventures",             type: "Corporate VC",    aum: "$1B+",  aiInvestments: 50,  portfolioCompanies: 50,  totalRaised: "$500M+",  logoBg: "#76B900", logoColor: "#fff", logoInitial: "N", website: "nvidia.com",          notable: "Cohere, CoreWeave, Recursion" },
+  {
+    id: "sequoia", name: "Sequoia Capital", type: "VC Firm",
+    aum: "$85B+", aiInvestments: 156, portfolioCompanies: 156, totalRaised: "$18B+",
+    logoBg: "#111111", logoColor: "#fff", logoInitial: "S",
+    website: "sequoiacap.com", notable: "OpenAI, Harvey, Hugging Face",
+    cardGradient: "linear-gradient(145deg, #052E16 0%, #14532D 60%, #083B20 100%)",
+    portfolio: [
+      { name: "OpenAI", domain: "openai.com" }, { name: "Stripe", domain: "stripe.com" },
+      { name: "NVIDIA", domain: "nvidia.com" }, { name: "Discord", domain: "discord.com" },
+    ],
+  },
+  {
+    id: "a16z", name: "Andreessen Horowitz", type: "VC Firm",
+    aum: "$90B+", aiInvestments: 212, portfolioCompanies: 212, totalRaised: "$21.8B+",
+    logoBg: "#000000", logoColor: "#fff", logoInitial: "A",
+    website: "a16z.com", notable: "OpenAI, Anthropic, Mistral",
+    cardGradient: "linear-gradient(145deg, #050D1A 0%, #0F2444 60%, #071530 100%)",
+    portfolio: [
+      { name: "Anthropic", domain: "anthropic.com" }, { name: "Airbnb", domain: "airbnb.com" },
+      { name: "Notion", domain: "notion.so" }, { name: "Pinterest", domain: "pinterest.com" },
+    ],
+  },
+  {
+    id: "yc", name: "Y Combinator", type: "Accelerator",
+    aum: "$8B+", aiInvestments: 4812, portfolioCompanies: 4812, totalRaised: "$8B+",
+    logoBg: "#E55A00", logoColor: "#fff", logoInitial: "Y",
+    website: "ycombinator.com", notable: "OpenAI, Stripe, Airbnb",
+    cardGradient: "linear-gradient(145deg, #7C2500 0%, #C43D00 50%, #E55A00 100%)",
+    portfolio: [
+      { name: "OpenAI", domain: "openai.com" }, { name: "GitHub", domain: "github.com" },
+      { name: "Brex", domain: "brex.com" }, { name: "Rippling", domain: "rippling.com" },
+    ],
+  },
+  {
+    id: "gv", name: "Google Ventures", type: "VC Firm",
+    aum: "$3.6B+", aiInvestments: 87, portfolioCompanies: 87, totalRaised: "$3.6B+",
+    logoBg: "#0D1E36", logoColor: "#fff", logoInitial: "G",
+    website: "gv.com", notable: "Waymo, Character.AI, Figma",
+    cardGradient: "linear-gradient(145deg, #040810 0%, #0D1E36 55%, #081526 100%)",
+    portfolio: [
+      { name: "Waymo", domain: "waymo.com" }, { name: "Character.AI", domain: "character.ai" },
+      { name: "Figma", domain: "figma.com" }, { name: "Looker", domain: "looker.com" },
+    ],
+  },
+  {
+    id: "tiger", name: "Tiger Global", type: "Hedge Fund / VC",
+    aum: "$58B+", aiInvestments: 145, portfolioCompanies: 145, totalRaised: "$6B+",
+    logoBg: "#2A2000", logoColor: "#D4A843", logoInitial: "T",
+    website: "tigerglobal.com", notable: "Databricks, Scale AI, Stripe",
+    cardGradient: "linear-gradient(145deg, #100D00 0%, #2A2000 55%, #1A1500 100%)",
+    portfolio: [
+      { name: "Coinbase", domain: "coinbase.com" }, { name: "Discord", domain: "discord.com" },
+      { name: "Klarna", domain: "klarna.com" }, { name: "Databricks", domain: "databricks.com" },
+    ],
+  },
+  {
+    id: "lightspeed", name: "Lightspeed VP", type: "VC Firm",
+    aum: "$25B+", aiInvestments: 112, portfolioCompanies: 112, totalRaised: "$9B+",
+    logoBg: "#FF4B00", logoColor: "#fff", logoInitial: "L",
+    website: "lsvp.com", notable: "Hippocratic AI, Abridge, Snapchat",
+    cardGradient: "linear-gradient(145deg, #0F0100 0%, #3D0800 55%, #1F0400 100%)",
+    portfolio: [
+      { name: "Snapchat", domain: "snapchat.com" }, { name: "Affirm", domain: "affirm.com" },
+      { name: "Epic Games", domain: "epicgames.com" }, { name: "Abridge", domain: "abridge.com" },
+    ],
+  },
+  {
+    id: "accel", name: "Accel", type: "VC Firm",
+    aum: "$20B+", aiInvestments: 89, portfolioCompanies: 89, totalRaised: "$900M+",
+    logoBg: "#0052CC", logoColor: "#fff", logoInitial: "A",
+    website: "accel.com", notable: "Scale AI, Decagon, H Company",
+    cardGradient: "linear-gradient(145deg, #000D2B 0%, #00246B 55%, #001845 100%)",
+    portfolio: [
+      { name: "Scale AI", domain: "scale.com" }, { name: "Atlassian", domain: "atlassian.com" },
+      { name: "Slack", domain: "slack.com" }, { name: "Webflow", domain: "webflow.com" },
+    ],
+  },
+  {
+    id: "gc", name: "General Catalyst", type: "VC Firm",
+    aum: "$30B+", aiInvestments: 98, portfolioCompanies: 98, totalRaised: "$1.4B+",
+    logoBg: "#6C3483", logoColor: "#fff", logoInitial: "G",
+    website: "generalcatalyst.com", notable: "Adept AI, Ema, Lindy",
+    cardGradient: "linear-gradient(145deg, #1A0030 0%, #3D1060 55%, #250845 100%)",
+    portfolio: [
+      { name: "Stripe", domain: "stripe.com" }, { name: "Airbnb", domain: "airbnb.com" },
+      { name: "Snap", domain: "snap.com" }, { name: "Gusto", domain: "gusto.com" },
+    ],
+  },
+  {
+    id: "khosla", name: "Khosla Ventures", type: "VC Firm",
+    aum: "$15B+", aiInvestments: 74, portfolioCompanies: 74, totalRaised: "$800M+",
+    logoBg: "#E74C3C", logoColor: "#fff", logoInitial: "K",
+    website: "khoslaventures.com", notable: "OpenAI, Aikon, Nabla",
+    cardGradient: "linear-gradient(145deg, #1A0000 0%, #4A0A0A 55%, #300505 100%)",
+    portfolio: [
+      { name: "OpenAI", domain: "openai.com" }, { name: "Square", domain: "squareup.com" },
+      { name: "DoorDash", domain: "doordash.com" }, { name: "Impossible", domain: "impossiblefoods.com" },
+    ],
+  },
+  {
+    id: "nvidia-nv", name: "NVIDIA Ventures", type: "Corporate VC",
+    aum: "$1B+", aiInvestments: 50, portfolioCompanies: 50, totalRaised: "$500M+",
+    logoBg: "#76B900", logoColor: "#fff", logoInitial: "N",
+    website: "nvidia.com", notable: "Cohere, CoreWeave, Recursion",
+    cardGradient: "linear-gradient(145deg, #0A1500 0%, #1E3800 55%, #142500 100%)",
+    portfolio: [
+      { name: "Cohere", domain: "cohere.com" }, { name: "CoreWeave", domain: "coreweave.com" },
+      { name: "Recursion", domain: "recursion.com" }, { name: "Inflection", domain: "inflection.ai" },
+    ],
+  },
 ];
 
 // ── Trending Investors ────────────────────────────────────────

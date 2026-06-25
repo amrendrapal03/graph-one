@@ -59,4 +59,9 @@ export interface AuthRepository {
   markPasswordResetTokenUsed(id: string): Promise<void>;
   updateUserPassword(id: string, passwordHash: string): Promise<void>;
   deleteSessionsByUserId(userId: string): Promise<void>;
+  consumePasswordResetToken(
+    tokenId: string,
+    userId: string,
+    passwordHash: string,
+  ): Promise<boolean>;
 }

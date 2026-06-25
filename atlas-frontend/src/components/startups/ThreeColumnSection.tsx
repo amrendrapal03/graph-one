@@ -184,19 +184,19 @@ const ThreeColumnSection: React.FC = () => {
           title="Breakout Companies"
           subtitle="Companies making big moves."
           rows={breakoutRows}
-          viewAllHref="/startups?filter=breakout"
+          viewAllHref="/startups/all"
         />
         <ListCard
           title="Recently Funded AI Startups"
           subtitle="Latest funding announcements."
           rows={fundedRows}
-          viewAllHref="/startups?filter=recently-funded"
+          viewAllHref="/startups/all"
         />
         <ListCard
           title="Startups to Watch"
           subtitle="High potential companies to keep an eye on."
           rows={watchRows}
-          viewAllHref="/startups?filter=watch"
+          viewAllHref="/startups/all"
         />
       </div>
     </section>

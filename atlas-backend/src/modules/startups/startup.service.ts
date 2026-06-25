@@ -1,4 +1,4 @@
-import { JobStatus, type PrismaClient } from '@prisma/client'
+import { JobStatus, type PrismaClient, type Startup } from '@prisma/client'
 
 type StartupFilters = {
   category?: string | undefined

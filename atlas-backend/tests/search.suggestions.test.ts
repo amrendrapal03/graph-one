@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Hono } from 'hono'
 import { searchRouter } from '../src/modules/search/search.router.js'
+import type { AppEnv } from '../src/app.js'
 
 describe('Search Suggestions Router', () => {
-  const app = new Hono()
-  
+  const app = new Hono<AppEnv>()
+
   app.use('*', async (c, next) => {
     // Mock Prisma Client
     c.set('prisma', {

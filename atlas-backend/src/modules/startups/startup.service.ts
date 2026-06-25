@@ -1,5 +1,4 @@
-import type { Startup } from '@prisma/client'
-import type { PrismaClient } from '@prisma/client'
+import { JobStatus, type PrismaClient } from '@prisma/client'
 
 type StartupFilters = {
   category?: string | undefined
@@ -45,7 +44,7 @@ export const getAllStartups = async (
       select: {
         jobs: {
           where: {
-            status: 'ACTIVE',
+            status: JobStatus.ACTIVE,
             OR: [
               { expiresAt: null },
               { expiresAt: { gt: new Date() } }
@@ -103,7 +102,7 @@ export const getStartupBySlug = async (prisma: any, slug: string) => {
        select: {
          jobs: {
            where: {
-             status: 'ACTIVE',
+             status: JobStatus.ACTIVE,
              OR: [
                { expiresAt: null },
                { expiresAt: { gt: new Date() } }

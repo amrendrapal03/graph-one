@@ -24,3 +24,11 @@ export interface SearchResponse {
 export interface AutocompleteResponse {
   results: SearchResultItem[];
 }
+
+export type SuggestionType = 'job_title' | 'company'
+
+export interface SearchSuggestion {
+  type: SuggestionType
+  value: string
+  slug?: string
+}

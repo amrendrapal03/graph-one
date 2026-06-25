@@ -1,0 +1,330 @@
+DATA INGESTION & SOURCE DISCOVERY API DOCUMENTATION
+===================================================
+
+This document provides a comprehensive overview of the architecture, authentication, endpoints, schemas, and conflict detection rules for the Data Ingestion & Source Discovery system on Atlas Intelligence.
+
+---------------------------------------------------
+1. MODULE OVERVIEW
+---------------------------------------------------
+The Ingestion module is designed to register content sources (APIs, websites, CSVs, etc.), track crawler pipelines via ingestion runs, extract claims, detect conflicts with already approved data, and route raw claims to the Admin Review system.
+
+Data Ingestion Flow Diagram:
+============================
+
+[ Crawler / External Script ]
+             │
+             ▼ (POST /submit with Bearer INGESTION_TOKEN)
+     [ Hono Route ]
+             │
+             ▼ (Validate Zod Schema)
+[ Zod / CrawlerEnvelope ]
+             │
+             ▼ (Resolve Source CUID via name)
+   [ Source Registry ]
+             │
+             ▼ (Resolve Entity CUID via name)
+   [ Startup Registry ]
+             │
+             ▼ (Create Claim with AdminReviewService)
+   [ AdminReviewService ]
+             │
+   ┌─────────┴─────────┐
+   ▼                   ▼
+(High Confidence    (Low Confidence
+ & No Conflict)      or Conflicts)
+   │                   │
+   ▼                   ▼
+[ Auto-Approved ]   [ AdminReviewItem ]
+[   Outbox      ]   [  Review Queue   ]
+
+
+---------------------------------------------------
+2. AUTHENTICATION MECHANISMS
+---------------------------------------------------
+Endpoints are protected using bearer tokens validated via environment variables.
+
+* requireAdmin
+  - Environment Variable: ADMIN_TOKEN
+  - Authorization Header: Bearer <ADMIN_TOKEN>
+  - Description: Enforces administrative permissions on CRUD and stats endpoints.
+
+* requireIngestionToken
+  - Environment Variable: INGESTION_TOKEN
+  - Authorization Header: Bearer <INGESTION_TOKEN>
+  - Description: Dedicated middleware for automated crawler submissions on `/submit`.
+
+
+---------------------------------------------------
+3. API REFERENCE
+---------------------------------------------------
+
+3.1 Crawler Record Submission
+-----------------------------
+Submit crawled records (articles or profiles) and their extracted claims.
+
+* URL: /api/v1/ingestion/submit
+* Method: POST
+* Auth: Bearer <INGESTION_TOKEN>
+* Request Body (News Article Envelope):
+{
+  "schemaVersion": "1.0",
+  "recordType": "NEWS_ARTICLE",
+  "source": {
+    "name": "TechCrunch",
+    "url": "https://techcrunch.com",
+    "credibilityScore": 0.85
+  },
+  "content": {
+    "title": "OpenAI releases new search engine",
+    "url": "https://techcrunch.com/openai-search",
+    "summary": "Search engine summary",
+    "publishedAt": "2026-06-12T10:00:00Z"
+  },
+  "relatedEntities": [
+    {
+      "entityType": "STARTUP",
+      "entityName": "OpenAI"
+    }
+  ],
+  "extractedClaims": [
+    {
+      "entityType": "PRODUCT",
+      "entityName": "SearchGPT",
+      "fieldName": "releaseDate",
+      "rawValue": "June 12, 2026",
+      "normalizedValue": "2026-06-12",
+      "confidenceScore": 0.9
+    }
+  ],
+  "collectedAt": "2026-06-12T10:05:00Z"
+}
+
+* Success Response (200 OK):
+{
+  "success": true,
+  "record_type": "NEWS_ARTICLE",
+  "source_id": "tc-source-cuid",
+  "claims_count": 1
+}
+
+
+3.2 Sources Management
+----------------------
+
+* List Sources:
+  - URL: /api/v1/ingestion/sources
+  - Method: GET
+  - Query Params:
+    - source_type: Filter by type (website, api, csv, news, manual, official_filing)
+    - is_active: true | false
+    - refresh_frequency: daily | weekly | monthly | manual
+    - credibility_min: Minimum score (0-100)
+    - cursor: CUID of last item for pagination
+    - limit: Default 20, max 100
+  - Response Example:
+    {
+      "sources": [
+        {
+          "id": "src-cuid",
+          "name": "TechCrunch",
+          "source_type": "news",
+          "root_url": "https://techcrunch.com",
+          "credibility_score": 85,
+          "robots_policy": "allowed",
+          "refresh_frequency": "daily",
+          "is_active": true,
+          "last_run": {
+            "run_id": "run-cuid",
+            "status": "completed",
+            "finished_at": "2026-06-12T10:00:00Z",
+            "rows_created": 1,
+            "rows_updated": 0
+          },
+          "total_runs": 12,
+          "total_claims": 50
+        }
+      ]
+    }
+
+* Register Source:
+  - URL: /api/v1/ingestion/sources
+  - Method: POST
+  - Auth: Bearer <ADMIN_TOKEN>
+  - Request Body:
+    {
+      "name": "TechCrunch",
+      "source_type": "news",
+      "root_url": "https://techcrunch.com",
+      "credibility_score": 85.0,
+      "robots_policy": "allowed",
+      "refresh_frequency": "daily"
+    }
+
+
+3.3 Ingestion Runs
+------------------
+
+* Create Run:
+  - URL: /api/v1/ingestion/runs
+  - Method: POST
+  - Auth: Bearer <ADMIN_TOKEN>
+  - Request Body:
+    {
+      "source_id": "source-cuid",
+      "run_type": "incremental",
+      "triggered_by": "scheduler"
+    }
+  - Response (201 Created):
+    {
+      "run_id": "run-cuid"
+    }
+
+* Complete/Update Run:
+  - URL: /api/v1/ingestion/runs/:id/complete
+  - Method: PATCH
+  - Auth: Bearer <ADMIN_TOKEN>
+  - Request Body:
+    {
+      "status": "completed",
+      "rows_seen": 100,
+      "rows_created": 15,
+      "rows_updated": 5,
+      "errors_json": [],
+      "cost_usd": 0.05
+    }
+
+
+3.4 Source Claims
+-----------------
+
+* Submit Claims Batch:
+  - URL: /api/v1/ingestion/claims
+  - Method: POST
+  - Auth: Bearer <ADMIN_TOKEN>
+  - Request Body:
+    {
+      "run_id": "run-uuid",
+      "claims": [
+        {
+          "source_id": "source-uuid",
+          "entity_type": "STARTUP",
+          "entity_id": "startup-uuid",
+          "field_name": "totalFundingUsd",
+          "raw_value": 150000000,
+          "normalized_value": 150000000,
+          "confidence_score": 90
+        }
+      ]
+    }
+  - Response:
+    {
+      "inserted": 1,
+      "conflicts_flagged": 0
+    }
+
+
+3.5 Pipeline Stats
+------------------
+Get overall ingestion health metrics, overdue sources, and average claim confidence.
+
+* URL: /api/v1/ingestion/stats
+* Method: GET
+* Auth: Bearer <ADMIN_TOKEN>
+* Response Example:
+  {
+    "sources": {
+      "total": 10,
+      "active": 8,
+      "by_type": { "website": 5, "api": 3, "news": 2 }
+    },
+    "runs_last_24h": {
+      "total": 12,
+      "completed": 10,
+      "failed": 1,
+      "running": 1,
+      "pending": 0,
+      "partial": 0
+    },
+    "claims": {
+      "total": 150,
+      "pending_review": 12,
+      "approved": 130,
+      "rejected": 8,
+      "avg_confidence": 92.5
+    },
+    "freshness": {
+      "sources_overdue": 1,
+      "oldest_run_hours": 36
+    }
+  }
+
+
+3.6 Product Ingestion
+---------------------
+Ingest product data payloads directly from the data team. It validates the fields, normalizes them, writes source claims for each field, runs conflict checks, generates review items/duplicate candidates, and auto-applies approved changes.
+
+* URL: /api/v1/ingestion/products
+* Method: POST
+* Auth: Bearer <INGESTION_TOKEN>
+* Request Body:
+{
+  "source_id": "uuid-of-source-in-sources-table",
+  "run_id": "uuid-of-active-ingestion-run",
+  "products": [
+    {
+      "name": "ChatGPT",
+      "slug": "chatgpt",
+      "description": "A conversational AI assistant by OpenAI built on GPT-4.",
+      "website_url": "https://chat.openai.com",
+      "launch_date": "2022-11-30",
+      "pricing_model": "freemium",
+      "primary_category_slug": "conversational-ai",
+      "startup_slug": "openai",
+      "source_url": "https://openai.com/chatgpt",
+      "confidence_score": 92.0,
+      "raw_values": {
+        "name": "ChatGPT",
+        "description": "A conversational AI assistant by OpenAI built on GPT-4.",
+        "launch_date": "November 30, 2022",
+        "pricing_model": "Free + ChatGPT Plus at $20/mo",
+        "website_url": "https://chat.openai.com"
+      }
+    }
+  ]
+}
+
+* Success Response (200 OK):
+{
+  "success": true,
+  "message": "Product ingestion completed",
+  "data": {
+    "total_seen": 1,
+    "created": 1,
+    "updated": 0,
+    "claims_submitted": 5,
+    "review_items_created": 0,
+    "errors": []
+  }
+}
+
+
+---------------------------------------------------
+4. CONFLICT DETECTION ENGINE RULES
+---------------------------------------------------
+
+When a claim is submitted, the engine checks for conflicts against existing APPROVED claims for the same entityId and fieldName.
+
+NOTE: Unresolved entities (where entityId is empty or null) are EXCLUDED from conflict checking to avoid linking unrelated crawlers' payloads together.
+
+Conflict Evaluation Logic:
+==========================
+1. Numerical Variance (> 5%):
+   If both values are numeric, a conflict is raised if the absolute percentage difference exceeds 5%.
+
+   Percentage Difference = |V_new - V_existing| / max(|V_new|, |V_existing|) > 0.05
+
+2. String Mismatch:
+   If values are non-numeric, a case-insensitive string trim comparison is run. A mismatch raises a conflict.
+
+3. Auto-Approval:
+   If no conflict is found, the source is active, and the confidence score is >= 90%, the claim is automatically approved and pushed to the Entity Outbox. Otherwise, a pending AdminReviewItem is generated.

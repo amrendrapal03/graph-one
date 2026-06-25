@@ -1,4 +1,4 @@
-import { JobStatus, type PrismaClient } from '@prisma/client'
+import { JobStatus, type PrismaClient, type Startup } from '@prisma/client'
 
 type StartupFilters = {
   category?: string | undefined
@@ -113,4 +113,36 @@ export const getStartupBySlug = async (prisma: any, slug: string) => {
      }
   },
   })
+}
+/**
+ * Updates the recruiter_last_active_at timestamp for a startup.
+ *
+ * Called by D7 scraper when recruiter activity is detected from source,
+ * OR called internally when a recruiter from this company logs into GraphOne.
+ *
+ * @param prisma      - PrismaClient instance
+ * @param startupId   - The UUID of the startup to update
+ * @param lastActiveAt - ISO-8601 datetime string (defaults to now if not provided)
+ * @returns The updated Startup record, or null if not found
+ */
+export const updateRecruiterActivity = async (
+  prisma: PrismaClient,
+  startupId: string,
+  lastActiveAt?: string,
+): Promise<Startup | null> => {
+  const timestamp = lastActiveAt ? new Date(lastActiveAt) : new Date()
+
+  if (isNaN(timestamp.getTime())) {
+    throw new Error('Invalid last_active_at datetime string')
+  }
+
+  try {
+    return await prisma.startup.update({
+      where: { id: startupId },
+      data: { recruiterLastActiveAt: timestamp },
+    })
+  } catch {
+    // Prisma P2025: record not found
+    return null
+  }
 }

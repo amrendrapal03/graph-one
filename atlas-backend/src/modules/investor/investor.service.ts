@@ -421,7 +421,7 @@ export async function getInvestorFundingRounds(
       },
     },
     orderBy: {
-      fundingRound: { announcedAt: 'desc' },
+      fundingRound: { announcedAt: { sort: 'desc', nulls: 'last' } },
     },
     take: limit,
   }

@@ -1,5 +1,4 @@
-import type { Startup } from '@prisma/client'
-import type { PrismaClient } from '@prisma/client'
+import { JobStatus, type PrismaClient } from '@prisma/client'
 
 type StartupFilters = {
   category?: string | undefined
@@ -41,6 +40,19 @@ export const getAllStartups = async (
     },
     primaryCategory: { select: { id: true, name: true, slug: true } },
     categories: { select: { id: true, name: true, slug: true } },
+    _count: {
+      select: {
+        jobs: {
+          where: {
+            status: JobStatus.ACTIVE,
+            OR: [
+              { expiresAt: null },
+              { expiresAt: { gt: new Date() } }
+            ]
+          }
+        }
+      }
+    }
   }
 
   // If pagination params are provided, return paginated results with metadata
@@ -80,12 +92,25 @@ export const getAllStartups = async (
 export const getStartupBySlug = async (prisma: any, slug: string) => {
   return prisma.startup.findUnique({
     where: { slug },
-    include: {
+     include: {
     hqLocation: {
       select: { id: true, city: true, country: true, region: true }
     },
     primaryCategory: { select: { id: true, name: true, slug: true } },
      categories: { select: { id: true, name: true, slug: true } },
+     _count: {
+       select: {
+         jobs: {
+           where: {
+             status: JobStatus.ACTIVE,
+             OR: [
+               { expiresAt: null },
+               { expiresAt: { gt: new Date() } }
+             ]
+           }
+         }
+       }
+     }
   },
   })
 }

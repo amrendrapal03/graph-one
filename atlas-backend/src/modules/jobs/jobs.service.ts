@@ -14,10 +14,6 @@ interface JobFilters {
 }
 
 export class JobsService {
-  /**
-   * Helper to build where clause, optionally excluding a specific facet dimension
-   * for facet count queries.
-   */
   private static buildWhereInput(filters: JobFilters, exclude?: 'role_family' | 'seniority' | 'is_remote' | 'location'): Prisma.JobWhereInput {
     const { keyword, role_family, seniority, location, remote, startup, salary_min } = filters
 
@@ -80,16 +76,11 @@ export class JobsService {
     }
   }
 
-  /**
-   * Search jobs with pagination, facets, and total count.
-   * Facet logic computes the counts per dimension by excluding the filter for that specific dimension.
-   */
   static async searchJobs(prisma: PrismaClient, filters: JobFilters) {
     const { limit = 20, cursor } = filters
 
     const baseWhere = JobsService.buildWhereInput(filters)
 
-    // Execute queries in parallel using Promise.all for performance
     const [
       jobs,
       totalCount,
@@ -98,7 +89,6 @@ export class JobsService {
       locationGroupBy,
       remoteGroupBy
     ] = await Promise.all([
-      // 1. Paginated jobs
       prisma.job.findMany({
         where: baseWhere,
         take: limit,
@@ -116,23 +106,19 @@ export class JobsService {
           }
         }
       }),
-      // 2. Total count
       prisma.job.count({ where: baseWhere }),
-      // 3. Role family facets - exclude role_family filter
       prisma.job.groupBy({
         by: ['roleFamily'],
         where: JobsService.buildWhereInput(filters, 'role_family'),
         _count: { roleFamily: true },
         orderBy: { _count: { roleFamily: 'desc' } }
       }),
-      // 4. Seniority facets - exclude seniority filter
       prisma.job.groupBy({
         by: ['seniority'],
         where: JobsService.buildWhereInput(filters, 'seniority'),
         _count: { seniority: true },
         orderBy: { _count: { seniority: 'desc' } }
       }),
-      // 5. Location facets - exclude location filter
       prisma.job.groupBy({
         by: ['locationId'],
         where: JobsService.buildWhereInput(filters, 'location'),
@@ -140,7 +126,6 @@ export class JobsService {
         orderBy: { _count: { locationId: 'desc' } },
         take: 10
       }),
-      // 6. Remote facets - exclude remote filter
       prisma.job.groupBy({
         by: ['isRemote'],
         where: JobsService.buildWhereInput(filters, 'is_remote'),
@@ -148,7 +133,6 @@ export class JobsService {
       })
     ])
 
-    // Resolve location slugs and names for location facets
     const locationIds = locationGroupBy.map(g => g.locationId).filter(Boolean) as string[]
     const locations = await prisma.location.findMany({
       where: { id: { in: locationIds } },

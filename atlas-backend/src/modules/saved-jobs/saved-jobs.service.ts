@@ -32,7 +32,7 @@ export class SavedJobsService {
         jobId
       }
     })
-    
+
     if (result.count === 0) {
       const err = new Error('NOT_FOUND')
       ;(err as any).code = 'NOT_FOUND'

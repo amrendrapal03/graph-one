@@ -164,7 +164,7 @@ export class JobsService {
         select: { roundType: true, amountUsd: true, announcedAt: true }
       })
       latestRound = latest ? {
-        amount: latest.amountUsd ? latest.amountUsd.toString() : null,
+        amount: latest.amountUsd?.toString() ?? null,
         type: latest.roundType,
         date: latest.announcedAt ? new Date(latest.announcedAt).toISOString() : null
       } : null

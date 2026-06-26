@@ -1,24 +1,25 @@
-// src/app/startups/page.tsx
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
+import nextDynamic from "next/dynamic";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
-import StartupsHero from "@/components/startups/StartupsHero";
-import TrendingSection from "@/components/startups/TrendingSection";
-import FastestGrowingSection from "@/components/startups/FastestGrowingSection";
-import EmergingStartups from "@/components/startups/EmergingStartups";
-import BrowseByCategory from "@/components/startups/BrowseByCategory";
-import ThreeColumnSections from "@/components/startups/ThreeColumnSection";
-import UnicornsSection from "@/components/startups/UnicornsSections";
-import FrontierLabsSection from "@/components/startups/FrontierLabsSection";
-import OpenSourceLeadersSection from "@/components/startups/OpenSourceLeadersSection";
-import CuratedCollectionsSection from "@/components/startups/CuratedCollectionsSection";
-import NewAndExploreSection from "@/components/startups/NewAndExploreSection";
-import NewsletterSection from "@/components/startups/NewsletterSection";
 import { getAllStartups, getCategoryCounts } from "@/data/fetchStartups";
 import type { NewEntry } from "@/data/startups";
+
+const StartupsHero              = nextDynamic(() => import("@/components/startups/StartupsHero"));
+const TrendingSection           = nextDynamic(() => import("@/components/startups/TrendingSection"));
+const FastestGrowingSection     = nextDynamic(() => import("@/components/startups/FastestGrowingSection"));
+const EmergingStartups          = nextDynamic(() => import("@/components/startups/EmergingStartups"));
+const BrowseByCategory          = nextDynamic(() => import("@/components/startups/BrowseByCategory"));
+const ThreeColumnSections       = nextDynamic(() => import("@/components/startups/ThreeColumnSection"));
+const UnicornsSection           = nextDynamic(() => import("@/components/startups/UnicornsSections"));
+const FrontierLabsSection       = nextDynamic(() => import("@/components/startups/FrontierLabsSection"));
+const OpenSourceLeadersSection  = nextDynamic(() => import("@/components/startups/OpenSourceLeadersSection"));
+const CuratedCollectionsSection = nextDynamic(() => import("@/components/startups/CuratedCollectionsSection"));
+const NewAndExploreSection      = nextDynamic(() => import("@/components/startups/NewAndExploreSection"));
+const NewsletterSection         = nextDynamic(() => import("@/components/startups/NewsletterSection"));
 
 const NEWLY_ADDED_EXTRA: NewEntry[] = [
   { id:"letta",          name:"Letta",          slug:"letta",          website:"letta.ai",           logoInitial:"L", logoBg:"#F57C00", logoColor:"#FFFFFF", category:"AI Agents",       badgeColor:"orange", addedDaysAgo:1 },

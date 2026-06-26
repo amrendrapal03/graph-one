@@ -153,25 +153,16 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
 
 // ── KEY CHANGE: dynamic import so startups.ts is NOT bundled into edge worker ──
 export async function getAllStartups(): Promise<Startup[]> {
-  const { ALL_STARTUPS } = await import("@/data/startups");
-
   const apiData = await fetchApiStartups();
 
-  // API failed — return dummy data directly
-  if (!apiData) return ALL_STARTUPS;
+  // API failed — return empty, homepage sections use startups.ts directly anyway
+  if (!apiData) return [];
 
-  const dummyBySlug = new Map(ALL_STARTUPS.map((s) => [s.slug, s]));
+  // No dummy overlay needed — just return API data mapped
+  const merged = apiData.map((api) => mapApiToStartup(api));
 
-  const merged = apiData.map((api) =>
-    mapApiToStartup(api, dummyBySlug.get(api.slug))
-  );
-
-  const apiSlugs = new Set(apiData.map((a) => a.slug));
-  const dummyOnly = ALL_STARTUPS.filter((s) => !apiSlugs.has(s.slug));
-
-  return [...merged, ...dummyOnly];
+  return merged;
 }
-
 // ── Derived lists unchanged ────────────────────────────────────
 export function getTrending(startups: Startup[]) {
   return startups

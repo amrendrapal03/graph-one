@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.brandfetch.io" },
     ],
   },
+  experimental: {
+    serverMinification: true,
+  },
 };
 
 export default nextConfig;

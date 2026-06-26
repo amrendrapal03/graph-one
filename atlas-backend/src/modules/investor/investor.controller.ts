@@ -2,6 +2,8 @@ import type { Context } from 'hono'
 import { ModuleError } from '../admin-review/errors.js'
 import { RESERVED_INVESTOR_SLUGS } from './investor.constants.js'
 import {
+  addFundingParticipationSchema,
+  addPortfolioEntrySchema,
   createInvestorSchema,
   fundingHistoryQuerySchema,
   listInvestorsQuerySchema,
@@ -11,6 +13,8 @@ import {
   updateInvestorSchema,
 } from './investor.schema.js'
 import {
+  addFundingParticipation,
+  addPortfolioEntry,
   createInvestor,
   deleteInvestor,
   getInvestorBySlug,
@@ -123,4 +127,26 @@ export const getInvestorFundingRoundsHandler = async (c: Context) => {
 
   c.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30')
   return c.json(result)
+}
+
+export const addPortfolioEntryHandler = async (c: Context) => {
+  const prisma = c.var.prisma
+  const slug = requireSlug(c.req.param('slug'))
+  assertValidSlug(slug)
+
+  const body = parseBody(addPortfolioEntrySchema, await c.req.json())
+  const entry = await addPortfolioEntry(prisma, slug, body)
+
+  return c.json({ success: true, data: entry }, 201)
+}
+
+export const addFundingParticipationHandler = async (c: Context) => {
+  const prisma = c.var.prisma
+  const slug = requireSlug(c.req.param('slug'))
+  assertValidSlug(slug)
+
+  const body = parseBody(addFundingParticipationSchema, await c.req.json())
+  const participation = await addFundingParticipation(prisma, slug, body)
+
+  return c.json({ success: true, data: participation }, 201)
 }

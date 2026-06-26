@@ -336,15 +336,28 @@ describe('Product Ingestion Router', () => {
             name: 'ChatGPT',
             slug: 'chatgpt',
             description: 'Conversational assistant',
+            about: 'ChatGPT helps teams write, research, and code.',
             startup_slug: 'openai',
             primary_category_slug: 'conversational-ai',
+            display_category: 'Chat',
             pricing_model: 'freemium',
             launch_date: '2022-11-30',
             website_url: 'https://chat.openai.com',
+            logo_url: 'https://logo.clearbit.com/openai.com',
+            features: ['Chat', 'Reasoning'],
+            use_cases: ['Writing assistance', 'Coding help'],
+            saves_count: 1200,
+            likes_count: 900,
+            comments_count: 88,
+            trending_rank: 2,
+            collections_count: 14,
+            twitter_url: 'https://twitter.com/OpenAI',
+            linkedin_url: 'https://linkedin.com/company/openai',
             confidence_score: 95,
             source_url: 'https://openai.com/chatgpt',
             raw_values: {
               name: 'ChatGPT',
+              use_cases: ['Writing assistance', 'Coding help'],
             },
           },
         ],
@@ -358,6 +371,22 @@ describe('Product Ingestion Router', () => {
     expect(body.run_id).toBe('b1234567-c123-d123-e123-f1234567890f');
     expect(body.created).toBe(1);
     expect(body.claims_written).toBe(6);
+    expect(mockPrismaClient.product.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        about: 'ChatGPT helps teams write, research, and code.',
+        logoUrl: 'https://logo.clearbit.com/openai.com',
+        displayCategory: 'Chat',
+        features: ['Chat', 'Reasoning'],
+        useCases: ['Writing assistance', 'Coding help'],
+        savesCount: 1200,
+        likesCount: 900,
+        commentsCount: 88,
+        trendingRank: 2,
+        collectionsCount: 14,
+        twitterUrl: 'https://twitter.com/OpenAI',
+        linkedinUrl: 'https://linkedin.com/company/openai',
+      }),
+    }));
   });
 
   it('returns 422 with formatted validation errors if payload is invalid', async () => {
@@ -438,9 +467,17 @@ describe('Product Ingestion Router', () => {
           {
             name: 'ChatGPT',
             slug: 'chatgpt',
+            description: null,
+            about: null,
             startup_slug: 'openai',
             primary_category_slug: 'conversational-ai',
+            display_category: null,
             pricing_model: 'freemium',
+            launch_date: null,
+            website_url: null,
+            logo_url: null,
+            twitter_url: null,
+            linkedin_url: null,
             confidence_score: 95,
             source_url: 'https://openai.com/chatgpt',
             raw_values: {},
@@ -455,6 +492,18 @@ describe('Product Ingestion Router', () => {
     const body = (await res.json()) as any;
     expect(body.created).toBe(0);
     expect(body.updated).toBe(1);
+    expect(mockPrismaClient.product.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        description: null,
+        about: null,
+        displayCategory: null,
+        launchDate: null,
+        website: null,
+        logoUrl: null,
+        twitterUrl: null,
+        linkedinUrl: null,
+      }),
+    }));
   });
 
   it('returns 422 if run sourceId does not match payload source_id', async () => {

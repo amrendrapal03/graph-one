@@ -406,8 +406,20 @@ export class ProductIngestService {
           console.log(JSON.stringify({ ...logContext, step: 'duplicate_check', result: 'no_duplicate' }));
 
           // Upsert Product
-          const parsedLaunchDate = normLaunchDate.normalized_value ? new Date(normLaunchDate.normalized_value) : null;
-          const normalizedDescription = item.description ? item.description.trim() : null;
+          const parsedLaunchDate = item.launch_date === undefined
+            ? undefined
+            : normLaunchDate.normalized_value
+              ? new Date(normLaunchDate.normalized_value)
+              : null;
+          const normalizedDescription = item.description === undefined
+            ? undefined
+            : item.description?.trim() || null;
+          const normalizedAbout = item.about === undefined
+            ? undefined
+            : item.about?.trim() || null;
+          const normalizedWebsite = item.website_url === undefined
+            ? undefined
+            : normWebsiteUrl.normalized_value;
 
           const pricingModelValue = normPricingModel.normalized_value
             ? (normPricingModel.normalized_value === 'open_source' ? undefined : normPricingModel.normalized_value.toUpperCase() as any)
@@ -418,16 +430,27 @@ export class ProductIngestService {
             sourceId: payload.source_id,
             name: normalizeName(item.name),
             slug: normSlug,
-            description: normalizedDescription || undefined,
-            website: normWebsiteUrl.normalized_value ?? undefined,
+            description: normalizedDescription,
+            about: normalizedAbout,
+            website: normalizedWebsite,
+            logoUrl: item.logo_url === undefined ? undefined : item.logo_url,
             category: relations.primary_category_name,
+            displayCategory: item.display_category === undefined ? undefined : item.display_category,
             pricingModel: pricingModelValue,
-            launchDate: parsedLaunchDate || undefined,
+            launchDate: parsedLaunchDate,
             sourceUrl: normSourceUrl.normalized_value || item.source_url,
             confidenceScore: item.confidence_score / 100,
+            useCases: item.use_cases ?? undefined,
+            savesCount: item.saves_count,
+            likesCount: item.likes_count,
+            commentsCount: item.comments_count,
+            trendingRank: item.trending_rank,
+            collectionsCount: item.collections_count,
+            twitterUrl: item.twitter_url === undefined ? undefined : item.twitter_url,
+            linkedinUrl: item.linkedin_url === undefined ? undefined : item.linkedin_url,
             rawValues: item.raw_values,
             screenshotUrls: [] as string[],
-            features: [] as string[]
+            features: item.features ?? []
           };
 
           const existingProduct = await tx.product.findUnique({

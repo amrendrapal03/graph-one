@@ -873,6 +873,7 @@ describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
       funding_round_id: 'round-1',
       startup_id: 'startup-1',
     });
+  });
   it('validates an INVESTOR payload and routes to investor upsert', async () => {
     const payload = {
       schemaVersion: '1.0',

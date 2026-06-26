@@ -1,4 +1,6 @@
-import { ALL_STARTUPS, CATEGORIES, type Startup, type BadgeColor } from "@/data/startups";
+// src/data/fetchStartups.ts
+
+import type { Startup, BadgeColor } from "@/data/startups";
 
 const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
 
@@ -169,26 +171,15 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   }
 }
 
-// ── Main export: merged list with dummy fallback ───────────────
+// ── Main export: live API list only.
+// Keep this file free of ALL_STARTUPS so dynamic startup pages do not bundle
+// the large dummy dataset into the Cloudflare Pages Function.
 export async function getAllStartups(): Promise<Startup[]> {
   const apiData = await fetchApiStartups();
 
-  // Total fallback — API completely failed
-  if (!apiData) return ALL_STARTUPS;
+  if (!apiData) return [];
 
-  // Build lookup map: slug → dummy startup
-  const dummyBySlug = new Map(ALL_STARTUPS.map((s) => [s.slug, s]));
-
-  // Merge: for each API record, overlay on matching dummy (if exists)
-  const merged = apiData.map((api) =>
-    mapApiToStartup(api, dummyBySlug.get(api.slug))
-  );
-
-  // Keep dummy-only startups (not yet in API) so sections don't go empty
-  const apiSlugs = new Set(apiData.map((a) => a.slug));
-  const dummyOnly = ALL_STARTUPS.filter((s) => !apiSlugs.has(s.slug));
-
-  return [...merged, ...dummyOnly];
+  return apiData.map((api) => mapApiToStartup(api));
 }
 
 // ── Derived lists (same logic as startups.ts, but on live data) ─

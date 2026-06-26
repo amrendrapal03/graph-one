@@ -1,4 +1,4 @@
-export const runtime = "edge";
+// src/app/startups/all/page.tsx
 
 import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";

@@ -1,4 +1,5 @@
-// src/app/startups/page.tsx
+export const dynamic = "force-dynamic";
+
 
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";

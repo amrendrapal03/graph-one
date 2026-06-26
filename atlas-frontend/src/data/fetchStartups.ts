@@ -140,9 +140,9 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
 async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   try {
     const res = await fetch(`${API_BASE}/startups`, {
-      next: { revalidate: 300 }, // cache 5 mins, adjust as needed
+      cache: "no-store",
     });
-
+    
     if (!res.ok) {
       console.warn(`[fetchStartups] API returned ${res.status} — falling back to dummy data`);
       return null;

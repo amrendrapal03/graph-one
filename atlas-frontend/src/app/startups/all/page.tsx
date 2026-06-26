@@ -1,4 +1,4 @@
-// src/app/startups/all/page.tsx
+export const dynamic = "force-dynamic";
 
 import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";

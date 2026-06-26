@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
 import type { Env } from "../../config/db.js";
-import { getFundingFeed } from "./funding.controller.js";
+import { getFundingFeed, getFundingBySlug } from "./funding.controller.js";
 
 type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } };
 
@@ -23,6 +23,7 @@ export const fundingFeedQuerySchema = z.object({
 
 export type FundingFeedQuery = z.infer<typeof fundingFeedQuerySchema>;
 
+// Existing feed route
 fundingRouter.get("/", async (c) => {
   const parsed = fundingFeedQuerySchema.safeParse(c.req.query());
 
@@ -31,4 +32,13 @@ fundingRouter.get("/", async (c) => {
   }
 
   return getFundingFeed(c, parsed.data);
+});
+
+// NEW: Single record route by startup slug
+fundingRouter.get("/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  if (!slug) {
+    return c.json({ error: "VALIDATION_ERROR", message: "Slug parameter is required" }, 400);
+  }
+  return getFundingBySlug(c, slug);
 });

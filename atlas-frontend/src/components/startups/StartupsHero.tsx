@@ -1,4 +1,3 @@
-// src/components/startups/StartupsHero.tsx
 "use client";
 
 import { HERO_CATEGORY_PILLS } from "@/data/companies-home";

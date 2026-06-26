@@ -1,4 +1,5 @@
-import type { BadgeColor } from "@/data/startups";
+// src/components/ui/Badge.tsx
+export type BadgeColor = "coral"|"blue"|"green"|"purple"|"amber"|"teal"|"pink"|"orange"|"gray"|"indigo";
 
 interface Props {
   label: string;

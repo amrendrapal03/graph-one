@@ -1,4 +1,3 @@
-// src/components/startups/BrowseByCategory.tsx
 "use client";
 
 import { useRef } from "react";

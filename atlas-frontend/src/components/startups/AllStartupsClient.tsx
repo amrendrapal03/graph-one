@@ -1,4 +1,3 @@
-// src/components/startups/AllStartupsClient.tsx
 "use client";
 
 import { useState, useMemo, useEffect } from "react";

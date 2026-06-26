@@ -1,4 +1,3 @@
-// src/components/startups/NewAndExploreSection.tsx
 "use client";
 
 import Link from "next/link";

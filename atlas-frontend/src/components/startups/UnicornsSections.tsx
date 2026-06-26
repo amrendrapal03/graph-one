@@ -1,4 +1,3 @@
-// src/components/startups/UnicornsSection.tsx
 "use client";
 
 import Link from "next/link";

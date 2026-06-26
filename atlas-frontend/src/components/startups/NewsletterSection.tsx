@@ -1,4 +1,3 @@
-// src/components/home/NewsletterSection.tsx
 "use client";
 
 import { useState } from "react";

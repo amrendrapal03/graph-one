@@ -6,6 +6,7 @@ import { ModuleError } from '../src/modules/admin-review/errors.js'
 import { adminProductApp } from '../src/modules/products/product.routes.js'
 import {
   createProduct,
+  formatProductForResponse,
   getAllProducts,
   softDeleteProduct,
   upsertProductFromIngestion,
@@ -149,6 +150,87 @@ describe('Product service', () => {
         data: expect.objectContaining({ deletedAt: null, confidenceScore: 0.96 }),
       }),
     )
+  })
+
+  it('formats product responses with frontend-friendly metadata and safe defaults', () => {
+    const formatted = formatProductForResponse({
+      id: 'product-1',
+      startupId: 'startup-1',
+      name: 'Cursor',
+      slug: 'cursor',
+      description: 'AI-first code editor.',
+      about: null,
+      website: 'https://cursor.com/',
+      logoUrl: null,
+      category: 'AI code editor',
+      displayCategory: 'Code',
+      launchDate: new Date('1970-01-01T00:00:00.000Z'),
+      features: ['Code completion'],
+      useCases: ['Software development', 'Debugging'],
+      savesCount: 8300,
+      likesCount: 1200,
+      commentsCount: 173,
+      trendingRank: 1,
+      collectionsCount: 34,
+      twitterUrl: 'https://twitter.com/cursor_ai',
+      linkedinUrl: 'https://linkedin.com/company/anysphere',
+      rawValues: {
+        use_cases: ['Fallback use case'],
+        twitter: '@fallback',
+        linkedin: 'Fallback',
+      },
+      startup: {
+        id: 'startup-1',
+        name: 'Anysphere',
+        slug: 'anysphere',
+        foundedYear: 2022,
+        status: 'Active',
+        hqLocation: { country: 'United States' },
+      },
+      alternativesFrom: [
+        {
+          productTo: {
+            id: 'product-2',
+            slug: 'github-copilot',
+            name: 'GitHub Copilot',
+            website: 'https://github.com/features/copilot',
+            logoUrl: null,
+            startup: { name: 'GitHub' },
+          },
+        },
+      ],
+      alternativesTo: [],
+    })
+
+    expect(formatted.launchDate).toBeNull()
+    expect(formatted.logoUrl).toBe('https://www.google.com/s2/favicons?sz=128&domain=cursor.com')
+    expect(formatted.category).toBe('Code')
+    expect(formatted.categoryRaw).toBe('AI code editor')
+    expect(formatted.categories).toEqual(['Code', 'AI code editor'])
+    expect(formatted.company).toBe('Anysphere')
+    expect(formatted.foundedYear).toBe(2022)
+    expect(formatted.country).toBe('United States')
+    expect(formatted.useCases).toEqual(['Software development', 'Debugging'])
+    expect(formatted.twitter).toBe('https://twitter.com/cursor_ai')
+    expect(formatted.linkedin).toBe('https://linkedin.com/company/anysphere')
+    expect(formatted.alternatives).toEqual([
+      expect.objectContaining({
+        slug: 'github-copilot',
+        name: 'GitHub Copilot',
+        maker: 'GitHub',
+        domain: 'github.com',
+      }),
+    ])
+    expect(formatted.savesCount).toBe(8300)
+    expect(formatted.likesCount).toBe(1200)
+    expect(formatted.commentsCount).toBe(173)
+    expect(formatted.collectionsCount).toBe(34)
+    expect(formatted.trendingRank).toBe(1)
+    expect(formatted.saves).toBe('8.3K')
+    expect(formatted.likes).toBe('1.2K')
+    expect(formatted.comments).toBe('173')
+    expect(formatted.collections).toBe(34)
+    expect(formatted.trending).toBe('#1')
   })
 })
 

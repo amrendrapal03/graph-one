@@ -1,4 +1,4 @@
-import { z } from 'z';
+import { z } from 'zod';
 
 export const sourceTypes = ["website", "api", "csv", "manual", "news", "official_filing"] as const;
 export const robotsPolicies = ["allowed", "disallowed", "unknown"] as const;

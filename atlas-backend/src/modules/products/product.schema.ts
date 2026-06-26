@@ -8,17 +8,27 @@ export const createProductSchema = z.object({
   slug: z.string().min(1).max(255)
     .regex(/^[a-z0-9-]+$/, 'slug must be lowercase with hyphens only')
     .optional(),
-  description: z.string().max(160).optional(),
-  about: z.string().optional(),
-  website: z.string().url().optional(),
-  logoUrl: z.string().url().optional(),
+  description: z.string().max(160).optional().nullable(),
+  about: z.string().optional().nullable(),
+  website: z.string().url().optional().nullable(),
+  logoUrl: z.string().url().optional().nullable(),
   category: z.string().max(100).optional(),
+  displayCategory: z.string().max(100).optional().nullable(),
   pricingModel: z.enum(pricingModels).optional(),
   launchDate: z.coerce.date()
     .refine(d => d <= new Date(), { message: 'launchDate must not be in the future' })
-    .optional(),
+    .optional()
+    .nullable(),
   screenshotUrls: z.array(z.string().url()).optional().default([]),
   features: z.array(z.string()).optional().default([]),
+  useCases: z.array(z.string()).optional(),
+  savesCount: z.number().int().nonnegative().optional(),
+  likesCount: z.number().int().nonnegative().optional(),
+  commentsCount: z.number().int().nonnegative().optional(),
+  trendingRank: z.number().int().positive().optional().nullable(),
+  collectionsCount: z.number().int().nonnegative().optional(),
+  twitterUrl: z.string().max(500).optional().nullable(),
+  linkedinUrl: z.string().max(500).optional().nullable(),
   isVerified: z.boolean().optional().default(false),
   isFeatured: z.boolean().optional().default(false),
   sourceId: z.string().optional(),

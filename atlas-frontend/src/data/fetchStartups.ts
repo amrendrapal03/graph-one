@@ -1,10 +1,9 @@
 // src/data/fetchStartups.ts
 
-import { ALL_STARTUPS, CATEGORIES, type Startup, type BadgeColor } from "@/data/startups";
+import type { Startup, BadgeColor } from "@/data/startups";
 
 const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
 
-// ── API response shape (what Sahil's endpoint returns) ────────
 type ApiStartup = {
   id: string;
   slug: string;
@@ -36,17 +35,11 @@ type ApiStartup = {
   }[];
 };
 
-// ── Category slug from API → display name your frontend uses ──
-// API uses "generative-ai", your frontend uses "Generative AI" etc.
-// primaryCategory.name should already match but this is a safety net
 function normalizeCategoryName(apiName?: string): string {
   if (!apiName) return "";
-  // API category names should match your dummy data names directly
-  // e.g. "Generative AI", "AI Agents", "AI Coding" etc.
   return apiName;
 }
 
-// ── Badge color: derive from primaryCategory slug if no dummy match ──
 const CATEGORY_BADGE_COLORS: Record<string, BadgeColor> = {
   "ai-agents":         "coral",
   "ai-coding":         "orange",
@@ -60,8 +53,6 @@ const CATEGORY_BADGE_COLORS: Record<string, BadgeColor> = {
   "ai-safety":         "green",
 };
 
-// ── Format raw funding number string → display string ─────────
-// API gives "12500000", we want "$12.5M"
 function formatFunding(raw?: string): string {
   if (!raw) return "";
   const n = parseFloat(raw);
@@ -72,7 +63,6 @@ function formatFunding(raw?: string): string {
   return `$${n}`;
 }
 
-// ── Map one API record + matching dummy record → Startup type ──
 function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
   const categoryName = api.primaryCategory?.name
     ? normalizeCategoryName(api.primaryCategory.name)
@@ -80,13 +70,11 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
 
   const categorySlug = api.primaryCategory?.slug ?? "";
 
-  // Website: strip protocol for your components that use it as domain
   const website = api.websiteUrl
     ? api.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")
     : dummy?.website ?? "";
 
   return {
-    // ── Fields from API (real data, prefer over dummy) ──────────
     id:           api.slug,
     slug:         api.slug,
     name:         api.name ?? dummy?.name ?? "",
@@ -102,8 +90,6 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
     latestRound:  api.companyStage   ?? dummy?.latestRound  ?? "",
     shortDesc:    api.shortDescription ?? dummy?.shortDesc  ?? "",
     description:  api.longDescription  ?? dummy?.description ?? "",
-
-    // ── Display fields: dummy wins (API doesn't have these yet) ──
     badgeColor:   dummy?.badgeColor   ?? CATEGORY_BADGE_COLORS[categorySlug] ?? "gray",
     logoInitial:  dummy?.logoInitial  ?? api.name?.[0]?.toUpperCase() ?? "?",
     logoBg:       dummy?.logoBg       ?? "#6B7280",
@@ -111,10 +97,6 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
     leadInvestor: dummy?.leadInvestor ?? "",
     founders:     dummy?.founders     ?? [],
     tags:         dummy?.tags         ?? [],
-
-    // ── Curated fields: ALWAYS from dummy for now ────────────────
-    // These don't exist in the API yet — stays on dummy data
-    // until Sahil adds them, at which point we update here field by field
     isTrending:       dummy?.isTrending,
     trendingRank:     dummy?.trendingRank,
     trendingViews:    dummy?.trendingViews,
@@ -135,8 +117,6 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
     sparkline:        dummy?.sparkline,
   };
 }
-
-// ── Fetch from API — returns null on any failure ───────────────
 
 async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   try {
@@ -171,29 +151,28 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   }
 }
 
-// ── Main export: merged list with dummy fallback ───────────────
+// ── KEY CHANGE: dynamic import so startups.ts is NOT bundled into edge worker ──
 export async function getAllStartups(): Promise<Startup[]> {
+  const { ALL_STARTUPS } = await import("@/data/startups");
+
   const apiData = await fetchApiStartups();
 
-  // Total fallback — API completely failed
+  // API failed — return dummy data directly
   if (!apiData) return ALL_STARTUPS;
 
-  // Build lookup map: slug → dummy startup
   const dummyBySlug = new Map(ALL_STARTUPS.map((s) => [s.slug, s]));
 
-  // Merge: for each API record, overlay on matching dummy (if exists)
   const merged = apiData.map((api) =>
     mapApiToStartup(api, dummyBySlug.get(api.slug))
   );
 
-  // Keep dummy-only startups (not yet in API) so sections don't go empty
   const apiSlugs = new Set(apiData.map((a) => a.slug));
   const dummyOnly = ALL_STARTUPS.filter((s) => !apiSlugs.has(s.slug));
 
   return [...merged, ...dummyOnly];
 }
 
-// ── Derived lists (same logic as startups.ts, but on live data) ─
+// ── Derived lists unchanged ────────────────────────────────────
 export function getTrending(startups: Startup[]) {
   return startups
     .filter((s) => s.isTrending)

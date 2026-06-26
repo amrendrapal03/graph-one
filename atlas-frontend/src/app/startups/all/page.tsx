@@ -1,5 +1,7 @@
 // src/app/startups/all/page.tsx
 
+export const runtime = "edge";
+
 import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";
 import AllStartupsClient from "@/components/startups/AllStartupsClient";

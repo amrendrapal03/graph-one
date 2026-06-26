@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";
 import AllStartupsClient from "@/components/startups/AllStartupsClient";
 
+export const revalidate = 300;
+
 // Server component — fetches data, passes to client component
 export default async function AllStartupsPage() {
   const allStartups = await getAllStartups();

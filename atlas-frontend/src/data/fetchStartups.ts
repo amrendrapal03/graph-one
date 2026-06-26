@@ -137,10 +137,11 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
 }
 
 // ── Fetch from API — returns null on any failure ───────────────
+
 async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   try {
     const res = await fetch(`${API_BASE}/startups`, {
-      next: { revalidate: 300 }, // cache 5 mins, adjust as needed
+      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -156,7 +157,6 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
       return null;
     }
 
-    // Filter out STUB records as Sahil instructed
     const active = records.filter((r: ApiStartup) => r.status === "ACTIVE");
 
     if (active.length === 0) {

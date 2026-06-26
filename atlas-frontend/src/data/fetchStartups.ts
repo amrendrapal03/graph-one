@@ -122,8 +122,11 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   try {
     const res = await fetch(`${API_BASE}/startups`, {
       cache: "no-store",
+      // Cloudflare Workers ignore the standard `cache` header.
+      // This tells the CF edge cache explicitly: never cache this request.
+      // @ts-ignore — `cf` is a Cloudflare-specific fetch option, not in standard TS types
+      cf: { cacheTtl: 0, cacheEverything: false },
     });
-
     if (!res.ok) {
       console.warn(`[fetchStartups] API returned ${res.status} — falling back to dummy data`);
       return null;

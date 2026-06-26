@@ -4,37 +4,43 @@ datasource db {
 }
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 model Startup {
-  id                  String     @id @default(cuid())
-  slug                String     @unique
-  name                String
-  legalName           String?
-  websiteUrl          String?    @unique
-  logoUrl             String?
-  shortDescription    String?
-  longDescription     String?
-  foundedYear         Int?
-  companyStage        String?
-  employeeRange       String?
-  totalFundingUsd     Float?
-  latestValuationUsd  Float?
-  hqLocationId        String?
-  primaryCategoryId   String?
-  status              String?
-  dataQualityScore    Float?
-  profileCompleteness Float?
-  lastVerifiedAt      DateTime?
-  publishedAt         DateTime?
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
-  primaryCategory     Category? @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
-  categories          Category[] @relation("StartupCategories")
-  jobs                Job[]
-  products            Product[]
+  id                    String     @id @default(cuid())
+  slug                  String     @unique
+  name                  String
+  legalName             String?
+  websiteUrl            String?    @unique
+  logoUrl               String?
+  shortDescription      String?
+  longDescription       String?
+  foundedYear           Int?
+  companyStage          String?
+  employeeRange         String?
+  totalFundingUsd       Float?
+  latestValuationUsd    Float?
+  hqLocationId          String?
+  primaryCategoryId     String?
+  status                String?
+  description           String?
+  tagline               String?
+  employeeCount         Int?
+  stage                 String?
+  topInvestors          Json?
+  isActivelyHiring      Boolean    @default(false)
+  recruiterLastActiveAt DateTime?
+  dataQualityScore      Float?
+  profileCompleteness   Float?
+  lastVerifiedAt        DateTime?
+  publishedAt           DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  primaryCategory       Category?  @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  categories            Category[] @relation("StartupCategories")
+  jobs                  Job[]
+  products              Product[]
 
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
@@ -210,15 +216,16 @@ model User {
   passwordResetTokens PasswordResetToken[]
   comments            NewsComment[]
   newsVotes           NewsArticleVote[]
+  savedJobs           SavedJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
 
@@ -229,6 +236,20 @@ model PasswordResetToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId])
+  @@map("saved_jobs")
 }
 
 model Session {
@@ -274,9 +295,9 @@ model Category {
   metaTitle       String?
   metaDescription String?
 
-  jobs     Job[]
-  primaryForStartups  Startup[] @relation("PrimaryCategory")
-  startups            Startup[] @relation("StartupCategories")
+  jobs               Job[]
+  primaryForStartups Startup[] @relation("PrimaryCategory")
+  startups           Startup[] @relation("StartupCategories")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -285,18 +306,23 @@ model Category {
 }
 
 model Job {
-  id         String    @id @default(uuid())
-  slug       String    @unique
-  title      String
-  roleFamily String?
-  seniority  String?
-  status     JobStatus @default(ACTIVE)
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  roleFamily  String?
+  seniority   String?
+  status      JobStatus @default(ACTIVE)
+  description String?
 
   salaryMinUsd Int?
   salaryMaxUsd Int?
 
-  isRemote  Boolean @default(false)
-  sourceUrl String
+  isRemote              Boolean @default(false)
+  sourceUrl             String
+  hiringContactName     String?
+  hiringContactRole     String?
+  hiringContactEmail    String?
+  hiringContactLinkedIn String?
 
   postedAt  DateTime  @default(now())
   expiresAt DateTime?
@@ -310,6 +336,14 @@ model Job {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  savedJobs SavedJob[]
+
+  // HOT badge / trending signal (B11)
+  isTrending      Boolean @default(false)
+  trendingScore   Float?
+  viewCount       Int     @default(0)
+  applyClickCount Int     @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -318,6 +352,8 @@ model Job {
   @@index([isRemote])
   @@index([status])
   @@index([postedAt])
+  @@index([isTrending])
+  @@index([trendingScore])
 }
 
 model DuplicateCandidate {
@@ -385,20 +421,20 @@ model NewsEntityLink {
 }
 
 model NewsComment {
-  id         String    @id @default(cuid())
-  articleId  String
-  parentId   String?
-  userId     String
-  userName   String
-  text       String
-  points     Int       @default(0)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id        String   @id @default(cuid())
+  articleId String
+  parentId  String?
+  userId    String
+  userName  String
+  text      String
+  points    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  parent  NewsComment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  article NewsArticle   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  parent  NewsComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies NewsComment[] @relation("CommentReplies")
-  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([articleId, createdAt])
   @@index([parentId])
@@ -422,13 +458,13 @@ model NewsArticleVote {
 }
 
 model NewsletterSubscription {
-  id                String           @id @default(cuid())
-  email             String           @unique
-  status            NewsletterStatus @default(ACTIVE)
-  unsubscribeToken  String           @unique
-  unsubscribedAt    DateTime?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  id               String           @id @default(cuid())
+  email            String           @unique
+  status           NewsletterStatus @default(ACTIVE)
+  unsubscribeToken String           @unique
+  unsubscribedAt   DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   @@index([status])
   @@map("newsletter_subscriptions")

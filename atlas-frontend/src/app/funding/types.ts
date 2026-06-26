@@ -27,6 +27,7 @@ export interface Startup {
   monthlyActiveUsers?: string; // MAU rating
   talentMigrationIndex?: string; // High-velocity talent index
   revenueGrowthMetric?: string; // YoY ARR metrics
+  open_job_count?: number;
 }
 
 export interface Founder {

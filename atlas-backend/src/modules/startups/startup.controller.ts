@@ -1,6 +1,6 @@
 import type { Context } from 'hono'
 import type { Startup } from '@prisma/client'
-import { getAllStartups, getStartupBySlug } from './startup.service.js'
+import { getAllStartups, getStartupBySlug, updateRecruiterActivity } from './startup.service.js'
 
 const RESERVED_SLUGS = new Set(['jobs', 'news', 'funding', 'search', 'admin', 'api'])
 
@@ -30,6 +30,7 @@ export const getStartups = async (c: Context) => {
         entityType: 'STARTUP',
         totalFundingUsd: startup.totalFundingUsd?.toString() ?? null,
         latestValuationUsd: startup.latestValuationUsd?.toString() ?? null,
+        open_job_count: (startup as any)._count?.jobs ?? 0,
     }))
 
     return c.json({
@@ -71,6 +72,66 @@ export const getStartup = async (c: Context) => {
             entityType: 'STARTUP', 
             totalFundingUsd: startup.totalFundingUsd?.toString() ?? null,
             latestValuationUsd: startup.latestValuationUsd?.toString() ?? null,
+            open_job_count: (startup as any)._count?.jobs ?? 0,
         }
     })
+}
+
+/**
+ * PATCH /api/v1/startups/:startupId/recruiter-activity
+ *
+ * Updates the recruiter_last_active_at timestamp for a startup.
+ * Requires admin or system auth (called by D7 scraper or recruiter login flow).
+ *
+ * Body: { "last_active_at": "2024-01-10T09:00:00Z" }  (optional — defaults to now)
+ */
+export const patchRecruiterActivity = async (c: Context) => {
+    const prisma = c.var.prisma
+    const startupId = c.req.param('startupId')
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(startupId || '')
+    const isCuid = /^c[a-z0-9]{24,}$/.test(startupId || '')
+    if (!startupId || (!isUuid && !isCuid)) {
+        return c.json({ success: false, error: 'Invalid startupId format' }, 400)
+    }
+
+    let lastActiveAt: string | undefined
+    try {
+        const body = await c.req.json().catch(() => ({}))
+        if (body?.last_active_at !== undefined) {
+            if (typeof body.last_active_at !== 'string') {
+                return c.json({ success: false, error: 'last_active_at must be an ISO-8601 string' }, 400)
+            }
+            lastActiveAt = body.last_active_at
+        }
+    } catch {
+        return c.json({ success: false, error: 'Invalid JSON body' }, 400)
+    }
+
+    try {
+        const updated = await updateRecruiterActivity(prisma, startupId, lastActiveAt)
+
+        if (!updated) {
+            return c.json({ success: false, error: 'Startup not found' }, 404)
+        }
+
+        return c.json({
+            success: true,
+            data: {
+                id: updated.id,
+                slug: updated.slug,
+                // Called by D7 scraper when recruiter activity is detected from source
+                // OR called internally when a recruiter from this company logs into GraphOne
+                recruiter_last_active_at: updated.recruiterLastActiveAt
+                    ? updated.recruiterLastActiveAt.toISOString()
+                    : null,
+            },
+        }, 200)
+    } catch (error) {
+        if (error instanceof Error && error.message === 'Invalid last_active_at datetime string') {
+            return c.json({ success: false, error: error.message }, 400)
+        }
+        console.error('[StartupController] Error updating recruiter activity:', error)
+        return c.json({ success: false, error: 'Failed to update recruiter activity' }, 500)
+    }
 }

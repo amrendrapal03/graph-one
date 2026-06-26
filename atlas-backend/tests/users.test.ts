@@ -10,8 +10,8 @@ import { createUsersRoutes } from "../src/modules/users/routes.js";
 import { ModuleError } from "../src/modules/admin-review/errors.js";
 import type { Env } from "../src/config/db.js";
 
-const now = new Date("2026-06-18T00:00:00.000Z");
-const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+const now = new Date();
+const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
 const testEnv: Env = {
   DATABASE_URL: "postgresql://test:test@localhost:5432/test",
@@ -64,6 +64,7 @@ function mockPrisma(session?: Record<string, unknown>, user?: Record<string, unk
   return {
     session: {
       findUnique: vi.fn(async () => sessionRow),
+      delete: vi.fn(async () => sessionRow),
     },
     user: {
       findUnique: vi.fn(async () => userRow),

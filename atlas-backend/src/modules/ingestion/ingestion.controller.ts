@@ -24,6 +24,8 @@ import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
 import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
 import { upsertProductFromIngestion } from '../products/product.service.js';
+import { upsertInvestorFromIngestion } from '../investor/investor.service.js';
+import { investorIngestionInputSchema } from '../investor/investor.schema.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -671,6 +673,8 @@ export async function submitCrawlerRecordHandler(
           postedAt: content.date ? new Date(content.date) : new Date(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
           status: 'ACTIVE',
+          // TODO D4: scraper must populate description field with full HTML/markdown from source job posting URL
+          description: (content as any).description ?? null,
         }
       })
 
@@ -793,6 +797,30 @@ if (content.primaryCategory) {
     claims_count: 0,
   }, 200);
 }
+
+    if (recordType === 'INVESTOR') {
+      const { content } = envelope;
+      const parsedContent = investorIngestionInputSchema.parse({
+        ...content,
+        publishedAt: content.publishedAt,
+        portfolioCompanies: content.portfolioCompanies,
+        fundingParticipations: content.fundingParticipations,
+      });
+
+      const result = await upsertInvestorFromIngestion(prisma, parsedContent);
+
+      return c.json({
+        success: true,
+        record_type: 'INVESTOR',
+        action: result.action,
+        investor_id: result.investor.id,
+        investor_slug: result.investor.slug,
+        portfolio_linked: result.portfolioLinked,
+        funding_linked: result.fundingLinked,
+        source_id: dbSource.id,
+        claims_count: 0,
+      }, 200);
+    }
 
 
 

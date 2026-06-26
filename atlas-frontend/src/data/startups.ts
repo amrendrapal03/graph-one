@@ -23,6 +23,7 @@ export type Startup = {
   githubStarsAsOf?: string;   // when the star count was last checked
   latestUpdate?: string;      // short, sourced "what just happened" ticker line
   collections?: string[];     // optional curated tags, e.g. "yc", "openai-alumni" (schema only — see notes)
+  open_job_count?: number;
 };
 
 export const ALL_STARTUPS: Startup[] = [

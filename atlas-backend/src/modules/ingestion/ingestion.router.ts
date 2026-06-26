@@ -44,3 +44,7 @@ ingestionRoutes.get('/stats', requireAdmin, getPipelineStatsHandler);
 // Crawler submission entry point
 ingestionRoutes.post('/submit', requireIngestionToken, (c) => submitCrawlerRecordHandler(c));
 
+// Product Ingestion
+import { productIngestRouter } from './product/product.ingest.router.js';
+ingestionRoutes.route('/', productIngestRouter);
+

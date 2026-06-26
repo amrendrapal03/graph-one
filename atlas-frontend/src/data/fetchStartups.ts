@@ -1,5 +1,3 @@
-// src/data/fetchStartups.ts
-
 import { ALL_STARTUPS, CATEGORIES, type Startup, type BadgeColor } from "@/data/startups";
 
 const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";

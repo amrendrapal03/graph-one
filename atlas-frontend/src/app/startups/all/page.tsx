@@ -1,4 +1,4 @@
-export const dynamic = "force-dynamic";
+export const runtime = "edge";
 
 import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";

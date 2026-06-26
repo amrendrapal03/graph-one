@@ -1,4 +1,5 @@
 "use client";
+export const runtime = 'edge';
 
 import { use, useState } from "react";
 import LeftSidebar from "@/components/layout/Sidebar"; // Main left navigation sidebar
@@ -11,8 +12,6 @@ import { newsItems as initialNewsItems, Comment, NewsItem } from "@/data/news";
 import { notFound } from "next/navigation";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 
-// Lightweight slug→name map — avoids importing ALL_STARTUPS into the edge bundle
-const STARTUP_SLUG_MAP: Record<string, { name: string }> = {};
 
 interface PageProps {
   params: Promise<{ slug: string }>;

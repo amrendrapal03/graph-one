@@ -17,8 +17,8 @@ export class SavedJobsService {
         throw err
       }
       if (error.code === 'P2003') {
-        const err = new Error('JOB_NOT_FOUND')
-        ;(err as any).code = 'JOB_NOT_FOUND'
+        const err = new Error('INVALID_JOB_ID')
+        ;(err as any).code = 'INVALID_JOB_ID'
         throw err
       }
       throw error

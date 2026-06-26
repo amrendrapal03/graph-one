@@ -673,6 +673,8 @@ export async function submitCrawlerRecordHandler(
           postedAt: content.date ? new Date(content.date) : new Date(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
           status: 'ACTIVE',
+          // TODO D4: scraper must populate description field with full HTML/markdown from source job posting URL
+          description: (content as any).description ?? null,
         }
       })
 

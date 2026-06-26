@@ -9,7 +9,7 @@ import { requireAuth } from "./auth.middleware.js";
 import type { UserRecord } from "./repository.js";
 
 type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient; user: UserRecord } };
-type ServiceFactory = (c: { var: { prisma: PrismaClient } }) => AuthService;
+type ServiceFactory = (c: { var: { prisma: PrismaClient }; env: Env }) => AuthService;
 
 function parse<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
@@ -84,15 +84,9 @@ export function createAuthRoutes(getService: ServiceFactory): Hono<AppEnv> {
   });
 
   router.post("/forgot-password", async (c) => {
-    return c.json(
-      {
-        error: {
-          code: "FEATURE_DISABLED",
-          message: "Password reset email delivery is not available.",
-        },
-      },
-      501,
-    );
+    const input = parse(forgotPasswordRequestSchema, await readJson(c));
+    const result = await getService(c).forgotPassword(input);
+    return c.json({ data: result });
   });
 
   router.post("/reset-password", async (c) => {

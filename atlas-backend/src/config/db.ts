@@ -8,6 +8,9 @@ export type Env = {
   NODE_ENV?: string
   ADMIN_TOKEN?: string
   INGESTION_TOKEN?: string
+  BREVO_API_KEY?: string
+  BREVO_SENDER_EMAIL?: string
+  BREVO_SENDER_NAME?: string
 }
 
 /**

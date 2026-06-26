@@ -390,7 +390,7 @@ describe("auth routes", () => {
     expect(body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("forgot password existing user returns 501 FEATURE_DISABLED", async () => {
+  it("forgot password existing user returns 200", async () => {
     const repo = mockRepository();
     vi.mocked(repo.findUserByEmail).mockResolvedValue(userRecord());
     const notification: AuthNotification = {
@@ -404,17 +404,23 @@ describe("auth routes", () => {
       body: JSON.stringify({ email: "alice@example.com" }),
     });
 
-    expect(response.status).toBe(501);
+    expect(response.status).toBe(200);
     const body = (await response.json()) as any;
-    expect(body.error.code).toBe("FEATURE_DISABLED");
-    expect(body.error.message).toBe("Password reset email delivery is not available.");
-    expect(vi.mocked(repo.createPasswordResetToken)).not.toHaveBeenCalled();
-    expect(vi.mocked(notification.sendPasswordReset)).not.toHaveBeenCalled();
+    expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
+    expect(vi.mocked(repo.createPasswordResetToken)).toHaveBeenCalledOnce();
+    expect(vi.mocked(notification.sendPasswordReset)).toHaveBeenCalledOnce();
+    const payload = vi.mocked(notification.sendPasswordReset).mock.calls[0]![0];
+    expect(payload.email).toBe("alice@example.com");
+    expect(typeof payload.resetToken).toBe("string");
+    expect(payload.resetToken.length).toBeGreaterThan(0);
   });
 
-  it("forgot password non-existing user returns 501 FEATURE_DISABLED", async () => {
+  it("forgot password non-existing user returns 200", async () => {
     const repo = mockRepository();
-    const app = buildTestApp(repo);
+    const notification: AuthNotification = {
+      sendPasswordReset: vi.fn(async () => {}),
+    };
+    const app = buildTestApp(repo, notification);
 
     const response = await request(app, "/api/v1/auth/forgot-password", {
       method: "POST",
@@ -422,11 +428,11 @@ describe("auth routes", () => {
       body: JSON.stringify({ email: "unknown@example.com" }),
     });
 
-    expect(response.status).toBe(501);
+    expect(response.status).toBe(200);
     const body = (await response.json()) as any;
-    expect(body.error.code).toBe("FEATURE_DISABLED");
-    expect(body.error.message).toBe("Password reset email delivery is not available.");
+    expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
     expect(vi.mocked(repo.createPasswordResetToken)).not.toHaveBeenCalled();
+    expect(vi.mocked(notification.sendPasswordReset)).not.toHaveBeenCalled();
   });
 
   it("reset password success returns 200", async () => {

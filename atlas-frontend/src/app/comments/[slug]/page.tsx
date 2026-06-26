@@ -1,5 +1,4 @@
 "use client";
-export const runtime = 'edge';
 
 import { use, useState } from "react";
 import LeftSidebar from "@/components/layout/Sidebar"; // Main left navigation sidebar
@@ -8,10 +7,12 @@ import Footer from "@/components/layout/Footer";
 import NewsSidebar from "@/components/NewsSidebar"; // Local right sidebar widgets
 import Link from "next/link";
 import { useSignals } from "@/context/SignalContext";
-import { ALL_STARTUPS } from "@/data/startups";
 import { newsItems as initialNewsItems, Comment, NewsItem } from "@/data/news";
 import { notFound } from "next/navigation";
 import CompanyLogo from "@/components/ui/CompanyLogo";
+
+// Lightweight slug→name map — avoids importing ALL_STARTUPS into the edge bundle
+const STARTUP_SLUG_MAP: Record<string, { name: string }> = {};
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -98,7 +99,7 @@ export default function CommentsPage({ params }: PageProps) {
     ? item.comments
     : (initialNewsItems.find(x => x.comments_slug === slug)?.comments || []);
 
-  const s = ALL_STARTUPS.find((startup) => startup.slug === item.startup_slug);
+  const s = item.startup_slug ? { slug: item.startup_slug } : null;
 
   const handleUpvote = (e: React.MouseEvent) => {
     e.preventDefault();

@@ -1,7 +1,5 @@
 // src/app/startups/page.tsx
 
-export const runtime = "edge";
-
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";

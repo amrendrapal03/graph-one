@@ -1040,17 +1040,32 @@ async function resolveOrCreateLocation(
 
 // --- SAFELY ADDED INVESTOR HELPER ---
 async function resolveOrCreateInvestor(
-  prisma: PrismaClient, 
-  name: string
+  prisma: PrismaClient,
+  name: string,
 ): Promise<{ id: string }> {
   let investor = await prisma.investor.findFirst({
-    where: { name: { equals: name, mode: 'insensitive' } }
+    where: {
+      name: {
+        equals: name,
+        mode: 'insensitive',
+      },
+    },
   });
 
   if (!investor) {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
     investor = await prisma.investor.create({
-      data: { name }
+      data: {
+        name,
+        slug,
+        investorType: 'OTHER',
+      },
     });
   }
+
   return investor;
 }

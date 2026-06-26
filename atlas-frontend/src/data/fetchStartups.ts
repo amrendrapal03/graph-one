@@ -2,7 +2,7 @@
 
 // import type { Startup, BadgeColor } from "@/data/startups";
 
-// const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
+const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
 
 type ApiStartup = {
   id: string;

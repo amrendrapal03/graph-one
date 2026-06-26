@@ -1,4 +1,6 @@
 // src/app/startups/page.tsx
+export const runtime = "edge";
+export const dynamic = "force-dynamic";
 
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
@@ -18,7 +20,6 @@ import NewsletterSection from "@/components/startups/NewsletterSection";
 import { getAllStartups, getCategoryCounts } from "@/data/fetchStartups";
 import { NEWLY_ADDED_EXTRA } from "@/data/startups";
 
-export const revalidate = 300;
 
 export default async function StartupsPage() {
   // Fetch merged data — silently falls back to dummy if API fails

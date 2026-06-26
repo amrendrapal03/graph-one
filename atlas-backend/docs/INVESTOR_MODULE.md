@@ -8,7 +8,7 @@ This document describes the investor backend work: ingestion, write APIs, auth, 
 
 Data team can submit investor records via the crawler ingestion endpoint.
 
-**Endpoint:** `POST /api/v1/ingestion/submit`  
+**Endpoint:** `POST /api/v1/ingestion/submit`
 **Auth:** `Authorization: Bearer <INGESTION_TOKEN>`
 
 ### Envelope example
@@ -96,7 +96,7 @@ Admin-authenticated endpoints for incremental updates outside bulk ingestion.
 
 ### Add portfolio company
 
-`POST /api/v1/investors/:slug/portfolio`  
+`POST /api/v1/investors/:slug/portfolio`
 **Auth:** `Authorization: Bearer <ADMIN_TOKEN>`
 
 ```json
@@ -112,7 +112,7 @@ Provide one of: `startupId`, `startupSlug`, or `startupName`.
 
 ### Add funding participation
 
-`POST /api/v1/investors/:slug/funding-rounds`  
+`POST /api/v1/investors/:slug/funding-rounds`
 **Auth:** `Authorization: Bearer <ADMIN_TOKEN>`
 
 **Option A — link existing round:**

@@ -47,8 +47,11 @@ model Startup {
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
 
+  search_vector    Unsupported("tsvector")?
+
   @@index([primaryCategoryId])
   @@index([hqLocationId])
+  @@index([search_vector], type: Gin)
 }
 
 enum NewsArticleStatus {
@@ -380,6 +383,8 @@ model Job {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  search_vector Unsupported("tsvector")?
+
   @@index([startupId])
   @@index([roleFamily])
   @@index([isRemote])
@@ -387,6 +392,7 @@ model Job {
   @@index([postedAt])
   @@index([isTrending])
   @@index([trendingScore])
+  @@index([search_vector], type: Gin)
 }
 
 model DuplicateCandidate {
@@ -432,9 +438,12 @@ model NewsArticle {
   comments    NewsComment[]
   votes       NewsArticleVote[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([status])
   @@index([publishedAt])
   @@index([contentHash])
+  @@index([search_vector], type: Gin)
   @@map("news_articles")
 }
 
@@ -640,9 +649,12 @@ model Investor {
   portfolioEntries      InvestorPortfolio[]
   fundingParticipations FundingParticipant[]
 
+  search_vector         Unsupported("tsvector")?
+
   @@index([investorType])
   @@index([hqLocationId])
   @@index([dataQualityScore])
+  @@index([search_vector], type: Gin)
   @@map("investors")
 }
 
@@ -718,9 +730,12 @@ model Founder {
   location     Location?        @relation(fields: [locationId], references: [id])
   startupLinks StartupFounder[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([locationId])
   @@index([dataQualityScore])
   @@index([fullName])
+  @@index([search_vector], type: Gin)
   @@map("founders")
 }
 
@@ -783,6 +798,8 @@ model Product {
   alternativesFrom ProductAlternative[] @relation("ProductFrom")
   alternativesTo   ProductAlternative[] @relation("ProductTo")
 
+  search_vector    Unsupported("tsvector")?
+
   @@index([startupId])
   @@index([sourceId])
   @@index([category])
@@ -790,6 +807,7 @@ model Product {
   @@index([pricingModel])
   @@index([trendingRank])
   @@index([deletedAt])
+  @@index([search_vector], type: Gin)
   @@map("products")
 }
 

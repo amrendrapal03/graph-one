@@ -49,6 +49,26 @@ newsRoutes.get('/', async (c) => {
   return c.json(result);
 });
 
+newsRoutes.get('/search', async (c) => {
+  const prisma = c.var.prisma;
+  const q = c.req.query('q') || '';
+
+  if (q.trim().length < 2) {
+    return c.json([]);
+  }
+
+  const results = await prisma.$queryRaw`
+    SELECT id, title, slug, summary
+    FROM news_articles
+    WHERE search_vector @@ plainto_tsquery('english', ${q})
+      AND status = 'PUBLISHED'
+    ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+    LIMIT 10;
+  `;
+
+  return c.json(results);
+});
+
 newsRoutes.get('/:slug', async (c) => {
   const prisma = c.var.prisma;
   const slug = c.req.param('slug');

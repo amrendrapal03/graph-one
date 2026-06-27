@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
@@ -257,13 +258,16 @@ const heroLogos = [
 ];
 
 export default function ProductsPage() {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeSort, setActiveSort] = useState<"popular" | "newest">("popular");
   const [email, setEmail] = useState("");
-  const [showMore, setShowMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [products, setProducts] = useState<ProductCard[]>(fallbackProducts);
+  const [votedSlugs, setVotedSlugs] = useState<Set<string>>(new Set());
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Fetch live products from the backend; fall back to dummy data on failure.
   useEffect(() => {
@@ -287,6 +291,30 @@ export default function ProductsPage() {
     };
   }, []);
 
+  // Handle upvote with auth gate
+  const handleVote = (e: React.MouseEvent, slug: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // TODO: Replace with real auth check
+    const isAuthenticated = false;
+    if (!isAuthenticated) {
+      router.push("/auth/signin?redirect=/products");
+      return;
+    }
+
+    setVotedSlugs((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      return next;
+    });
+    // TODO: Call vote endpoint — POST /api/v1/products/:slug/vote
+  };
+
   const filteredProducts = (() => {
     let list = activeCategory === "All"
       ? products
@@ -295,8 +323,24 @@ export default function ProductsPage() {
       const q = searchQuery.toLowerCase();
       list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
     }
+    // Apply sort
+    if (activeSort === "newest") {
+      list = [...list].reverse();
+    }
     return list;
   })();
+
+  // Paginated slice
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredProducts.length;
+
+  const handleLoadMore = () => {
+    setLoadingMore(true);
+    setTimeout(() => {
+      setVisibleCount((prev) => prev + 20);
+      setLoadingMore(false);
+    }, 300);
+  };
 
   return (
     <div className="min-h-screen bg-white font-sans">
@@ -635,7 +679,7 @@ export default function ProductsPage() {
                   </div>
                 </div>
 
-                <button onClick={() => setActiveCategory("Code")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
+                <button onClick={() => router.push("/market-maps")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                   Explore Collection
                   <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
@@ -685,7 +729,7 @@ export default function ProductsPage() {
                       <span className="text-[#8B4DF6] font-mono text-[12px] font-bold">&lt;/&gt;</span>
                     </div>
                   </div>
-                  <button onClick={() => setActiveCategory("Code")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
+                  <button onClick={() => router.push("/market-maps")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
                     style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                     Explore Collection
                     <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -703,13 +747,13 @@ export default function ProductsPage() {
                   <button
                     key={cat.label}
                     onClick={() => setActiveCategory(cat.label)}
-                    className={`gp-tab flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap ${
+                    className={`gp-tab flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap ${
                       activeCategory === cat.label
-                        ? "text-[#EF3050] bg-[#FFF0F0] border border-[#EF3050]/20"
-                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-transparent"
+                        ? "text-white bg-[#EF3050]"
+                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB]"
                     }`}
                   >
-                    <span style={{ color: activeCategory === cat.label ? "#EF3050" : "#9498A6" }}>
+                    <span style={{ color: activeCategory === cat.label ? "#fff" : "#9498A6" }}>
                       {cat.svg && (
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{cat.svg}</svg>
                       )}
@@ -798,7 +842,7 @@ export default function ProductsPage() {
 
             {/* Product List */}
             <section className="px-4 sm:px-6 lg:px-8 pb-8">
-              {filteredProducts.map((product, index) => (
+              {visibleProducts.map((product, index) => (
                 <div key={product.id}>
                   {/* Product Row */}
                   <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
@@ -842,14 +886,25 @@ export default function ProductsPage() {
 
                     {/* Right actions — comments + upvote (ProductHunt style) */}
                     <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                      {/* Comment icon — speech bubble */}
                       <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-8">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                         <span className="text-[10px] font-medium mt-0.5">{product.comments}</span>
                       </div>
-                      <div className="flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border border-[#E6E7EB] group-hover:border-[#FF5A5F] transition-colors">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
-                        <span className="text-[12px] font-semibold text-[#15161A] mt-0.5">{product.likes}</span>
-                      </div>
+                      {/* Upvote button — with auth gate */}
+                      <button
+                        onClick={(e) => handleVote(e, product.slug)}
+                        className={`flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border transition-colors ${
+                          votedSlugs.has(product.slug)
+                            ? "border-[#EF3050] bg-[#EF3050]"
+                            : "border-[#E6E7EB] hover:border-[#FF5A5F]"
+                        }`}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={votedSlugs.has(product.slug) ? "#fff" : "#EF3050"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+                        <span className={`text-[12px] font-semibold mt-0.5 ${votedSlugs.has(product.slug) ? "text-white" : "text-[#15161A]"}`}>
+                          {product.likes}
+                        </span>
+                      </button>
                     </div>
                   </Link>
 
@@ -888,17 +943,20 @@ export default function ProductsPage() {
               ))}
 
               {/* Load More */}
-              <div className="flex justify-center mt-8">
-                <button
-                  onClick={() => setShowMore(!showMore)}
-                  className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors"
-                >
-                  Load more products ˅
-                </button>
-              </div>
+              {hasMore && (
+                <div className="flex justify-center mt-8">
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50"
+                  >
+                    {loadingMore ? "Loading..." : `Load more products (${filteredProducts.length - visibleCount} remaining) ˅`}
+                  </button>
+                </div>
+              )}
 
               {/* Mobile sidebar widgets */}
-              <div className="xl:hidden mt-10 space-y-6">
+              <aside className="xl:hidden mt-10 space-y-6">
                 {/* Product of the Day */}
                 <div className="p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
                   <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
@@ -953,7 +1011,22 @@ export default function ProductsPage() {
                     {subscribed ? "✓ Subscribed" : "Subscribe"}
                   </button>
                 </div>
-              </div>
+
+                {/* Footer */}
+                <footer className="pt-2">
+                  <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
+                    {["About", "Advertise", "API", "Newsletter"].map((link) => (
+                      <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-x-5 gap-y-3 mb-4">
+                    {["Blog", "Privacy", "Terms", "Contact"].map((link) => (
+                      <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
+                    ))}
+                  </div>
+                  <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
+                </footer>
+              </aside>
             </section>
           </div>
 
@@ -1017,7 +1090,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Footer Links */}
-            <div className="pt-2">
+            <footer className="pt-2">
               <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
                 {["About", "Advertise", "API", "Newsletter"].map((link) => (
                   <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
@@ -1029,7 +1102,7 @@ export default function ProductsPage() {
                 ))}
               </div>
               <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
-            </div>
+            </footer>
           </aside>
         </div>
       </main>

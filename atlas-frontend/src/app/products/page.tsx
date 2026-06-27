@@ -140,11 +140,11 @@ const categoryPills = [
 ];
 
 const collections = [
-  { 
-    title: "Best AI Agent Tools", 
-    count: 27, 
-    category: "Agents", 
-    bg: "linear-gradient(135deg, #FFF5F6 0%, #FFFDFD 100%)", 
+  {
+    title: "Best AI Agent Tools",
+    count: 27,
+    category: "Agents",
+    bg: "linear-gradient(135deg, #FFF5F6 0%, #FFFDFD 100%)",
     border: "border-[#FF385C]/20",
     iconBg: "bg-[#FF385C]/15 text-[#FF385C]",
     icon: (
@@ -154,11 +154,11 @@ const collections = [
       </svg>
     )
   },
-  { 
-    title: "Top AI Coding Tools", 
-    count: 18, 
-    category: "Coding", 
-    bg: "linear-gradient(135deg, #FAF8FF 0%, #FFF 100%)", 
+  {
+    title: "Top AI Coding Tools",
+    count: 18,
+    category: "Coding",
+    bg: "linear-gradient(135deg, #FAF8FF 0%, #FFF 100%)",
     border: "border-[#8B4DF6]/20",
     iconBg: "bg-[#8B4DF6]/15 text-[#8B4DF6]",
     icon: (
@@ -167,11 +167,11 @@ const collections = [
       </svg>
     )
   },
-  { 
-    title: "AI Search Engines", 
-    count: 12, 
-    category: "Search", 
-    bg: "linear-gradient(135deg, #F5F9FF 0%, #FFF 100%)", 
+  {
+    title: "AI Search Engines",
+    count: 12,
+    category: "Search",
+    bg: "linear-gradient(135deg, #F5F9FF 0%, #FFF 100%)",
     border: "border-[#3B82F6]/20",
     iconBg: "bg-[#3B82F6]/15 text-[#3B82F6]",
     icon: (
@@ -180,11 +180,11 @@ const collections = [
       </svg>
     )
   },
-  { 
-    title: "AI Video Generators", 
-    count: 15, 
-    category: "Video", 
-    bg: "linear-gradient(135deg, #FFFBF5 0%, #FFF 100%)", 
+  {
+    title: "AI Video Generators",
+    count: 15,
+    category: "Video",
+    bg: "linear-gradient(135deg, #FFFBF5 0%, #FFF 100%)",
     border: "border-[#EF4444]/20",
     iconBg: "bg-[#EF4444]/15 text-[#EF4444]",
     icon: (
@@ -194,11 +194,11 @@ const collections = [
       </svg>
     )
   },
-  { 
-    title: "LLM Platforms", 
-    count: 9, 
-    category: "Chat", 
-    bg: "linear-gradient(135deg, #F5FDF9 0%, #FFF 100%)", 
+  {
+    title: "LLM Platforms",
+    count: 9,
+    category: "Chat",
+    bg: "linear-gradient(135deg, #F5FDF9 0%, #FFF 100%)",
     border: "border-[#10B981]/20",
     iconBg: "bg-[#10B981]/15 text-[#10B981]",
     icon: (
@@ -231,7 +231,7 @@ export default function ProductsPage() {
   const [activeSort, setActiveSort] = useState<"popular" | "newest">("popular");
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
-  
+
   // Toggles for dynamic sections
   const [showAllFeatured, setShowAllFeatured] = useState(false);
   const [showAllLaunches, setShowAllLaunches] = useState(false);
@@ -245,19 +245,94 @@ export default function ProductsPage() {
   const [upvotedState, setUpvotedState] = useState<Record<string, number>>({});
   const [upvotedProducts, setUpvotedProducts] = useState<Record<string, boolean>>({});
 
+  // Dynamic stats calculated from the current products array
+  const { totalProducts, newLaunches, totalUpvotesToday, activeBuilders } = React.useMemo(() => {
+    const parseLikes = (likesStr: string): number => {
+      if (likesStr.endsWith("K")) return Math.round(parseFloat(likesStr.replace("K", "")) * 1000);
+      return parseInt(likesStr) || 0;
+    };
+
+    const totalProductsVal = products.length;
+    const newLaunchesVal = products.filter(p => p.badge?.toLowerCase().includes("new") || p.badge?.toLowerCase().includes("launch")).length || 3;
+
+    const likesSum = products.reduce((acc, p) => acc + parseLikes(p.likes), 0);
+    let upvotesTodayVal = "";
+    if (likesSum >= 1000000) upvotesTodayVal = `${(likesSum / 1000000).toFixed(1)}M`;
+    else if (likesSum >= 1000) upvotesTodayVal = `${(likesSum / 1000).toFixed(1)}K`;
+    else upvotesTodayVal = String(likesSum);
+
+    const makers = new Set();
+    products.forEach((p) => {
+      makers.add(getProductCreator(p.slug));
+    });
+    let activeBuildersVal = "";
+    const buildersCount = makers.size;
+    if (buildersCount >= 1000000) activeBuildersVal = `${(buildersCount / 1000000).toFixed(1)}M`;
+    else if (buildersCount >= 1000) activeBuildersVal = `${(buildersCount / 1000).toFixed(1)}K`;
+    else activeBuildersVal = String(buildersCount);
+
+    return {
+      totalProducts: totalProductsVal,
+      newLaunches: newLaunchesVal,
+      totalUpvotesToday: upvotesTodayVal,
+      activeBuilders: activeBuildersVal,
+    };
+  }, [products]);
+
+  // Dynamic category count pills mapping
+  const categoryCounts = React.useMemo(() => {
+    const counts = {
+      All: products.length,
+      Agents: 0,
+      Infrastructure: 0,
+      Coding: 0,
+      Search: 0,
+      Video: 0,
+      Image: 0,
+      Voice: 0,
+      Productivity: 0,
+      Chat: 0,
+    };
+    products.forEach((p) => {
+      p.categories.forEach((cat) => {
+        const c = cat.toLowerCase();
+        if (c.includes("agent")) counts.Agents++;
+        if (c.includes("infra")) counts.Infrastructure++;
+        if (c.includes("code") || c.includes("coding") || c.includes("developer")) counts.Coding++;
+        if (c.includes("search")) counts.Search++;
+        if (c.includes("video")) counts.Video++;
+        if (c.includes("image") || c.includes("design")) counts.Image++;
+        if (c.includes("voice") || c.includes("audio")) counts.Voice++;
+        if (c.includes("productivity")) counts.Productivity++;
+        if (c.includes("chat")) counts.Chat++;
+      });
+    });
+    return counts;
+  }, [products]);
+
+  const dynamicCategoryPills = React.useMemo(() => [
+    { label: `All Products (${categoryCounts.All})`, activeLabel: "All" },
+    { label: `AI Agents (${categoryCounts.Agents})`, activeLabel: "Agents" },
+    { label: `AI Infrastructure (${categoryCounts.Infrastructure})`, activeLabel: "Infrastructure" },
+    { label: `AI Coding (${categoryCounts.Coding})`, activeLabel: "Coding" },
+    { label: `AI Search (${categoryCounts.Search})`, activeLabel: "Search" },
+    { label: `AI Video (${categoryCounts.Video})`, activeLabel: "Video" },
+  ], [categoryCounts]);
+
   useEffect(() => {
     let active = true;
     (async () => {
       const apiProducts = await fetchApiProducts();
-      if (!active || !apiProducts) return;
-
-      const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
-      const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
-
-      const apiSlugs = new Set(apiProducts.map((a) => a.slug));
-      const dummyOnly = fallbackProducts.filter((p) => !apiSlugs.has(p.slug));
-
-      setProducts([...mapped, ...dummyOnly]);
+      if (!active) return;
+      if (apiProducts && apiProducts.length > 0) {
+        const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
+        const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
+        // Set live API products without mixing placeholder dummy products
+        setProducts(mapped);
+      } else {
+        // Fall back only when API is offline
+        setProducts(fallbackProducts);
+      }
     })();
     return () => {
       active = false;
@@ -361,9 +436,9 @@ export default function ProductsPage() {
 
       {/* Main wrapper offset */}
       <div className="lg:pl-[200px] pt-[52px] bg-white min-h-[calc(100vh-56px)]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
-        
+
         {/* Classy Hero Section */}
-        <section 
+        <section
           className="px-4 py-10 sm:px-6 sm:py-12 lg:px-10 border-b border-[#EAEAEA]"
           style={{ background: "linear-gradient(180deg, #FFF9FA 0%, #FFFFFF 100%)" }}
         >
@@ -425,7 +500,7 @@ export default function ProductsPage() {
                     <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25-3v16.5m0-16.5L12 3m0 0l3.75 3.75M12 3L8.25 6.75"/></svg>
                   </div>
                   <div>
-                    <div className="text-[19px] font-extrabold text-[#222222]">12,543</div>
+                    <div className="text-[19px] font-extrabold text-[#222222]">{totalProducts.toLocaleString()}</div>
                     <div className="text-[11.5px] text-[#717171] font-semibold leading-none">AI Products</div>
                   </div>
                 </div>
@@ -435,7 +510,7 @@ export default function ProductsPage() {
                     <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15.59 14.37a6 6 0 01-5.84 0M12 7.75v3.5m-3.25-2L12 11.5l3.25-2.25M9 20.25h6M3.75 12h16.5M12 3v4.75"/></svg>
                   </div>
                   <div>
-                    <div className="text-[19px] font-extrabold text-[#222222]">1,248</div>
+                    <div className="text-[19px] font-extrabold text-[#222222]">{newLaunches}</div>
                     <div className="text-[11.5px] text-[#717171] font-semibold leading-none">New Launches</div>
                   </div>
                 </div>
@@ -445,7 +520,7 @@ export default function ProductsPage() {
                     <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 19.5v-15m0 0l-3.75 3.75M12 4.5l3.75 3.75M19.5 19.5h-15"/></svg>
                   </div>
                   <div>
-                    <div className="text-[19px] font-extrabold text-[#222222]">82.4K</div>
+                    <div className="text-[19px] font-extrabold text-[#222222]">{totalUpvotesToday}</div>
                     <div className="text-[11.5px] text-[#717171] font-semibold leading-none">Upvotes Today</div>
                   </div>
                 </div>
@@ -455,7 +530,7 @@ export default function ProductsPage() {
                     <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a6 6 0 00-3.44-5.32c.76-.78 1.19-1.83 1.19-2.9 0-2.48-2.02-4.5-4.5-4.5S6.75 8.02 6.75 10.5c0 1.07.43 2.12 1.19 2.9A6 6 0 004.5 18.72m12 0H4.5M16.5 12h-9"/></svg>
                   </div>
                   <div>
-                    <div className="text-[19px] font-extrabold text-[#222222]">2.1M</div>
+                    <div className="text-[19px] font-extrabold text-[#222222]">{activeBuilders}</div>
                     <div className="text-[11.5px] text-[#717171] font-semibold leading-none">Active Builders</div>
                   </div>
                 </div>
@@ -468,7 +543,7 @@ export default function ProductsPage() {
                 <circle cx="210" cy="180" r="70" fill="none" stroke="#FFE2E6" strokeWidth="1" opacity="0.8" />
                 <circle cx="210" cy="180" r="110" fill="none" stroke="#FFE2E6" strokeWidth="1" opacity="0.6" />
                 <circle cx="210" cy="180" r="150" fill="none" stroke="#FFE2E6" strokeWidth="1" opacity="0.4" />
-                
+
                 {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
                   const rad = (deg * Math.PI) / 180;
                   const x2 = (210 + 150 * Math.cos(rad)).toFixed(2);
@@ -490,21 +565,21 @@ export default function ProductsPage() {
                 ))}
               </svg>
 
-              <div 
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[160px] h-[160px] rounded-full" 
-                style={{ background: "radial-gradient(circle, rgba(255,56,92,0.2) 0%, rgba(255,56,92,0.06) 45%, transparent 70%)", zIndex: 1 }} 
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[160px] h-[160px] rounded-full"
+                style={{ background: "radial-gradient(circle, rgba(255,56,92,0.2) 0%, rgba(255,56,92,0.06) 45%, transparent 70%)", zIndex: 1 }}
               />
 
-              <div 
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" 
+              <div
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
                 style={{ zIndex: 3, filter: "drop-shadow(0 8px 24px rgba(255,56,92,0.28))" }}
               >
-                <div 
-                  className="w-[100px] h-[100px] flex items-center justify-center bg-white" 
+                <div
+                  className="w-[100px] h-[100px] flex items-center justify-center bg-white"
                   style={{ clipPath: "polygon(50% 3%, 90% 25%, 90% 75%, 50% 97%, 10% 75%, 10% 25%)" }}
                 >
-                  <div 
-                    className="w-[72px] h-[72px] flex items-center justify-center" 
+                  <div
+                    className="w-[72px] h-[72px] flex items-center justify-center"
                     style={{
                       background: "linear-gradient(155deg, #FF6B8B 0%, #FF385C 45%, #E31C5F 100%)",
                       clipPath: "polygon(50% 3%, 90% 25%, 90% 75%, 50% 97%, 10% 75%, 10% 25%)",
@@ -519,7 +594,7 @@ export default function ProductsPage() {
               </div>
 
               {/* Interactive Node Cards - 100% Uniform & Classy */}
-              <div 
+              <div
                 className="absolute top-[0px] left-1/2 -translate-x-1/2 flex flex-col items-center justify-center gap-1.5 w-[85px] h-[75px] bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-[#EAEAEA] hover:border-[#FF385C]/40 hover:-translate-y-0.5 transition-all cursor-pointer"
                 style={{ zIndex: 4 }}
                 onClick={() => setSearchTerm("OpenAI")}
@@ -530,7 +605,7 @@ export default function ProductsPage() {
                 <span className="text-[10.5px] font-bold text-[#222222]">OpenAI</span>
               </div>
 
-              <div 
+              <div
                 className="absolute top-[80px] left-[0px] flex flex-col items-center justify-center gap-1.5 w-[85px] h-[75px] bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-[#EAEAEA] hover:border-[#FF385C]/40 hover:-translate-y-0.5 transition-all cursor-pointer"
                 style={{ zIndex: 4 }}
                 onClick={() => setSearchTerm("Anthropic")}
@@ -539,7 +614,7 @@ export default function ProductsPage() {
                 <span className="text-[10.5px] font-bold text-[#717171]">Anthropic</span>
               </div>
 
-              <div 
+              <div
                 className="absolute top-[80px] right-[0px] flex flex-col items-center justify-center gap-1.5 w-[85px] h-[75px] bg-white rounded-xl shadow-[0_2px_8px_rgba(255,56,92,0.1)] border border-[#FFE2E6] hover:border-[#FF385C] hover:-translate-y-0.5 transition-all cursor-pointer"
                 style={{ zIndex: 4 }}
                 onClick={() => setSearchTerm("Cursor")}
@@ -553,7 +628,7 @@ export default function ProductsPage() {
                 <span className="text-[10.5px] font-bold text-[#222222]">Cursor</span>
               </div>
 
-              <div 
+              <div
                 className="absolute bottom-[10px] left-[25px] flex flex-col items-center justify-center gap-1.5 w-[85px] h-[75px] bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-[#EAEAEA] hover:border-[#FF385C]/40 hover:-translate-y-0.5 transition-all cursor-pointer"
                 style={{ zIndex: 4 }}
                 onClick={() => setSearchTerm("Midjourney")}
@@ -565,7 +640,7 @@ export default function ProductsPage() {
                 <span className="text-[10.5px] font-bold text-[#717171]">Midjourney</span>
               </div>
 
-              <div 
+              <div
                 className="absolute bottom-[10px] right-[25px] flex flex-col items-center justify-center gap-1.5 w-[85px] h-[75px] bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-[#EAEAEA] hover:border-[#FF385C]/40 hover:-translate-y-0.5 transition-all cursor-pointer"
                 style={{ zIndex: 4 }}
                 onClick={() => setSearchTerm("Perplexity")}
@@ -580,10 +655,10 @@ export default function ProductsPage() {
         {/* Clean, Non-Overflowing Category Filters with working More Dropdown outside scroll area */}
         <section className="px-4 sm:px-6 lg:px-8 border-b border-[#EAEAEA] py-4 bg-[#F8F9FA] relative overflow-visible z-40">
           <div className="max-w-[1400px] mx-auto relative overflow-visible flex items-center justify-between gap-4">
-            
+
             {/* Scrollable pills container - overflow visible on large screens */}
             <div className="flex items-center gap-2 overflow-x-auto lg:overflow-visible pb-1 scrollbar-hide w-full flex-nowrap">
-              {categoryPills.map((cat) => {
+              {dynamicCategoryPills.map((cat) => {
                 const labelText = cat.label;
                 const activeText = cat.activeLabel;
                 const isSelected = activeCategory === activeText;
@@ -622,20 +697,26 @@ export default function ProductsPage() {
             {/* Dropdown Menu - absolute positioned relative to outer container. Never clips! */}
             {showMoreDropdown && (
               <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-[#EAEAEA] rounded-xl shadow-xl py-1.5 z-50">
-                {["Image", "Video", "Voice", "Productivity", "Chat"].map((sub) => (
+                {[
+                  { label: "Image", key: "Image" },
+                  { label: "Video", key: "Video" },
+                  { label: "Voice", key: "Voice" },
+                  { label: "Productivity", key: "Productivity" },
+                  { label: "Chat", key: "Chat" }
+                ].map((sub) => (
                   <button
-                    key={sub}
+                    key={sub.key}
                     onClick={() => {
-                      setActiveCategory(sub);
+                      setActiveCategory(sub.key);
                       setShowMoreDropdown(false);
                     }}
                     className={`w-full text-left px-4 py-2 text-[13px] font-bold transition-all ${
-                      activeCategory === sub
+                      activeCategory === sub.key
                         ? "bg-[#FFF0F2] text-[#FF385C]"
                         : "text-[#222222] hover:bg-[#F7F7F7]"
                     }`}
                   >
-                    {sub}
+                    {sub.label} ({categoryCounts[sub.key as keyof typeof categoryCounts]})
                   </button>
                 ))}
               </div>
@@ -647,10 +728,10 @@ export default function ProductsPage() {
         {/* Two-Column Core Layout Grid */}
         <section className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1400px] mx-auto text-[#222222] font-sans">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
+
             {/* Left Column (Lists) */}
             <div className="lg:col-span-8 space-y-10">
-              
+
               {/* Dynamic search results list or split categories layout */}
               {searchTerm && searchTerm.trim() ? (
                 // ── SEARCH RESULTS VIEW ──
@@ -659,8 +740,8 @@ export default function ProductsPage() {
                     <h2 className="text-[20px] font-bold text-[#222222]">
                       Search Results ({filteredProducts.length})
                     </h2>
-                    <button 
-                      onClick={() => setSearchTerm("")} 
+                    <button
+                      onClick={() => setSearchTerm("")}
                       className="text-[13px] font-bold text-[#FF385C] hover:underline"
                     >
                       Clear search
@@ -694,12 +775,12 @@ export default function ProductsPage() {
                               </div>
                             </div>
                           </Link>
-                          
+
                           {/* Right Controls */}
                           <div className="flex items-center gap-4 ml-3">
                             {/* Fully active Comments navigation Link */}
-                            <Link 
-                              href={`/comments/${product.slug}`}
+                            <Link
+                              href={`/products/${product.slug}`}
                               className="flex items-center gap-1.5 text-[#717171] hover:text-[#FF385C] transition-colors cursor-pointer text-[13px] font-bold bg-[#F7F7F7] hover:bg-[#FFF5F6] border border-[#EAEAEA] px-3 py-1.5 rounded-lg"
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -707,7 +788,7 @@ export default function ProductsPage() {
                               </svg>
                               <span>{product.comments}</span>
                             </Link>
-                            
+
                             {/* Slick Upvote Capsule */}
                             <button
                               onClick={(e) => handleUpvote(e, product.slug)}
@@ -729,7 +810,7 @@ export default function ProductsPage() {
               ) : (
                 // ── DEFAULT SPLIT PRODUCT HUNT SECTION LAYOUT ──
                 <div className="space-y-10">
-                  
+
                   {/* FEATURED TODAY SECTION */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3">
@@ -737,7 +818,7 @@ export default function ProductsPage() {
                         <span>🔥</span> Featured Today
                       </h2>
                       {/* Interactive View all toggle */}
-                      <button 
+                      <button
                         onClick={() => setShowAllFeatured(!showAllFeatured)}
                         className="text-[13px] font-bold text-[#FF385C] hover:text-[#E31C5F] transition-colors"
                       >
@@ -747,8 +828,8 @@ export default function ProductsPage() {
 
                     <div className="space-y-3.5">
                       {featuredTodayProducts.map((product, idx) => (
-                        <div 
-                          key={product.id} 
+                        <div
+                          key={product.id}
                           className="flex items-center justify-between p-4 bg-white border border-[#EAEAEA] rounded-xl hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all group"
                         >
                           <Link href={`/products/${product.slug}`} className="flex items-center gap-4 flex-1 min-w-0">
@@ -760,7 +841,7 @@ export default function ProductsPage() {
                                 <span className="text-[11.5px] text-[#717171] font-semibold">by {getProductCreator(product.slug)}</span>
                               </div>
                               <p className="text-[13px] text-[#717171] truncate w-full mt-0.5">{product.tagline}</p>
-                              
+
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
                                 {product.badge && (
                                   <span className="text-[10px] font-bold text-[#FF385C] bg-[#FFF0F2] px-2 py-0.5 rounded-full border border-[#FF385C]/10">{product.badge}</span>
@@ -775,8 +856,8 @@ export default function ProductsPage() {
                           {/* Comments & Upvote Button (No green graphs) */}
                           <div className="flex items-center gap-4 ml-3 flex-shrink-0">
                             {/* Classy Comment bubble - navigates dynamically */}
-                            <Link 
-                              href={`/comments/${product.slug}`}
+                            <Link
+                              href={`/products/${product.slug}`}
                               className="flex items-center gap-1.5 text-[#717171] hover:text-[#FF385C] transition-colors cursor-pointer text-[13px] font-bold bg-[#F7F7F7] hover:bg-[#FFF5F6] border border-[#EAEAEA] px-3 py-1.5 rounded-lg"
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -810,7 +891,7 @@ export default function ProductsPage() {
                         <span>✨</span> New Launches
                       </h2>
                       {/* View all toggle launches */}
-                      <button 
+                      <button
                         onClick={() => setShowAllLaunches(!showAllLaunches)}
                         className="text-[13px] font-bold text-[#FF385C] hover:text-[#E31C5F] transition-colors"
                       >
@@ -820,7 +901,7 @@ export default function ProductsPage() {
 
                     <div className="space-y-3.5">
                       {displayedLaunches.map((product) => (
-                        <div 
+                        <div
                           key={product.id}
                           className="flex items-center justify-between p-4 bg-white border border-[#EAEAEA] rounded-xl hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all group"
                         >
@@ -833,7 +914,7 @@ export default function ProductsPage() {
                                 <span className="text-[10.5px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">{product.timeAgo}</span>
                               </div>
                               <p className="text-[12.5px] text-[#717171] truncate w-full mt-0.5">{product.tagline}</p>
-                              
+
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
                                 {product.categories.map((c) => (
                                   <span key={c} className="text-[11px] text-[#717171] font-semibold bg-[#F7F7F7] px-2 py-0.5 rounded border border-[#EAEAEA]">{c}</span>
@@ -844,8 +925,8 @@ export default function ProductsPage() {
 
                           <div className="flex items-center gap-4 ml-3 flex-shrink-0">
                             {/* Classy Comment Link */}
-                            <Link 
-                              href={`/comments/${product.slug}`}
+                            <Link
+                              href={`/products/${product.slug}`}
                               className="flex items-center gap-1.5 text-[#717171] hover:text-[#FF385C] transition-colors cursor-pointer text-[13px] font-bold bg-[#F7F7F7] hover:bg-[#FFF5F6] border border-[#EAEAEA] px-3 py-1.5 rounded-lg"
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -880,13 +961,13 @@ export default function ProductsPage() {
                       </h2>
                       {/* Nav Controls */}
                       <div className="flex items-center gap-1.5">
-                        <button 
+                        <button
                           onClick={() => scrollCollections("left")}
                           className="w-8 h-8 rounded-full border border-[#DDDDDD] bg-white hover:border-[#FF385C] text-[#717171] hover:text-[#FF385C] flex items-center justify-center shadow-sm transition-all"
                         >
                           <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
                         </button>
-                        <button 
+                        <button
                           onClick={() => scrollCollections("right")}
                           className="w-8 h-8 rounded-full border border-[#DDDDDD] bg-white hover:border-[#FF385C] text-[#717171] hover:text-[#FF385C] flex items-center justify-center shadow-sm transition-all"
                         >
@@ -895,7 +976,7 @@ export default function ProductsPage() {
                       </div>
                     </div>
 
-                    <div 
+                    <div
                       id="collections-scroll"
                       className="flex gap-4 overflow-x-auto pb-3 scrollbar-hide"
                     >
@@ -927,7 +1008,7 @@ export default function ProductsPage() {
                         <span>📈</span> Trending Right Now
                       </h2>
                       {/* View all trending toggle */}
-                      <button 
+                      <button
                         onClick={() => setShowMoreTrending(!showMoreTrending)}
                         className="text-[13px] font-bold text-[#FF385C] hover:text-[#E31C5F] transition-colors"
                       >
@@ -937,7 +1018,7 @@ export default function ProductsPage() {
 
                     <div className="space-y-3.5">
                       {displayedTrending.map((product) => (
-                        <div 
+                        <div
                           key={product.id}
                           className="flex items-center justify-between p-4 bg-white border border-[#EAEAEA] rounded-xl hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all group"
                         >
@@ -949,7 +1030,7 @@ export default function ProductsPage() {
                                 <span className="text-[11.5px] text-[#717171] font-semibold">by {getProductCreator(product.slug)}</span>
                               </div>
                               <p className="text-[13px] text-[#717171] truncate w-full mt-0.5">{product.tagline}</p>
-                              
+
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
                                 {product.badge && (
                                   <span className="text-[10px] font-bold text-[#FF385C] bg-[#FFF0F2] px-2 py-0.5 rounded-full border border-[#FF385C]/10">{product.badge}</span>
@@ -963,8 +1044,8 @@ export default function ProductsPage() {
 
                           <div className="flex items-center gap-4 ml-3 flex-shrink-0">
                             {/* Classy Comment bubble */}
-                            <Link 
-                              href={`/comments/${product.slug}`}
+                            <Link
+                              href={`/products/${product.slug}`}
                               className="flex items-center gap-1.5 text-[#717171] hover:text-[#FF385C] transition-colors cursor-pointer text-[13px] font-bold bg-[#F7F7F7] hover:bg-[#FFF5F6] border border-[#EAEAEA] px-3 py-1.5 rounded-lg"
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -996,7 +1077,7 @@ export default function ProductsPage() {
 
             {/* Right Column (Classy Sidebar Widgets) */}
             <aside className="lg:col-span-4 space-y-6">
-              
+
               {/* TOP CATEGORIES PROGRESS LIST */}
               <div className="bg-white border border-[#EAEAEA] p-6 rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <h3 className="text-[15.5px] font-extrabold text-[#222222] mb-5 flex items-center gap-2">
@@ -1042,10 +1123,10 @@ export default function ProductsPage() {
                     <div key={item.name} className="flex items-center justify-between group cursor-pointer">
                       <div className="flex items-center gap-3">
                         {/* Standardised logo sizes: w-8 h-8 flex-shrink-0 */}
-                        <img 
-                          src={`https://www.google.com/s2/favicons?sz=64&domain=${item.domain}`} 
-                          alt="" 
-                          className="w-8 h-8 flex-shrink-0 object-contain rounded-md border border-[#EAEAEA] bg-white p-0.5" 
+                        <img
+                          src={`https://www.google.com/s2/favicons?sz=64&domain=${item.domain}`}
+                          alt=""
+                          className="w-8 h-8 flex-shrink-0 object-contain rounded-md border border-[#EAEAEA] bg-white p-0.5"
                         />
                         <div>
                           <div className="text-[13px] font-bold text-[#222222] group-hover:text-[#FF385C] transition-colors leading-tight">{item.name}</div>
@@ -1077,7 +1158,7 @@ export default function ProductsPage() {
                     placeholder="name@email.com"
                     className="w-full h-10 px-3.5 rounded-xl border border-[#DDDDDD] text-[13px] text-[#222222] placeholder:text-[#717171] focus:outline-none focus:border-[#FF385C] focus:ring-1 focus:ring-[#FF385C]/10 bg-[#F7F7F7] font-semibold"
                   />
-                  <button 
+                  <button
                     onClick={() => { if (email.includes("@")) setSubscribed(true); }}
                     disabled={subscribed}
                     className={`w-full py-2.5 rounded-xl text-[13.5px] font-bold text-white transition-all active:scale-[0.98] ${

@@ -94,6 +94,9 @@ export default function NewsPage() {
     ...groupedNews["Earlier This Week"]
   ];
 
+  // Precompute rank map for O(1) lookup to eliminate O(N^2) render loop latency
+  const rankMap = new Map(renderedOnPage.map((n, idx) => [n.id, idx]));
+
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />
@@ -281,7 +284,7 @@ export default function NewsPage() {
                         {/* Unified Feed Container */}
                         <div className="bg-white border border-[#EBEBEB] rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
                           {groupItems.map((item) => {
-                            const pageIndex = renderedOnPage.findIndex((n) => n.id === item.id);
+                            const pageIndex = rankMap.get(item.id) ?? 0;
                             const globalRank = (currentPage - 1) * itemsPerPage + pageIndex + 1;
                             return <NewsRow key={item.id} item={item} rank={globalRank} />;
                           })}

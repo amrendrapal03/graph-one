@@ -301,11 +301,11 @@ export default function ProductsPage() {
   return (
     <div className="min-h-screen bg-white font-sans">
       <style>{`
-        /* Airbnb-feel typography */
+        /* Clean typography — matching Product Hunt */
         * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-        h1, h2, h3, h4 { letter-spacing: -0.4px; color: #111827; }
-        p, span, div { letter-spacing: -0.1px; }
-        button { letter-spacing: -0.1px; font-weight: 600; }
+        h1, h2, h3, h4 { letter-spacing: -0.3px; color: #111827; }
+        p, span, div { letter-spacing: 0px; }
+        button { letter-spacing: 0px; }
 
         html, body { overflow-x: hidden; }
 
@@ -607,8 +607,8 @@ export default function ProductsPage() {
 
             {/* Collection of the Week Banner — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-4 sm:px-6 lg:px-10 mb-6 sm:mb-8">
-              <div className="rounded-[20px] border border-[#FBE4E2] p-6 lg:p-7 flex flex-col lg:flex-row items-start lg:items-center gap-6 relative overflow-hidden"
+            <section className="px-4 sm:px-6 lg:px-8 mb-4 sm:mb-5">
+              <div className="rounded-[20px] border border-[#FBE4E2] p-4 lg:p-5 flex flex-col lg:flex-row items-start lg:items-center gap-4 relative overflow-hidden"
                 style={{ background: "linear-gradient(120deg,#FFF3F2,#FFF8F2 60%,#FFF3F4)" }}>
                 <div className="flex-1 min-w-0">
                   {/* Label with fire emoji */}
@@ -696,7 +696,7 @@ export default function ProductsPage() {
             )}
 
             {/* Category Tabs */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-5 sm:mb-6">
+            <section className="px-4 sm:px-6 lg:px-8 mb-3 sm:mb-4">
               <div className="relative">
                 <div className="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide">
                 {categories.map((cat) => (
@@ -727,7 +727,7 @@ export default function ProductsPage() {
 
             {/* Popular Right Now — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-6 lg:px-10 mb-6 relative">
+            <section className="px-6 lg:px-8 mb-4 relative">
               <div className="flex items-center gap-2 mb-3.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF3050"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
                 <span className="text-[13px] font-bold uppercase tracking-wide text-[#15161A]">POPULAR RIGHT NOW</span>
@@ -751,7 +751,7 @@ export default function ProductsPage() {
             )}
 
             {/* Sort Bar */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-4">
+            <section className="px-4 sm:px-6 lg:px-8 mb-2">
               {/* Search results indicator */}
               {searchQuery.trim() && (
                 <div className="flex items-center justify-between py-3 mb-2">
@@ -769,7 +769,7 @@ export default function ProductsPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setActiveSort("popular")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "popular" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -777,7 +777,7 @@ export default function ProductsPage() {
                   </button>
                   <button
                     onClick={() => setActiveSort("newest")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "newest" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -797,43 +797,43 @@ export default function ProductsPage() {
             </section>
 
             {/* Product List */}
-            <section className="px-4 sm:px-6 lg:px-10 pb-10">
+            <section className="px-4 sm:px-6 lg:px-8 pb-8">
               {filteredProducts.map((product, index) => (
                 <div key={product.id}>
                   {/* Product Row */}
-                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-4 sm:gap-5 py-4 sm:py-5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-xl cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
                     {/* Rank */}
-                    <span className="hidden sm:block text-[15px] font-semibold text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
+                    <span className="hidden sm:block text-[14px] font-medium text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
 
                     {/* Logo */}
                     <div className="gp-logo flex-shrink-0">
-                      <ProductLogo domain={product.domain} name={product.name} logoUrl={product.logoUrl} className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] rounded-[14px] text-xl" />
+                      <ProductLogo domain={product.domain} name={product.name} logoUrl={product.logoUrl} className="w-[40px] h-[40px] sm:w-[48px] sm:h-[48px] rounded-[12px] text-lg" />
                     </div>
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      {/* Name + tagline — stacked on mobile, inline on desktop */}
-                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-1 sm:mb-1.5">
-                        <span className="gp-name text-[15px] sm:text-[16px] font-bold text-[#15161A] leading-tight">{product.name}</span>
-                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] leading-tight line-clamp-1">{product.tagline}</span>
+                      {/* Name + tagline */}
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-0.5 sm:mb-1">
+                        <span className="gp-name text-[15px] sm:text-[16px] font-semibold text-[#15161A] leading-tight">{product.name}</span>
+                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-tight line-clamp-1">{product.tagline}</span>
                       </div>
-                      {/* Tags — subtle, dot-separated (ProductHunt style) */}
-                      <div className="flex items-center gap-2 flex-wrap">
+                      {/* Tags — dot-separated (ProductHunt style) */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {product.badge && (() => {
                           const isPurple = product.badge.includes("Top rated") || product.badge.includes("Fastest growing");
                           return (
-                            <span className="inline-flex items-center gap-1 text-[12px] font-semibold"
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium"
                               style={{ color: isPurple ? "#7C3AED" : "#13A555" }}>
                               {product.badge}
                             </span>
                           );
                         })()}
                         {product.badge && product.categories.length > 0 && (
-                          <span className="text-[#D5D7DE] text-[11px]">•</span>
+                          <span className="text-[#D5D7DE] text-[10px]">•</span>
                         )}
                         {product.categories.map((cat: string, i: number) => (
-                          <span key={cat} className="inline-flex items-center text-[12.5px] text-[#74778A] font-medium">
-                            {i > 0 && <span className="text-[#D5D7DE] mr-2">·</span>}
+                          <span key={cat} className="inline-flex items-center text-[12px] text-[#74778A] font-normal">
+                            {i > 0 && <span className="text-[#D5D7DE] mr-1.5">·</span>}
                             {cat}
                           </span>
                         ))}
@@ -841,14 +841,14 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Right actions — comments + upvote (ProductHunt style) */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-                      <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-9">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
-                        <span className="text-[11px] font-semibold mt-0.5">{product.comments}</span>
+                    <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                      <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-8">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
+                        <span className="text-[10px] font-medium mt-0.5">{product.comments}</span>
                       </div>
-                      <div className="flex flex-col items-center justify-center w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-xl border border-[#E6E7EB] group-hover:border-[#FF5A5F] transition-colors">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
-                        <span className="text-[13px] font-bold text-[#15161A] mt-0.5">{product.likes}</span>
+                      <div className="flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border border-[#E6E7EB] group-hover:border-[#FF5A5F] transition-colors">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+                        <span className="text-[12px] font-semibold text-[#15161A] mt-0.5">{product.likes}</span>
                       </div>
                     </div>
                   </Link>
@@ -1033,6 +1033,6 @@ export default function ProductsPage() {
           </aside>
         </div>
       </main>
-il    </div>
+    </div>
   );
 }

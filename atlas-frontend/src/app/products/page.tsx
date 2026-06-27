@@ -420,7 +420,7 @@ export default function ProductsPage() {
       <GPTopBar />
 
       <main className="lg:pl-[250px] pt-[60px]">
-        <div className="flex flex-col xl:flex-row">
+        <div className="flex">
           {/* Main Content */}
           <div className="flex-1 min-w-0">
             {/* Hero Section */}
@@ -961,12 +961,14 @@ export default function ProductsPage() {
                 </div>
               )}
 
-              {/* Sidebar widgets rendered once — below content on mobile, right column on xl+ */}
+              {/* Sidebar widgets */}
             </section>
           </div>
 
-          {/* Right Sidebar — single instance, responsive */}
-          <aside className="w-full xl:w-[310px] flex-shrink-0 xl:border-l border-[#EFEDF0] xl:pl-5 xl:pr-2 pt-6 xl:pt-8 px-4 sm:px-6 lg:px-8 xl:px-0">
+          {/* Right Sidebar */}
+          <aside className="hidden xl:block w-[310px] flex-shrink-0 border-l border-[#EFEDF0] pl-5 pr-2 pt-0">
+            {/* Spacer to align with collection banner level */}
+            <div className="h-[460px]"></div>
             {/* Product of the Day */}
             <div className="mb-6 p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
               <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
@@ -1022,7 +1024,7 @@ export default function ProductsPage() {
               </button>
             </div>
 
-            {/* Footer */}
+            {/* Footer Links */}
             <footer className="pt-2">
               <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
                 {["About", "Advertise", "API", "Newsletter"].map((link) => (

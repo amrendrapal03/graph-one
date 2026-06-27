@@ -128,7 +128,7 @@ export const StartupContentSchema = z.object({
     raw: z.string().optional(),
   }).optional(),
   categories: z.array(z.string()).optional(),
-primaryCategory: z.string().optional(),
+  primaryCategory: z.string().optional(),
   primaryCategoryId: z.string().optional(),
 });
 
@@ -162,6 +162,37 @@ export const ProductContentSchema = z.object({
   },
 );
 
+// New Content Schema for Funding Round payloads
+export const FundingRoundContentSchema = z.object({
+  startupId: z.string().min(1).optional(),
+  startupSlug: z.string().min(1).optional(),
+  startupName: z.string().min(1).optional(),
+  roundType: z.enum([
+  "PRE_SEED",
+  "SEED",
+  "SERIES_A",
+  "SERIES_B",
+  "SERIES_C",
+  "SERIES_D",
+  "SERIES_E",
+  "SERIES_F",
+  "GROWTH",
+  "DEBT",
+  "GRANT",
+  "ACQUISITION",
+  "IPO",
+  "OTHER",
+]), 
+  amountUsd: z.union([z.number(), z.string().regex(/^\d+$/)]).optional(),
+  announcedAt: z.string().datetime().optional(),
+  investors: z.array(
+    z.object({
+      name: z.string().min(1),
+      role: z.enum(["LEAD", "PARTICIPANT"]).default("PARTICIPANT"),
+    })
+  ).optional(),
+});
+
 export const CrawlerEnvelopeBaseSchema = z.object({
   schemaVersion: z.string().default("1.0"),
   source: CrawlerSourceSchema,
@@ -193,6 +224,12 @@ export const ProductEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
 export const StartupEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
   recordType: z.literal('STARTUP'),
   content: StartupContentSchema,
+});
+
+// Added Envelope for Funding Ingestion routing
+export const FundingRoundEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal('FUNDING_ROUND'),
+  content: FundingRoundContentSchema,
 });
 
 const investorSlugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -269,8 +306,22 @@ export const CrawlerEnvelopeSchema = z.discriminatedUnion("recordType", [
   JobEnvelopeSchema,
   ProductEnvelopeSchema,
   StartupEnvelopeSchema,
+  FundingRoundEnvelopeSchema, // Integrated new literal matching route
   InvestorEnvelopeSchema,
 ]);
+
+export const fundingIngestionSchema = z.object({
+  startupId: z.string().min(1),
+  roundType: z.enum(["PRE_SEED", "SEED", "SERIES_A", "SERIES_B", "SERIES_C", "SERIES_D", "IPO", "UNKNOWN"]),
+  amountUsd: z.string().regex(/^\d+$/).optional(), 
+  announcedAt: z.string().datetime().optional(),
+  participants: z.array(
+    z.object({
+      investorId: z.string().min(1),
+      role: z.enum(["LEAD", "PARTICIPANT"]).default("PARTICIPANT"),
+    })
+  ).default([]),
+});
 
 export type RegisterSourceInput = z.infer<typeof RegisterSourceSchema>;
 export type UpdateSourceInput = z.infer<typeof UpdateSourceSchema>;

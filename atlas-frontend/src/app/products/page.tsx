@@ -315,6 +315,11 @@ export default function ProductsPage() {
     // TODO: Call vote endpoint — POST /api/v1/products/:slug/vote
   };
 
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [activeCategory, searchQuery, activeSort]);
+
   const filteredProducts = (() => {
     let list = activeCategory === "All"
       ? products
@@ -415,7 +420,7 @@ export default function ProductsPage() {
       <GPTopBar />
 
       <main className="lg:pl-[250px] pt-[60px]">
-        <div className="flex">
+        <div className="flex flex-col xl:flex-row">
           {/* Main Content */}
           <div className="flex-1 min-w-0">
             {/* Hero Section */}
@@ -512,6 +517,7 @@ export default function ProductsPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search companies, founders, investors, products or funding rounds..."
                       className="w-full h-12 pl-10 pr-14 rounded-full border border-[#EBEBEB] text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF] focus:outline-none transition-colors"
+                      aria-label="Search products"
                     />
                     {/* Right arrow button on the RIGHT */}
                     <button
@@ -955,85 +961,12 @@ export default function ProductsPage() {
                 </div>
               )}
 
-              {/* Mobile sidebar widgets */}
-              <aside className="xl:hidden mt-10 space-y-6">
-                {/* Product of the Day */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0A23A"><path d="M7 3h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V3Z"/><path d="M7 4H4a3 3 0 0 0 3 4M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11v3M9 19h6l-1-3H10l-1 3Z"/></svg>
-                    Product of the Day
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-[13px] border border-[#EFEDF0] mb-3" style={{ background: "linear-gradient(135deg,#FFF9F5,#FFF4F1)" }}>
-                    <img src="https://www.google.com/s2/favicons?sz=128&domain=cursor.sh" alt="Cursor" className="w-[44px] h-[44px] rounded-[12px]" />
-                    <div>
-                      <p className="text-[14.5px] font-bold text-[#15161A]">Cursor</p>
-                      <p className="text-[12px] text-[#74778A] mt-0.5">AI-first code editor</p>
-                    </div>
-                  </div>
-                  <Link href="/products/cursor" className="flex items-center justify-center w-full py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    View Product
-                  </Link>
-                </div>
-
-                {/* Trending Searches */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17 9 11 13 15 21 7"/><path d="M15 7h6v6"/></svg>
-                    Trending Searches
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {trendingSearches.map((term) => (
-                      <span key={term} onClick={() => setSearchQuery(term)} className="px-3 py-1.5 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors" style={{ background: "#F4EFFE", color: "#5B5E68" }}>
-                        {term}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Stay ahead in AI */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-2.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 6.5 8 6 8-6"/></svg>
-                    Stay ahead in AI
-                  </div>
-                  <p className="text-[13px] text-[#74778A] leading-relaxed mb-3.5">Get weekly updates on new tools and trends.</p>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e: any) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className="w-full h-10 px-3.5 rounded-xl border border-[#E8E9EE] text-[13px] text-[#15161A] placeholder:text-[#9498A6] focus:outline-none focus:border-[#EF3050] mb-2.5"
-                  />
-                  <button onClick={() => { if (email.includes("@")) setSubscribed(true); }}
-                    className="w-full flex items-center justify-center py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: subscribed ? "#13A555" : "#EF3050", boxShadow: subscribed ? "none" : "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    {subscribed ? "✓ Subscribed" : "Subscribe"}
-                  </button>
-                </div>
-
-                {/* Footer */}
-                <footer className="pt-2">
-                  <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
-                    {["About", "Advertise", "API", "Newsletter"].map((link) => (
-                      <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-x-5 gap-y-3 mb-4">
-                    {["Blog", "Privacy", "Terms", "Contact"].map((link) => (
-                      <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
-                    ))}
-                  </div>
-                  <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
-                </footer>
-              </aside>
+              {/* Sidebar widgets rendered once — below content on mobile, right column on xl+ */}
             </section>
           </div>
 
-          {/* Right Sidebar — aligned with Vibe Coding Tools section */}
-          <aside className="hidden xl:block w-[310px] flex-shrink-0 border-l border-[#EFEDF0] pl-5 pr-2 pt-0">
-            {/* Spacer to align with collection banner level */}
-            <div className="h-[460px]"></div>
+          {/* Right Sidebar — single instance, responsive */}
+          <aside className="w-full xl:w-[310px] flex-shrink-0 xl:border-l border-[#EFEDF0] xl:pl-5 xl:pr-2 pt-6 xl:pt-8 px-4 sm:px-6 lg:px-8 xl:px-0">
             {/* Product of the Day */}
             <div className="mb-6 p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
               <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
@@ -1089,7 +1022,7 @@ export default function ProductsPage() {
               </button>
             </div>
 
-            {/* Footer Links */}
+            {/* Footer */}
             <footer className="pt-2">
               <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
                 {["About", "Advertise", "API", "Newsletter"].map((link) => (

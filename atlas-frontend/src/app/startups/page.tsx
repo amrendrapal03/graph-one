@@ -1,4 +1,5 @@
 // src/app/startups/page.tsx
+export const revalidate = 300;
 
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";

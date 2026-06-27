@@ -130,14 +130,6 @@ const fallbackProducts: ProductCard[] = [
   { id: 30, slug: "udio", name: "Udio", tagline: "Create original music tracks in any style with AI.", categories: ["Voice", "Audio"], badge: "", likes: "2.2K", comments: "145", domain: "udio.com" },
 ];
 
-const categoryPills = [
-  { label: "All Products (12,543)", activeLabel: "All" },
-  { label: "AI Agents (1,248)", activeLabel: "Agents" },
-  { label: "AI Infrastructure (927)", activeLabel: "Infrastructure" },
-  { label: "AI Coding (1,102)", activeLabel: "Coding" },
-  { label: "AI Search (956)", activeLabel: "Search" },
-  { label: "AI Video (732)", activeLabel: "Video" },
-];
 
 const collections = [
   {

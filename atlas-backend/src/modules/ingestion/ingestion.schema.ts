@@ -128,7 +128,7 @@ export const StartupContentSchema = z.object({
     raw: z.string().optional(),
   }).optional(),
   categories: z.array(z.string()).optional(),
-primaryCategory: z.string().optional(),
+  primaryCategory: z.string().optional(),
   primaryCategoryId: z.string().optional(),
 });
 
@@ -161,6 +161,37 @@ export const ProductContentSchema = z.object({
     path: ['startupSlug'],
   },
 );
+
+// New Content Schema for Funding Round payloads
+export const FundingRoundContentSchema = z.object({
+  startupId: z.string().min(1).optional(),
+  startupSlug: z.string().min(1).optional(),
+  startupName: z.string().min(1).optional(),
+  roundType: z.enum([
+  "PRE_SEED",
+  "SEED",
+  "SERIES_A",
+  "SERIES_B",
+  "SERIES_C",
+  "SERIES_D",
+  "SERIES_E",
+  "SERIES_F",
+  "GROWTH",
+  "DEBT",
+  "GRANT",
+  "ACQUISITION",
+  "IPO",
+  "OTHER",
+]), 
+  amountUsd: z.union([z.number(), z.string().regex(/^\d+$/)]).optional(),
+  announcedAt: z.string().datetime().optional(),
+  investors: z.array(
+    z.object({
+      name: z.string().min(1),
+      role: z.enum(["LEAD", "PARTICIPANT"]).default("PARTICIPANT"),
+    })
+  ).optional(),
+});
 
 export const CrawlerEnvelopeBaseSchema = z.object({
   schemaVersion: z.string().default("1.0"),
@@ -195,13 +226,102 @@ export const StartupEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
   content: StartupContentSchema,
 });
 
+// Added Envelope for Funding Ingestion routing
+export const FundingRoundEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal('FUNDING_ROUND'),
+  content: FundingRoundContentSchema,
+});
+
+const investorSlugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const InvestorPortfolioCompanySchema = z.object({
+  startupId: z.string().min(1).optional(),
+  startupSlug: z.string().min(1).optional(),
+  startupName: z.string().min(1).optional(),
+  firstInvestedAt: z.string().datetime().optional(),
+  isActive: z.boolean().optional(),
+}).refine(
+  (entry) => Boolean(entry.startupId || entry.startupSlug || entry.startupName),
+  {
+    message: 'Each portfolio company must include startupId, startupSlug, or startupName.',
+    path: ['startupSlug'],
+  },
+);
+
+export const InvestorFundingParticipationSchema = z.object({
+  fundingRoundId: z.string().min(1).optional(),
+  startupId: z.string().min(1).optional(),
+  startupSlug: z.string().min(1).optional(),
+  startupName: z.string().min(1).optional(),
+  roundType: z.enum([
+    'PRE_SEED', 'SEED', 'SERIES_A', 'SERIES_B', 'SERIES_C', 'SERIES_D',
+    'SERIES_E', 'SERIES_F', 'GROWTH', 'DEBT', 'GRANT', 'ACQUISITION', 'IPO', 'OTHER',
+  ]).optional(),
+  amountUsd: z.number().nonnegative().optional(),
+  announcedAt: z.string().datetime().optional(),
+  role: z.enum(['LEAD', 'PARTICIPANT', 'ANGEL', 'STRATEGIC']).optional(),
+}).refine(
+  (entry) =>
+    Boolean(entry.fundingRoundId) ||
+    Boolean(entry.roundType && (entry.startupId || entry.startupSlug || entry.startupName)),
+  {
+    message: 'Provide fundingRoundId or startup identity with roundType.',
+    path: ['fundingRoundId'],
+  },
+);
+
+export const InvestorContentSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().regex(investorSlugRegex, 'slug must be lowercase kebab-case').optional(),
+  investorType: z.enum([
+    'VENTURE_CAPITAL', 'ANGEL', 'CORPORATE_VC', 'HEDGE_FUND',
+    'FAMILY_OFFICE', 'ACCELERATOR', 'GOVERNMENT', 'OTHER',
+  ]),
+  websiteUrl: z.string().url().optional(),
+  description: z.string().max(5000).optional(),
+  hqLocationId: z.string().optional(),
+  hqLocation: z.object({
+    city: z.string().optional(),
+    country: z.string().optional(),
+    countryCode: z.string().optional(),
+    raw: z.string().optional(),
+  }).optional(),
+  focusStages: z.array(z.string()).optional(),
+  focusCategories: z.array(z.string()).optional(),
+  dataQualityScore: z.number().min(0).max(1).optional(),
+  status: z.string().optional(),
+  publishedAt: z.string().datetime().optional(),
+  portfolioCompanies: z.array(InvestorPortfolioCompanySchema).optional(),
+  fundingParticipations: z.array(InvestorFundingParticipationSchema).optional(),
+});
+
+export const InvestorEnvelopeSchema = CrawlerEnvelopeBaseSchema.extend({
+  recordType: z.literal('INVESTOR'),
+  content: InvestorContentSchema,
+});
+
 export const CrawlerEnvelopeSchema = z.discriminatedUnion("recordType", [
   NewsArticleEnvelopeSchema,
   EntityProfileEnvelopeSchema,
   JobEnvelopeSchema,
   ProductEnvelopeSchema,
   StartupEnvelopeSchema,
+  FundingRoundEnvelopeSchema, // Integrated new literal matching route
+  InvestorEnvelopeSchema,
 ]);
+
+export const fundingIngestionSchema = z.object({
+  startupId: z.string().min(1),
+  roundType: z.enum(["PRE_SEED", "SEED", "SERIES_A", "SERIES_B", "SERIES_C", "SERIES_D", "IPO", "UNKNOWN"]),
+  amountUsd: z.string().regex(/^\d+$/).optional(), 
+  announcedAt: z.string().datetime().optional(),
+  participants: z.array(
+    z.object({
+      investorId: z.string().min(1),
+      role: z.enum(["LEAD", "PARTICIPANT"]).default("PARTICIPANT"),
+    })
+  ).default([]),
+});
 
 export type RegisterSourceInput = z.infer<typeof RegisterSourceSchema>;
 export type UpdateSourceInput = z.infer<typeof UpdateSourceSchema>;

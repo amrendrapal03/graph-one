@@ -65,6 +65,16 @@ const {
     adminReviewItem: mockAdminReviewItem,
     startup: mockStartup,
     product: mockProduct,
+    investor: {
+      findFirst: vi.fn(),
+      create: vi.fn(),
+    },
+    fundingRound: {
+      create: vi.fn(),
+    },
+    fundingParticipant: {
+      create: vi.fn(),
+    },
     $transaction: vi.fn(),
   };
 
@@ -104,7 +114,9 @@ import {
 import {
   RegisterSourceSchema,
   SubmitClaimsSchema,
+  InvestorEnvelopeSchema,
 } from '../ingestion.schema.js';
+import * as investorService from '../../investor/investor.service.js';
 
 describe('Ingestion Schemas - score contracts', () => {
   it('accepts decimal scores between zero and one', () => {
@@ -787,4 +799,176 @@ describe('Ingestion Controller - submitCrawlerRecordHandler', () => {
       }),
     });
   });
+
+  it('successfully ingests a FUNDING_ROUND record and links startup and investors', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'FUNDING_ROUND',
+      source: {
+        name: 'Venture Source',
+        url: 'https://venturesource.com',
+      },
+      content: {
+        startupSlug: 'openai',
+        roundType: 'SERIES_A',
+        amountUsd: 10000000,
+        announcedAt: '2026-06-12T10:00:00Z',
+        investors: [
+          { name: 'Sequoia Capital', role: 'LEAD' },
+          { name: 'Andreessen Horowitz', role: 'PARTICIPANT' }
+        ]
+      },
+      collectedAt: '2026-06-12T10:05:00Z',
+    };
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-id',
+      name: 'Venture Source',
+      rootUrl: 'https://venturesource.com',
+    });
+
+    mockStartup.findUnique.mockResolvedValue({ id: 'startup-1', slug: 'openai' });
+
+    mockPrisma.fundingRound.create.mockResolvedValue({ id: 'round-1' });
+    mockPrisma.investor.findFirst
+      .mockResolvedValueOnce({ id: 'inv-seq' })
+      .mockResolvedValueOnce(null);
+    mockPrisma.investor.create.mockResolvedValue({ id: 'inv-a16z' });
+
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
+
+    const mockRequest = {
+      json: vi.fn().mockResolvedValue(payload),
+    };
+    const mockReply = {
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    };
+    const mockContext = {
+      req: mockRequest,
+      var: { prisma: mockPrisma },
+      json: mockReply.json,
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(mockContext) as any;
+
+    expect(mockStartup.findUnique).toHaveBeenCalledWith({ where: { slug: 'openai' } });
+    expect(mockPrisma.fundingRound.create).toHaveBeenCalledWith({
+      data: {
+        startupId: 'startup-1',
+        roundType: 'SERIES_A',
+        amountUsd: 10000000n,
+        announcedAt: new Date('2026-06-12T10:00:00Z'),
+      }
+    });
+
+    expect(mockPrisma.investor.findFirst).toHaveBeenCalledTimes(2);
+    expect(mockPrisma.investor.create).toHaveBeenCalledOnce();
+    expect(mockPrisma.fundingParticipant.create).toHaveBeenCalledTimes(2);
+
+    expect(response.status).toBe(200);
+    expect(response.data).toEqual({
+      success: true,
+      record_type: 'FUNDING_ROUND',
+      action: 'created',
+      funding_round_id: 'round-1',
+      startup_id: 'startup-1',
+    });
+  });
+  it('validates an INVESTOR payload and routes to investor upsert', async () => {
+    const payload = {
+      schemaVersion: '1.0',
+      recordType: 'INVESTOR',
+      source: {
+        name: 'Crunchbase Export',
+        url: 'https://crunchbase.com/organization/sequoia-capital',
+        credibilityScore: 0.85,
+      },
+      content: {
+        name: 'Sequoia Capital',
+        slug: 'sequoia-capital',
+        investorType: 'VENTURE_CAPITAL',
+        websiteUrl: 'https://sequoiacap.com',
+        description: 'Global venture capital firm.',
+        hqLocation: {
+          city: 'Menlo Park',
+          country: 'US',
+        },
+        focusStages: ['seed', 'series-a'],
+        focusCategories: ['generative-ai'],
+        portfolioCompanies: [
+          {
+            startupSlug: 'anthropic',
+            firstInvestedAt: '2023-05-23T00:00:00.000Z',
+          },
+        ],
+      },
+      collectedAt: '2026-06-25T10:00:00.000Z',
+    };
+
+    expect(() => InvestorEnvelopeSchema.parse(payload)).not.toThrow();
+
+    mockSource.findUnique.mockResolvedValue({
+      id: 'source-1',
+      name: 'Crunchbase Export',
+      rootUrl: 'https://crunchbase.com/organization/sequoia-capital',
+    });
+
+    const upsertSpy = vi.spyOn(investorService, 'upsertInvestorFromIngestion').mockResolvedValue({
+      investor: {
+        id: 'inv-1',
+        slug: 'sequoia-capital',
+        name: 'Sequoia Capital',
+        investorType: 'VENTURE_CAPITAL',
+        websiteUrl: 'https://sequoiacap.com',
+        description: 'Global venture capital firm.',
+        hqLocation: null,
+        focusStages: ['seed', 'series-a'],
+        focusCategories: ['generative-ai'],
+        portfolioCount: 1,
+        dataQualityScore: 0.96,
+        lastVerifiedAt: '2026-06-25T10:00:00.000Z',
+        status: 'ACTIVE',
+        publishedAt: '2026-06-25T10:00:00.000Z',
+        entityType: 'INVESTOR',
+        createdAt: '2026-06-25T10:00:00.000Z',
+        updatedAt: '2026-06-25T10:00:00.000Z',
+      },
+      action: 'created',
+      portfolioLinked: 1,
+      fundingLinked: 0,
+    });
+
+    const mockContext = {
+      req: { json: vi.fn().mockResolvedValue(payload) },
+      var: { prisma: mockPrisma },
+      json: vi.fn().mockImplementation((data, status) => ({ data, status })),
+    } as any;
+
+    const response = await submitCrawlerRecordHandler(
+      mockContext,
+      { upsertNewsArticle: vi.fn() } as any,
+      { createSourceClaim: vi.fn() } as any,
+    ) as any;
+
+    expect(upsertSpy).toHaveBeenCalledWith(
+      mockPrisma,
+      expect.objectContaining({
+        name: 'Sequoia Capital',
+        slug: 'sequoia-capital',
+        investorType: 'VENTURE_CAPITAL',
+      }),
+    );
+    expect(response.data).toEqual(
+      expect.objectContaining({
+        success: true,
+        record_type: 'INVESTOR',
+        action: 'created',
+        investor_slug: 'sequoia-capital',
+        portfolio_linked: 1,
+      }),
+    );
+
+    upsertSpy.mockRestore();
+  });
 });
+

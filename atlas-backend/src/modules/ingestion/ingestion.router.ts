@@ -16,6 +16,8 @@ import {
 } from './ingestion.controller.js';
 import type { PrismaClient } from '@prisma/client';
 import type { Env } from '../../config/db.js';
+import { productIngestRouter } from './product/product.ingest.router.js';
+
 
 export const ingestionRoutes = new Hono<{
   Bindings: Env;
@@ -44,3 +46,5 @@ ingestionRoutes.get('/stats', requireAdmin, getPipelineStatsHandler);
 // Crawler submission entry point
 ingestionRoutes.post('/submit', requireIngestionToken, (c) => submitCrawlerRecordHandler(c));
 
+// Product Ingestion
+ingestionRoutes.route('/', productIngestRouter);

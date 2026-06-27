@@ -217,12 +217,12 @@ function GrowthCard({ company, index }: { company: (typeof FAST_GROWING)[number]
             border: "1px solid #F0F0F0",
           }}
         >
-          <Image
+          <img
             src={favicon(company.id)}
             alt={company.name}
-            width={40} height={40}
-            style={{ width: 40, height: 40, objectFit: "contain" }}
-            unoptimized
+            width={40}
+            height={40}
+            style={{ objectFit: "contain" }}
           />
         </div>
         <div className="mb-[2px] truncate text-[14px] sm:text-[15px] font-bold leading-[1.8] text-[#111827]">

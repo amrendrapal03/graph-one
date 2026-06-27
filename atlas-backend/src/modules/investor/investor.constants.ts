@@ -22,6 +22,23 @@ export const VALID_FUNDING_PARTICIPANT_ROLES = [
   'STRATEGIC',
 ] as const
 
+export const VALID_FUNDING_ROUND_TYPES = [
+  'PRE_SEED',
+  'SEED',
+  'SERIES_A',
+  'SERIES_B',
+  'SERIES_C',
+  'SERIES_D',
+  'SERIES_E',
+  'SERIES_F',
+  'GROWTH',
+  'DEBT',
+  'GRANT',
+  'ACQUISITION',
+  'IPO',
+  'OTHER',
+] as const
+
 export const VALID_SORT_FIELDS = [
   'name',
   'portfolioCount',

@@ -1,15 +1,24 @@
 import {
   FundingParticipantRole,
   FundingRoundType,
+  InvestorType,
   Prisma,
   PrismaClient,
 } from '@prisma/client'
 import type { Investor, Location } from '@prisma/client'
+import { createHash } from 'node:crypto'
 import { ModuleError } from '../admin-review/errors.js'
 import { INVESTOR_DEFAULTS } from './investor.constants.js'
+import {
+  deleteInvestorSearchDocument,
+  indexInvestorSearchDocument,
+} from './investor.search.js'
 import type {
+  AddFundingParticipationInput,
+  AddPortfolioEntryInput,
   CreateInvestorInput,
   FundingHistoryQuery,
+  InvestorIngestionInput,
   ListInvestorsQuery,
   PortfolioQuery,
   UpdateInvestorInput,
@@ -269,6 +278,8 @@ export async function createInvestor(
       include: investorInclude,
     })
 
+    await indexInvestorSearchDocument(prisma, investor)
+
     return toInvestorDetail(investor)
   } catch (error) {
     if (
@@ -298,6 +309,8 @@ export async function updateInvestor(
       include: investorInclude,
     })
 
+    await indexInvestorSearchDocument(prisma, investor)
+
     return toInvestorDetail(investor)
   } catch (error) {
     if (
@@ -317,6 +330,7 @@ export async function deleteInvestor(
 ): Promise<boolean> {
   try {
     await prisma.investor.delete({ where: { slug } })
+    await deleteInvestorSearchDocument(prisma, slug)
     return true
   } catch (error) {
     if (
@@ -421,7 +435,7 @@ export async function getInvestorFundingRounds(
       },
     },
     orderBy: {
-      fundingRound: { announcedAt: 'desc' },
+      fundingRound: { announcedAt: { sort: 'desc', nulls: 'last' } },
     },
     take: limit,
   }
@@ -462,5 +476,421 @@ export async function getInvestorFundingRounds(
     total,
     cursor: nextCursor,
     data,
+  }
+}
+
+async function resolveOrCreateLocation(
+  prisma: PrismaClient,
+  locationInput: {
+    city?: string
+    country?: string
+    countryCode?: string
+    raw?: string
+  },
+): Promise<string | null> {
+  if (!locationInput.city && !locationInput.raw) {
+    return null
+  }
+
+  const city = locationInput.city ?? locationInput.raw ?? ''
+  const country = locationInput.country ?? locationInput.countryCode ?? ''
+
+  const existing = await prisma.location.findFirst({
+    where: {
+      city: { equals: city, mode: 'insensitive' },
+      ...(country ? { country: { equals: country, mode: 'insensitive' } } : {}),
+    },
+  })
+
+  if (existing) {
+    return existing.id
+  }
+
+  const slug = `${city}-${country || 'unknown'}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+  const created = await prisma.location.create({
+    data: {
+      slug,
+      city,
+      country: country || 'Unknown',
+    },
+  })
+
+  return created.id
+}
+
+function normalizeStartupSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+async function resolveStartupIdentity(
+  prisma: PrismaClient,
+  identity: {
+    startupId?: string | undefined
+    startupSlug?: string | undefined
+    startupName?: string | undefined
+  },
+  options?: { createStub?: boolean },
+) {
+  if (identity.startupId) {
+    const startup = await prisma.startup.findUnique({ where: { id: identity.startupId } })
+    if (startup) {
+      return startup
+    }
+  }
+
+  if (identity.startupSlug) {
+    const startup = await prisma.startup.findUnique({
+      where: { slug: identity.startupSlug },
+    })
+    if (startup) {
+      return startup
+    }
+  }
+
+  if (identity.startupName) {
+    const startup = await prisma.startup.findFirst({
+      where: { name: { equals: identity.startupName, mode: 'insensitive' } },
+    })
+    if (startup) {
+      return startup
+    }
+  }
+
+  if (!options?.createStub) {
+    return null
+  }
+
+  const startupName =
+    identity.startupName?.trim() ||
+    identity.startupSlug?.replace(/-/g, ' ').trim() ||
+    ''
+  if (!startupName) {
+    return null
+  }
+
+  const slugSource = identity.startupSlug?.trim() || startupName
+  const startupSlug =
+    normalizeStartupSlug(slugSource) ||
+    `startup-${createHash('sha256').update(startupName).digest('hex').slice(0, 10)}`
+
+  return prisma.startup.upsert({
+    where: { slug: startupSlug },
+    update: {},
+    create: {
+      name: startupName,
+      slug: startupSlug,
+      status: 'STUB',
+      dataQualityScore: 0,
+      profileCompleteness: 0,
+      publishedAt: null,
+    },
+  })
+}
+
+export async function refreshPortfolioCount(
+  prisma: PrismaClient,
+  investorId: string,
+): Promise<number> {
+  const count = await prisma.investorPortfolio.count({
+    where: { investorId, isActive: true },
+  })
+
+  await prisma.investor.update({
+    where: { id: investorId },
+    data: { portfolioCount: count },
+  })
+
+  return count
+}
+
+export async function addPortfolioEntry(
+  prisma: PrismaClient,
+  investorSlug: string,
+  input: AddPortfolioEntryInput,
+): Promise<PortfolioItem> {
+  const investor = await prisma.investor.findUnique({
+    where: { slug: investorSlug },
+    select: { id: true },
+  })
+
+  if (!investor) {
+    throw new ModuleError(404, 'INVESTOR_NOT_FOUND', `Investor "${investorSlug}" not found`)
+  }
+
+  const startup = await resolveStartupIdentity(prisma, input, { createStub: true })
+  if (!startup) {
+    throw new ModuleError(
+      422,
+      'PORTFOLIO_STARTUP_NOT_FOUND',
+      'The portfolio entry could not be matched to a startup.',
+      {
+        startupId: input.startupId ?? null,
+        startupSlug: input.startupSlug ?? null,
+        startupName: input.startupName ?? null,
+      },
+    )
+  }
+
+  const entry = await prisma.investorPortfolio.upsert({
+    where: {
+      investorId_startupId: {
+        investorId: investor.id,
+        startupId: startup.id,
+      },
+    },
+    create: {
+      investorId: investor.id,
+      startupId: startup.id,
+      firstInvestedAt: input.firstInvestedAt ?? null,
+      isActive: input.isActive ?? true,
+    },
+    update: {
+      ...(input.firstInvestedAt !== undefined
+        ? { firstInvestedAt: input.firstInvestedAt }
+        : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    },
+    include: { startup: true },
+  })
+
+  await refreshPortfolioCount(prisma, investor.id)
+
+  return {
+    startup: {
+      id: entry.startup.id,
+      slug: entry.startup.slug,
+      name: entry.startup.name,
+    },
+    firstInvestedAt: entry.firstInvestedAt?.toISOString() ?? null,
+    isActive: entry.isActive,
+  }
+}
+
+export async function addFundingParticipation(
+  prisma: PrismaClient,
+  investorSlug: string,
+  input: AddFundingParticipationInput,
+): Promise<FundingHistoryItem> {
+  const investor = await prisma.investor.findUnique({
+    where: { slug: investorSlug },
+    select: { id: true, slug: true, name: true },
+  })
+
+  if (!investor) {
+    throw new ModuleError(404, 'INVESTOR_NOT_FOUND', `Investor "${investorSlug}" not found`)
+  }
+
+  let fundingRoundId = input.fundingRoundId
+
+  if (!fundingRoundId) {
+    const startup = await resolveStartupIdentity(prisma, input, { createStub: true })
+    if (!startup || !input.roundType) {
+      throw new ModuleError(
+        422,
+        'FUNDING_ROUND_NOT_RESOLVED',
+        'Provide fundingRoundId or startup identity with roundType.',
+      )
+    }
+
+    const existingRound = await prisma.fundingRound.findFirst({
+      where: {
+        startupId: startup.id,
+        roundType: input.roundType as FundingRoundType,
+        ...(input.announcedAt ? { announcedAt: input.announcedAt } : {}),
+      },
+      orderBy: { announcedAt: 'desc' },
+    })
+
+    const fundingRound =
+      existingRound ??
+      (await prisma.fundingRound.create({
+        data: {
+          startupId: startup.id,
+          roundType: input.roundType as FundingRoundType,
+          amountUsd:
+            input.amountUsd !== undefined ? BigInt(Math.trunc(input.amountUsd)) : null,
+          announcedAt: input.announcedAt ?? null,
+        },
+        include: { startup: true },
+      }))
+
+    fundingRoundId = fundingRound.id
+  }
+
+  const participant = await prisma.fundingParticipant.upsert({
+    where: {
+      investorId_fundingRoundId: {
+        investorId: investor.id,
+        fundingRoundId,
+      },
+    },
+    create: {
+      investorId: investor.id,
+      fundingRoundId,
+      role: (input.role ?? 'PARTICIPANT') as FundingParticipantRole,
+    },
+    update: {
+      role: (input.role ?? 'PARTICIPANT') as FundingParticipantRole,
+    },
+    include: {
+      fundingRound: {
+        include: { startup: true },
+      },
+    },
+  })
+
+  return {
+    id: participant.id,
+    role: participant.role,
+    round: {
+      id: participant.fundingRound.id,
+      roundType: participant.fundingRound.roundType,
+      amountUsd: participant.fundingRound.amountUsd?.toString() ?? null,
+      announcedAt: participant.fundingRound.announcedAt?.toISOString() ?? null,
+      startup: {
+        id: participant.fundingRound.startup.id,
+        slug: participant.fundingRound.startup.slug,
+        name: participant.fundingRound.startup.name,
+      },
+    },
+  }
+}
+
+export async function upsertInvestorFromIngestion(
+  prisma: PrismaClient,
+  input: InvestorIngestionInput,
+): Promise<{
+  investor: InvestorDetail
+  action: 'created' | 'updated'
+  portfolioLinked: number
+  fundingLinked: number
+}> {
+  const slug =
+    input.slug?.trim() ||
+    normalizeStartupSlug(input.name) ||
+    `investor-${createHash('sha256').update(input.name).digest('hex').slice(0, 10)}`
+
+  let hqLocationId = input.hqLocationId ?? null
+  if (!hqLocationId && input.hqLocation) {
+    const locationInput: {
+      city?: string
+      country?: string
+      countryCode?: string
+      raw?: string
+    } = {}
+    if (input.hqLocation.city !== undefined) locationInput.city = input.hqLocation.city
+    if (input.hqLocation.country !== undefined) {
+      locationInput.country = input.hqLocation.country
+    }
+    if (input.hqLocation.countryCode !== undefined) {
+      locationInput.countryCode = input.hqLocation.countryCode
+    }
+    if (input.hqLocation.raw !== undefined) locationInput.raw = input.hqLocation.raw
+    hqLocationId = await resolveOrCreateLocation(prisma, locationInput)
+  }
+
+  const investorData: Prisma.InvestorCreateInput = {
+    slug,
+    name: input.name,
+    investorType: input.investorType as InvestorType,
+    websiteUrl: input.websiteUrl ?? null,
+    description: input.description ?? null,
+    ...(hqLocationId ? { hqLocation: { connect: { id: hqLocationId } } } : {}),
+    focusStagesJson: input.focusStages ?? [],
+    focusCategoriesJson: input.focusCategories ?? [],
+    dataQualityScore: input.dataQualityScore ?? 0,
+    status: input.status ?? 'ACTIVE',
+    publishedAt: input.publishedAt ?? new Date(),
+    lastVerifiedAt: new Date(),
+  }
+
+  const existing = await prisma.investor.findUnique({ where: { slug } })
+  const investor = existing
+    ? await prisma.investor.update({
+        where: { slug },
+        data: {
+          name: input.name,
+          investorType: input.investorType as InvestorType,
+          websiteUrl: input.websiteUrl ?? null,
+          description: input.description ?? null,
+          ...(hqLocationId
+            ? { hqLocation: { connect: { id: hqLocationId } } }
+            : {}),
+          focusStagesJson: input.focusStages ?? [],
+          focusCategoriesJson: input.focusCategories ?? [],
+          dataQualityScore: input.dataQualityScore ?? 0,
+          status: input.status ?? 'ACTIVE',
+          publishedAt: input.publishedAt ?? new Date(),
+          lastVerifiedAt: new Date(),
+        },
+        include: investorInclude,
+      })
+    : await prisma.investor.create({
+        data: investorData,
+        include: investorInclude,
+      })
+
+  let portfolioLinked = 0
+  for (const company of input.portfolioCompanies ?? []) {
+    const portfolioInput: AddPortfolioEntryInput = {}
+    if (company.startupId !== undefined) portfolioInput.startupId = company.startupId
+    if (company.startupSlug !== undefined) portfolioInput.startupSlug = company.startupSlug
+    if (company.startupName !== undefined) portfolioInput.startupName = company.startupName
+    if (company.firstInvestedAt !== undefined) {
+      portfolioInput.firstInvestedAt = new Date(company.firstInvestedAt)
+    }
+    if (company.isActive !== undefined) portfolioInput.isActive = company.isActive
+
+    await addPortfolioEntry(prisma, investor.slug, portfolioInput)
+    portfolioLinked += 1
+  }
+
+  let fundingLinked = 0
+  for (const participation of input.fundingParticipations ?? []) {
+    const fundingInput: AddFundingParticipationInput = {}
+    if (participation.fundingRoundId !== undefined) {
+      fundingInput.fundingRoundId = participation.fundingRoundId
+    }
+    if (participation.startupId !== undefined) fundingInput.startupId = participation.startupId
+    if (participation.startupSlug !== undefined) {
+      fundingInput.startupSlug = participation.startupSlug
+    }
+    if (participation.startupName !== undefined) {
+      fundingInput.startupName = participation.startupName
+    }
+    if (participation.roundType !== undefined) fundingInput.roundType = participation.roundType
+    if (participation.amountUsd !== undefined) fundingInput.amountUsd = participation.amountUsd
+    if (participation.announcedAt !== undefined) {
+      fundingInput.announcedAt = new Date(participation.announcedAt)
+    }
+    if (participation.role !== undefined) fundingInput.role = participation.role
+
+    await addFundingParticipation(prisma, investor.slug, fundingInput)
+    fundingLinked += 1
+  }
+
+  const refreshed = await prisma.investor.findUnique({
+    where: { id: investor.id },
+    include: investorInclude,
+  })
+
+  if (!refreshed) {
+    throw new ModuleError(500, 'INVESTOR_UPSERT_FAILED', 'Investor upsert failed unexpectedly')
+  }
+
+  await indexInvestorSearchDocument(prisma, refreshed)
+
+  return {
+    investor: toInvestorDetail(refreshed),
+    action: existing ? 'updated' : 'created',
+    portfolioLinked,
+    fundingLinked,
   }
 }

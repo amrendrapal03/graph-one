@@ -4,6 +4,7 @@ import type { PrismaClient } from '@prisma/client'
 import { ModuleError } from '../src/modules/admin-review/errors.js'
 import { investorRoutes } from '../src/modules/investor/investor.routes.js'
 import {
+  addPortfolioEntrySchema,
   createInvestorSchema,
   listInvestorsQuerySchema,
   parseBody,
@@ -12,6 +13,7 @@ import {
 import type { Env } from '../src/config/db.js'
 
 const now = new Date('2026-06-14T00:00:00.000Z')
+const ADMIN_TOKEN = 'test-admin-token'
 
 const sampleInvestor = {
   id: 'inv-1',
@@ -41,6 +43,12 @@ const sampleInvestor = {
   },
 }
 
+const sampleStartup = {
+  id: 'startup-1',
+  slug: 'anthropic',
+  name: 'Anthropic',
+}
+
 type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } }
 
 function mockPrisma(): PrismaClient {
@@ -48,9 +56,12 @@ function mockPrisma(): PrismaClient {
     investor: {
       findMany: vi.fn(async () => [sampleInvestor]),
       count: vi.fn(async () => 1),
-      findUnique: vi.fn(async ({ where }: { where: { slug?: string } }) =>
-        where.slug === 'sequoia' ? sampleInvestor : null,
-      ),
+      findUnique: vi.fn(async ({ where }: { where: { slug?: string; id?: string } }) => {
+        if (where.slug === 'sequoia' || where.id === 'inv-1') {
+          return sampleInvestor
+        }
+        return null
+      }),
       create: vi.fn(async ({ data }: { data: { slug: string } }) => ({
         ...sampleInvestor,
         ...data,
@@ -61,11 +72,60 @@ function mockPrisma(): PrismaClient {
     },
     investorPortfolio: {
       findMany: vi.fn(async () => []),
-      count: vi.fn(async () => 0),
+      count: vi.fn(async () => 1),
+      upsert: vi.fn(async () => ({
+        id: 'portfolio-1',
+        investorId: 'inv-1',
+        startupId: 'startup-1',
+        firstInvestedAt: now,
+        isActive: true,
+        startup: sampleStartup,
+      })),
     },
     fundingParticipant: {
       findMany: vi.fn(async () => []),
       count: vi.fn(async () => 0),
+      upsert: vi.fn(async () => ({
+        id: 'fp-1',
+        role: 'LEAD',
+        fundingRound: {
+          id: 'round-1',
+          roundType: 'SERIES_B',
+          amountUsd: 60000000n,
+          announcedAt: now,
+          startup: sampleStartup,
+        },
+      })),
+    },
+    fundingRound: {
+      findFirst: vi.fn(async () => null),
+      create: vi.fn(async () => ({
+        id: 'round-1',
+        roundType: 'SERIES_B',
+        amountUsd: 60000000n,
+        announcedAt: now,
+        startup: sampleStartup,
+      })),
+    },
+    startup: {
+      findUnique: vi.fn(async ({ where }: { where: { slug?: string; id?: string } }) => {
+        if (where.slug === 'anthropic' || where.id === 'startup-1') {
+          return sampleStartup
+        }
+        return null
+      }),
+      findFirst: vi.fn(async () => sampleStartup),
+      upsert: vi.fn(async () => sampleStartup),
+    },
+    searchDocument: {
+      findFirst: vi.fn(async () => null),
+      create: vi.fn(async () => ({ id: 'search-1' })),
+      update: vi.fn(async () => ({ id: 'search-1' })),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    },
+    location: {
+      findFirst: vi.fn(async () => null),
+      create: vi.fn(async () => ({ id: 'loc-new' })),
     },
   } as unknown as PrismaClient
 }
@@ -90,12 +150,20 @@ function buildTestApp(prisma: PrismaClient) {
   })
 
   app.use('*', async (c, next) => {
+    c.env = { ADMIN_TOKEN } as Env
     c.set('prisma', prisma)
     await next()
   })
 
   app.route('/api/investors', investorRoutes)
   return app
+}
+
+function adminHeaders() {
+  return {
+    Authorization: `Bearer ${ADMIN_TOKEN}`,
+    'Content-Type': 'application/json',
+  }
 }
 
 async function request(
@@ -141,6 +209,14 @@ describe('investor.schema', () => {
       sort: 'name',
     })
   })
+
+  it('accepts portfolio entry payload with startup slug', () => {
+    const result = addPortfolioEntrySchema.safeParse({
+      startupSlug: 'anthropic',
+      firstInvestedAt: '2023-05-23T00:00:00.000Z',
+    })
+    expect(result.success).toBe(true)
+  })
 })
 
 describe('investor routes', () => {
@@ -176,11 +252,25 @@ describe('investor routes', () => {
     expect(body.error.code).toBe('INVESTOR_NOT_FOUND')
   })
 
-  it('returns 400 for invalid create body', async () => {
+  it('rejects create without admin token', async () => {
     const app = buildTestApp(mockPrisma())
     const response = await request(app, '/api/investors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        slug: 'peak-xv',
+        name: 'Peak XV Partners',
+        investorType: 'VENTURE_CAPITAL',
+      }),
+    })
+    expect(response.status).toBe(401)
+  })
+
+  it('returns 400 for invalid create body', async () => {
+    const app = buildTestApp(mockPrisma())
+    const response = await request(app, '/api/investors', {
+      method: 'POST',
+      headers: adminHeaders(),
       body: JSON.stringify({ slug: 'bad slug', name: 'X', investorType: 'ANGEL' }),
     })
     expect(response.status).toBe(400)
@@ -192,7 +282,7 @@ describe('investor routes', () => {
     const app = buildTestApp(mockPrisma())
     const response = await request(app, '/api/investors', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders(),
       body: JSON.stringify({
         slug: 'peak-xv',
         name: 'Peak XV Partners',
@@ -203,5 +293,39 @@ describe('investor routes', () => {
     const body = (await response.json()) as any
     expect(body.success).toBe(true)
     expect(body.data.slug).toBe('peak-xv')
+  })
+
+  it('adds a portfolio entry for an investor', async () => {
+    const app = buildTestApp(mockPrisma())
+    const response = await request(app, '/api/investors/sequoia/portfolio', {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        startupSlug: 'anthropic',
+        firstInvestedAt: '2023-05-23T00:00:00.000Z',
+      }),
+    })
+    expect(response.status).toBe(201)
+    const body = (await response.json()) as any
+    expect(body.success).toBe(true)
+    expect(body.data.startup.slug).toBe('anthropic')
+  })
+
+  it('adds a funding participation for an investor', async () => {
+    const app = buildTestApp(mockPrisma())
+    const response = await request(app, '/api/investors/sequoia/funding-rounds', {
+      method: 'POST',
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        startupSlug: 'anthropic',
+        roundType: 'SERIES_B',
+        amountUsd: 60000000,
+        role: 'LEAD',
+      }),
+    })
+    expect(response.status).toBe(201)
+    const body = (await response.json()) as any
+    expect(body.success).toBe(true)
+    expect(body.data.role).toBe('LEAD')
   })
 })

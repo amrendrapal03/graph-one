@@ -8,7 +8,7 @@ import {
   RegisterSourceSchema,
   UpdateSourceSchema,
   CreateRunSchema,
-  CompleteRunSchema,
+  CompleteRunSchema,   
   SubmitClaimsSchema,
   CrawlerEnvelopeSchema,
 } from './ingestion.schema.js';
@@ -24,6 +24,8 @@ import type { Context } from 'hono';
 import type { Env } from '../../config/db.js';
 import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review/index.js';
 import { upsertProductFromIngestion } from '../products/product.service.js';
+import { upsertInvestorFromIngestion } from '../investor/investor.service.js';
+import { investorIngestionInputSchema } from '../investor/investor.schema.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -614,6 +616,7 @@ export async function submitCrawlerRecordHandler(
 
       await activeNewsPort.upsertNewsArticle(newsInput);
     }
+    
     if (recordType === 'JOB') {
       const { content } = envelope
 
@@ -671,6 +674,8 @@ export async function submitCrawlerRecordHandler(
           postedAt: content.date ? new Date(content.date) : new Date(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
           status: 'ACTIVE',
+          // TODO D4: scraper must populate description field with full HTML/markdown from source job posting URL
+          description: (content as any).description ?? null,
         }
       })
 
@@ -684,117 +689,141 @@ export async function submitCrawlerRecordHandler(
       })
     }
 
-if (recordType === 'STARTUP') {
-  const { content } = envelope;
-
-  const existing = await prisma.startup.findFirst({
-    where: { name: { equals: content.name, mode: 'insensitive' } }
-  });
-
-  const slug = (content.slug ?? content.name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-
-  // Build the data object once, reused for both create and the STUB-promotion update
-  const startupData: Record<string, any> = {
-    name: content.name,
-    status: 'ACTIVE',
-  };
-if (content.hqLocation) {
-  const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
-  console.log(locationId)
-  if (locationId) startupData.hqLocationId = locationId;
-}
-
-// Resolve categories (array of names) for the many-to-many relation
-let categoryConnect: { id: string }[] = [];
-if (content.categories && Array.isArray(content.categories)) {
-  for (const catName of content.categories) {
-    const catId = await resolveOrCreateCategory(prisma, catName);
-    if (catId) categoryConnect.push({ id: catId });
-  }
-}
-
-// Resolve single primary category, if your schema truly has a scalar primaryCategoryId
-if (content.primaryCategory) {
-  const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
-  if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
-}
-
-  if (content.legalName !== undefined) startupData.legalName = content.legalName;
-  if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
-  if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
-  if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
-  if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
-  if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
-  if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
-  if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
-  if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
-  if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
-  if (content.hqLocationId !== undefined) startupData.hqLocationId = content.hqLocationId;
-  if (content.primaryCategoryId !== undefined) startupData.primaryCategoryId = content.primaryCategoryId;
-
-  startupData.lastVerifiedAt = new Date();
-
-  let startup;
-  let action: string;
-
-  if (existing) {
-    if (existing.status === 'STUB') {
-      // Promote STUB → ACTIVE, fill in real data
-      startup = await prisma.startup.update({
-        where: { id: existing.id },
-        data: {
-      ...startupData,
-      ...(categoryConnect.length > 0 && {
-        categories: { connect: categoryConnect }
-      }),
-    },
+    if (recordType === 'INVESTOR') {
+      const { content } = envelope;
+      const parsedContent = investorIngestionInputSchema.parse({
+        ...content,
+        publishedAt: content.publishedAt,
+        portfolioCompanies: content.portfolioCompanies,
+        fundingParticipations: content.fundingParticipations,
       });
-      action = 'stub_promoted';
-      console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
-    } else {
-      // Already a real profile — just refresh fields (don't overwrite status)
-      const { status, ...updateData } = startupData;
-      startup = await prisma.startup.update({
-        where: { id: existing.id },
-        data: {
-      ...startupData,
-      ...(categoryConnect.length > 0 && {
-        categories: { connect: categoryConnect }
-      }),
-    },
-      });
-      action = 'updated';
+
+      const result = await upsertInvestorFromIngestion(prisma, parsedContent);
+
+      return c.json({
+        success: true,
+        record_type: 'INVESTOR',
+        action: result.action,
+        investor_id: result.investor.id,
+        investor_slug: result.investor.slug,
+        portfolio_linked: result.portfolioLinked,
+        funding_linked: result.fundingLinked,
+        source_id: dbSource.id,
+        claims_count: 0,
+      }, 200);
     }
-  } else {
-    startup = await prisma.startup.create({
-      data: {
+
+    if (recordType === 'STARTUP') {
+      const { content } = envelope;
+
+      const existing = await prisma.startup.findFirst({
+        where: { name: { equals: content.name, mode: 'insensitive' } }
+      });
+
+      const slug = (content.slug ?? content.name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      // Build the data object safely
+      const startupData: Record<string, any> = {
         name: content.name,
-        slug,
-        publishedAt: new Date(),
-        ...startupData,
-        ...(categoryConnect.length > 0 && {
-        categories: { connect: categoryConnect }
-      }),
-      },
-    });
-    action = 'created';
-  }
+        status: 'ACTIVE',
+      };
 
-  return c.json({
-    success: true,
-    record_type: 'STARTUP',
-    action,
-    startup_id: startup.id,
-    startup_slug: startup.slug,
-    source_id: dbSource.id,
-    claims_count: 0,
-  }, 200);
-}
+      if (content.hqLocation) {
+        const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
+        if (locationId) startupData.hqLocationId = locationId;
+      } else if (content.hqLocationId !== undefined) {
+        startupData.hqLocationId = content.hqLocationId;
+      }
 
+      // Resolve categories (array of names) for the many-to-many relation
+      let categoryConnect: { id: string }[] = [];
+      if (content.categories && Array.isArray(content.categories)) {
+        for (const catName of content.categories) {
+          const catId = await resolveOrCreateCategory(prisma, catName);
+          if (catId) categoryConnect.push({ id: catId });
+        }
+      }
 
+      // Resolve single primary category
+      if (content.primaryCategory) {
+        const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
+        if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
+      } else if (content.primaryCategoryId !== undefined) {
+        startupData.primaryCategoryId = content.primaryCategoryId;
+      }
+
+      if (content.legalName !== undefined) startupData.legalName = content.legalName;
+      if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
+      if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
+      if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
+      if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
+      if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
+      if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
+      if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
+      if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
+      if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
+
+      startupData.lastVerifiedAt = new Date();
+
+      let startup;
+      let action: string;
+
+      if (existing) {
+        if (existing.status === 'STUB') {
+          // Promote STUB → ACTIVE, fill in real data
+          startup = await prisma.startup.update({
+            where: { id: existing.id },
+            data: {
+              ...startupData,
+              ...(categoryConnect.length > 0 && {
+                categories: { connect: categoryConnect }
+              }),
+            },
+          });
+          action = 'stub_promoted';
+          console.log(`[Ingestion] Promoted STUB startup to ACTIVE: ${content.name}`);
+        } else {
+          // Already a real profile — just refresh fields without overriding the active status
+          const { status, ...updateData } = startupData;
+          startup = await prisma.startup.update({
+            where: { id: existing.id },
+            data: {
+              ...updateData,
+              ...(categoryConnect.length > 0 && {
+                categories: { connect: categoryConnect }
+              }),
+            },
+          });
+          action = 'updated';
+        }
+      } else {
+        startup = await prisma.startup.create({
+          data: {
+            name: content.name,
+            slug,
+            publishedAt: new Date(),
+            ...startupData,
+            ...(categoryConnect.length > 0 && {
+              categories: { connect: categoryConnect }
+            }),
+          },
+        });
+        action = 'created';
+      }
+
+      return c.json({
+        success: true,
+        record_type: 'STARTUP',
+        action,
+        startup_id: startup.id,
+        startup_slug: startup.slug,
+        source_id: dbSource.id,
+        claims_count: 0,
+      }, 200);
+    }
 
     if (recordType === 'PRODUCT') {
       const { content } = envelope;
@@ -836,6 +865,58 @@ if (content.primaryCategory) {
       if (content.rawValues !== undefined) productInput.rawValues = content.rawValues;
 
       productResult = await activeProductPort.upsertProduct(productInput);
+    }
+
+    // --- SAFELY ADDED FUNDING ROUND ROUTE BLOCK ---
+    if (recordType === 'FUNDING_ROUND') {
+      const { content } = envelope;
+      
+      const startup = await resolveProductStartup(prisma, {
+        startupId: content.startupId,
+        startupSlug: content.startupSlug,
+        startupName: content.startupName
+      });
+
+      if (!startup) {
+        throw new ingestionService.IngestionError(
+          'STARTUP_NOT_FOUND', 
+          'Cannot link funding to non-existent startup', 
+          422
+        );
+      }
+
+      const fundingResult = await prisma.$transaction(async (tx) => {
+        const round = await tx.fundingRound.create({
+          data: {
+            startupId: startup.id,
+            roundType: content.roundType,
+            amountUsd: content.amountUsd ? BigInt(content.amountUsd) : null,
+            announcedAt: content.announcedAt ? new Date(content.announcedAt) : new Date(),
+          }
+        });
+
+        if (content.investors && Array.isArray(content.investors)) {
+          for (const inv of content.investors) {
+            const investor = await resolveOrCreateInvestor(tx as any, inv.name);
+            await tx.fundingParticipant.create({
+              data: {
+                fundingRoundId: round.id,
+                investorId: investor.id,
+                role: inv.role ?? 'PARTICIPANT'
+              }
+            });
+          }
+        }
+        return round;
+      });
+
+      return c.json({
+        success: true,
+        record_type: 'FUNDING_ROUND',
+        action: 'created',
+        funding_round_id: fundingResult.id,
+        startup_id: startup.id,
+      }, 200);
     }
 
     // 4. Resolve and route extracted claims
@@ -899,8 +980,6 @@ if (content.primaryCategory) {
   }
 }
 
-
-
 async function resolveOrCreateCategory(
   prisma: PrismaClient,
   categoryName: string
@@ -925,7 +1004,6 @@ async function resolveOrCreateCategory(
   return created.id;
 }
 
-
 async function resolveOrCreateLocation(
   prisma: PrismaClient,
   locationInput: { city?: string | undefined; country?: string | undefined; countryCode?: string | undefined; raw?: string | undefined }
@@ -935,7 +1013,6 @@ async function resolveOrCreateLocation(
   const city = locationInput.city ?? locationInput.raw ?? '';
   const country = locationInput.country ?? '';
 
-  // Try to find existing location by city + country
   const existing = await prisma.location.findFirst({
     where: {
       city: { equals: city, mode: 'insensitive' },
@@ -950,7 +1027,6 @@ async function resolveOrCreateLocation(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-  // Create new location
   const created = await prisma.location.create({
     data: {
       slug,
@@ -960,4 +1036,36 @@ async function resolveOrCreateLocation(
   });
 
   return created.id;
+}
+
+// --- SAFELY ADDED INVESTOR HELPER ---
+async function resolveOrCreateInvestor(
+  prisma: PrismaClient,
+  name: string,
+): Promise<{ id: string }> {
+  let investor = await prisma.investor.findFirst({
+    where: {
+      name: {
+        equals: name,
+        mode: 'insensitive',
+      },
+    },
+  });
+
+  if (!investor) {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    investor = await prisma.investor.create({
+      data: {
+        name,
+        slug,
+        investorType: 'OTHER',
+      },
+    });
+  }
+
+  return investor;
 }

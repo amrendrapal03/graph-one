@@ -1,4 +1,5 @@
 // src/app/startups/all/page.tsx
+export const revalidate = 300;
 
 import { Suspense } from "react";
 import { getAllStartups } from "@/data/fetchStartups";

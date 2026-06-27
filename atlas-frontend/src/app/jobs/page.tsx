@@ -2075,7 +2075,7 @@ function JobsContent() {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
         const json = await res.json();
-        const data = json.data || [];
+        const data = json.jobs || json.data || [];
         console.log(`Fetched ${data.length} jobs.`);
         setApiJobs(data);
       } catch (err) {

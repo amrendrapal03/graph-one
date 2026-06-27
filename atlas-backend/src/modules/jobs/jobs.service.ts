@@ -212,7 +212,29 @@ export class JobsService {
             companyStage: true,
             employeeRange: true,
             status: true,
-            isActivelyHiring: true
+            isActivelyHiring: true,
+            topInvestors: true,
+            recruiterLastActiveAt: true,
+            founderLinks: {
+              where: { isCurrent: true },
+              select: {
+                roleTitle: true,
+                founder: {
+                  select: {
+                    fullName: true,
+                    slug: true,
+                    currentRole: true,
+                    linkedinUrl: true,
+                    location: {
+                      select: {
+                        city: true,
+                        country: true
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         location: {

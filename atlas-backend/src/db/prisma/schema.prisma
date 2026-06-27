@@ -26,6 +26,8 @@ model Startup {
   primaryCategoryId   String?
   status              String?
   isActivelyHiring    Boolean   @default(false)
+  topInvestors        Json?
+  recruiterLastActiveAt DateTime?
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?

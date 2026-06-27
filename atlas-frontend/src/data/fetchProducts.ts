@@ -7,6 +7,7 @@
 //     saves, likes, comments, trending, alternatives, etc.)
 //   - We map those directly into our UI shapes.
 //   - On API failure the page keeps working with dummy data.
+//   - Client-side caching prevents redundant API calls (60s TTL).
 
 const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
 
@@ -184,6 +185,19 @@ function isPlaceholderProduct(api: ApiProduct): boolean {
   return false;
 }
 
+// ── Client-side cache (avoids redundant API calls) ───────────
+const CACHE_TTL = 60_000; // 60 seconds
+
+type CacheEntry<T> = { data: T; timestamp: number };
+
+const listCache: { entry: CacheEntry<ApiProduct[]> | null } = { entry: null };
+const detailCache = new Map<string, CacheEntry<ApiProduct>>();
+
+function isExpired<T>(entry: CacheEntry<T> | null | undefined): boolean {
+  if (!entry) return true;
+  return Date.now() - entry.timestamp > CACHE_TTL;
+}
+
 // ── Map one API product → listing card shape ──────────────────
 export function mapApiToCard(api: ApiProduct, dummy?: Partial<ProductCard>): ProductCard {
   const domain = api.domain || toDomain(api.website) || dummy?.domain || "";
@@ -262,11 +276,16 @@ export function mapApiToDetail(api: ApiProduct, dummy?: Partial<ProductDetail>):
 
 // ── Fetch the product list from the API (null on failure) ─────
 export async function fetchApiProducts(): Promise<ApiProduct[] | null> {
+  // Return cached data if still fresh
+  if (!isExpired(listCache.entry)) {
+    return listCache.entry!.data;
+  }
+
   try {
-    const res = await fetch(`${API_BASE}/products?limit=100`);
+    const res = await fetch(`${API_BASE}/products?limit=30`);
     if (!res.ok) {
       console.warn(`[fetchProducts] API returned ${res.status} — using dummy data`);
-      return null;
+      return listCache.entry?.data ?? null;
     }
     const json = await res.json();
     const records = json.data ?? [];
@@ -276,28 +295,46 @@ export async function fetchApiProducts(): Promise<ApiProduct[] | null> {
     }
     // Filter out placeholder/junk products that haven't been cleaned yet
     const cleaned = records.filter((p: ApiProduct) => !isPlaceholderProduct(p));
-    return cleaned.length > 0 ? (cleaned as ApiProduct[]) : null;
+    const result = cleaned.length > 0 ? (cleaned as ApiProduct[]) : null;
+
+    // Cache the result
+    if (result) {
+      listCache.entry = { data: result, timestamp: Date.now() };
+    }
+    return result;
   } catch (err) {
     console.warn("[fetchProducts] Fetch failed — using dummy data", err);
-    return null;
+    // Return stale cache if available
+    return listCache.entry?.data ?? null;
   }
 }
 
 // ── Fetch a single product by slug from the API (null on failure) ──
 export async function fetchApiProductBySlug(slug: string): Promise<ApiProduct | null> {
+  // Return cached data if still fresh
+  const cached = detailCache.get(slug);
+  if (!isExpired(cached)) {
+    return cached!.data;
+  }
+
   try {
     const res = await fetch(`${API_BASE}/products/${slug}`);
     if (!res.ok) {
       console.warn(`[fetchProducts] API returned ${res.status} for ${slug} — using dummy data`);
-      return null;
+      return cached?.data ?? null;
     }
     const json = await res.json();
     const product = (json.data ?? null) as ApiProduct | null;
     // Don't serve placeholder products on detail page either
     if (product && isPlaceholderProduct(product)) return null;
+
+    // Cache the result
+    if (product) {
+      detailCache.set(slug, { data: product, timestamp: Date.now() });
+    }
     return product;
   } catch (err) {
     console.warn(`[fetchProducts] Fetch failed for ${slug} — using dummy data`, err);
-    return null;
+    return cached?.data ?? null;
   }
 }

@@ -8,19 +8,25 @@ export class BrevoNotification implements AuthNotification {
   ) {}
 
   async sendPasswordReset(payload: PasswordResetPayload): Promise<void> {
+    const resetUrl = `https://graphone.co/reset-password?token=${encodeURIComponent(payload.resetToken)}`;
+
     const htmlBody = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #333;">GraphOne</h1>
         <p style="color: #555; font-size: 16px;">
-          We received a request to reset your password. Use the token below to proceed:
+          We received a request to reset your password. Click the button below to set a new password.
         </p>
-        <div style="background-color: #f4f4f4; padding: 16px; border-radius: 6px; margin: 20px 0;">
-          <code style="font-size: 18px; color: #333; font-weight: bold;">
-            ${payload.resetToken}
-          </code>
-        </div>
+        <a href="${resetUrl}" style="display: inline-block; background-color: #FF5A5F; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 16px; font-weight: bold; margin: 20px 0;">
+          Reset Password
+        </a>
         <p style="color: #555; font-size: 14px;">
-          This token expires in 15 minutes.
+          This link expires in 15 minutes.
+        </p>
+        <p style="color: #555; font-size: 14px;">
+          If the button doesn't work, copy and paste this link into your browser:
+        </p>
+        <p style="color: #555; font-size: 14px; word-break: break-all;">
+          ${resetUrl}
         </p>
         <p style="color: #999; font-size: 12px;">
           If you did not request a password reset, please ignore this email.

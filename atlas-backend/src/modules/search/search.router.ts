@@ -24,30 +24,78 @@ const searchRouter = new Hono<{ Bindings: Env; Variables: Variables }>()
  */
 searchRouter.get('/', async (c) => {
   const prisma = c.var.prisma
+  const q = c.req.query('q') || ''
 
-  const q        = c.req.query('q')
-  const type     = c.req.query('type')
-  const category = c.req.query('category')
-  const location = c.req.query('location')
-  const stage    = c.req.query('stage')
-  const limit    = c.req.query('limit')
-  const cursor   = c.req.query('cursor')
+  if (q.trim().length < 2) {
+    return c.json({
+      news: [],
+      jobs: [],
+      startups: [],
+      founders: [],
+      investors: [],
+      products: []
+    })
+  }
 
-  const searchService = new SearchService(prisma)
+  const [news, jobs, startups, founders, investors, products] = await Promise.all([
+    prisma.$queryRaw`
+      SELECT id, title, slug, summary
+      FROM news_articles
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND status = 'PUBLISHED'
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw`
+      SELECT id, title, slug, "roleFamily"
+      FROM "Job"
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND status = 'ACTIVE'
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw`
+      SELECT id, name, slug, "shortDescription"
+      FROM "Startup"
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND "publishedAt" IS NOT NULL
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw`
+      SELECT id, "fullName" as name, slug, "currentRole", bio
+      FROM "founders"
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND "publishedAt" IS NOT NULL
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw`
+      SELECT id, name, slug, description, "investorType"
+      FROM "investors"
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND "publishedAt" IS NOT NULL
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw`
+      SELECT id, name, slug, description, category
+      FROM "products"
+      WHERE search_vector @@ plainto_tsquery('english', ${q})
+        AND "deletedAt" IS NULL
+      ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+      LIMIT 5;
+    `
+  ])
 
-  const searchParams: SearchQueryDto = {}
-  if (q !== undefined) searchParams.q = q
-  if (type !== undefined) searchParams.type = type
-  if (category !== undefined) searchParams.category = category
-  if (location !== undefined) searchParams.location = location
-  if (stage !== undefined) searchParams.stage = stage
-  if (limit !== undefined) searchParams.limit = Number(limit)
-  if (cursor !== undefined) searchParams.cursor = cursor
-
-  const result = await searchService.search(searchParams)
-
-  c.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30')
-  return c.json(result)
+  return c.json({
+    news,
+    jobs,
+    startups,
+    founders,
+    investors,
+    products
+  })
 })
 
 /**

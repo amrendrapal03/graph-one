@@ -23,6 +23,26 @@ export const productApp = new Hono<ProductRouterEnv>()
 productApp.get('/compare', getCompare)
 productApp.get('/featured', getFeatured)
 productApp.get('/', listProducts)
+productApp.get('/search', async (c) => {
+  const prisma = c.var.prisma;
+  const q = c.req.query('q') || '';
+
+  if (q.trim().length < 2) {
+    return c.json([]);
+  }
+
+  const results = await prisma.$queryRaw`
+    SELECT id, name, slug, description, category
+    FROM "products"
+    WHERE search_vector @@ plainto_tsquery('english', ${q})
+      AND "deletedAt" IS NULL
+    ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+    LIMIT 10;
+  `;
+
+  return c.json(results);
+});
+
 productApp.get('/:slug', getProduct)
 
 export const adminProductApp = new Hono<ProductRouterEnv>()

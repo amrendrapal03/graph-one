@@ -4,7 +4,6 @@ import type { Startup, BadgeColor } from "@/data/startups";
 
 const API_BASE = "https://graph-one-api.vcscorecard.workers.dev/api/v1";
 
-// ── API response shape (what Sahil's endpoint returns) ────────
 type ApiStartup = {
   id: string;
   slug: string;
@@ -36,17 +35,28 @@ type ApiStartup = {
   }[];
 };
 
-// ── Category slug from API → display name your frontend uses ──
-// API uses "generative-ai", your frontend uses "Generative AI" etc.
-// primaryCategory.name should already match but this is a safety net
+// Map API category names → your frontend CATEGORIES names
+// The API uses names like "AI Agents", "AI Infrastructure" which already match,
+// but some older records or edge cases may differ — this is a safety net
+const API_CATEGORY_NAME_MAP: Record<string, string> = {
+  "AI Agents":         "AI Agents",
+  "AI Coding":         "AI Coding",
+  "AI Search":         "AI Search",
+  "AI Video":          "AI Video",
+  "AI Voice":          "AI Voice",
+  "AI Infrastructure": "AI Infrastructure",
+  "AI Healthcare":     "AI Healthcare",
+  "AI Robotics":       "AI Robotics",
+  // legacy / variant spellings
+  "Generative AI":     "AI Agents",   // fallback
+  "AI Safety":         "AI Infrastructure",
+};
+
 function normalizeCategoryName(apiName?: string): string {
   if (!apiName) return "";
-  // API category names should match your dummy data names directly
-  // e.g. "Generative AI", "AI Agents", "AI Coding" etc.
-  return apiName;
+  return API_CATEGORY_NAME_MAP[apiName] ?? apiName;
 }
 
-// ── Badge color: derive from primaryCategory slug if no dummy match ──
 const CATEGORY_BADGE_COLORS: Record<string, BadgeColor> = {
   "ai-agents":         "coral",
   "ai-coding":         "orange",
@@ -60,33 +70,45 @@ const CATEGORY_BADGE_COLORS: Record<string, BadgeColor> = {
   "ai-safety":         "green",
 };
 
-// ── Format raw funding number string → display string ─────────
-// API gives "12500000", we want "$12.5M"
 function formatFunding(raw?: string): string {
   if (!raw) return "";
   const n = parseFloat(raw);
-  if (isNaN(n)) return "";
+  if (isNaN(n) || n === 0) return "";
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B+`;
   if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(0)}M+`;
   if (n >= 1_000)         return `$${(n / 1_000).toFixed(0)}K+`;
   return `$${n}`;
 }
 
-// ── Map one API record + matching dummy record → Startup type ──
 function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
   const categoryName = api.primaryCategory?.name
     ? normalizeCategoryName(api.primaryCategory.name)
-    : dummy?.category ?? "Generative AI";
+    : dummy?.category ?? "AI Agents";
 
   const categorySlug = api.primaryCategory?.slug ?? "";
 
-  // Website: strip protocol for your components that use it as domain
   const website = api.websiteUrl
     ? api.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")
     : dummy?.website ?? "";
 
+  // Derive a logo initial from the name
+  const logoInitial = dummy?.logoInitial ?? api.name?.[0]?.toUpperCase() ?? "?";
+
+  // Pick a deterministic background color based on name hash if no dummy
+  const fallbackColors = [
+    { bg: "#FFF0F0", color: "#FF5A5F" },
+    { bg: "#EEF2FF", color: "#6366F1" },
+    { bg: "#F0FDF4", color: "#10B981" },
+    { bg: "#FFFBEB", color: "#D97706" },
+    { bg: "#FDF4FF", color: "#A855F7" },
+    { bg: "#F0F9FF", color: "#0EA5E9" },
+  ];
+  const colorIdx = api.name
+    ? api.name.charCodeAt(0) % fallbackColors.length
+    : 0;
+  const fallbackColor = fallbackColors[colorIdx];
+
   return {
-    // ── Fields from API (real data, prefer over dummy) ──────────
     id:           api.slug,
     slug:         api.slug,
     name:         api.name ?? dummy?.name ?? "",
@@ -103,18 +125,14 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
     shortDesc:    api.shortDescription ?? dummy?.shortDesc  ?? "",
     description:  api.longDescription  ?? dummy?.description ?? "",
 
-    // ── Display fields: dummy wins (API doesn't have these yet) ──
     badgeColor:   dummy?.badgeColor   ?? CATEGORY_BADGE_COLORS[categorySlug] ?? "gray",
-    logoInitial:  dummy?.logoInitial  ?? api.name?.[0]?.toUpperCase() ?? "?",
-    logoBg:       dummy?.logoBg       ?? "#6B7280",
-    logoColor:    dummy?.logoColor    ?? "#FFFFFF",
+    logoInitial,
+    logoBg:       dummy?.logoBg       ?? fallbackColor.bg,
+    logoColor:    dummy?.logoColor    ?? fallbackColor.color,
     leadInvestor: dummy?.leadInvestor ?? "",
     founders:     dummy?.founders     ?? [],
     tags:         dummy?.tags         ?? [],
 
-    // ── Curated fields: ALWAYS from dummy for now ────────────────
-    // These don't exist in the API yet — stays on dummy data
-    // until Sahil adds them, at which point we update here field by field
     isTrending:       dummy?.isTrending,
     trendingRank:     dummy?.trendingRank,
     trendingViews:    dummy?.trendingViews,
@@ -136,15 +154,14 @@ function mapApiToStartup(api: ApiStartup, dummy?: Startup): Startup {
   };
 }
 
-// ── Fetch from API — returns null on any failure ───────────────
 async function fetchApiStartups(): Promise<ApiStartup[] | null> {
   try {
     const res = await fetch(`${API_BASE}/startups`, {
       next: { revalidate: 60 },
     });
-    
+
     if (!res.ok) {
-      console.warn(`[fetchStartups] API returned ${res.status} — falling back to dummy data`);
+      console.warn(`[fetchStartups] API returned ${res.status} — falling back to empty`);
       return null;
     }
 
@@ -152,37 +169,47 @@ async function fetchApiStartups(): Promise<ApiStartup[] | null> {
     const records = json.data ?? json ?? [];
 
     if (!Array.isArray(records) || records.length === 0) {
-      console.warn("[fetchStartups] API returned empty array — falling back to dummy data");
+      console.warn("[fetchStartups] API returned empty array");
       return null;
     }
 
-    // Filter out STUB records as Sahil instructed
-    const active = records.filter((r: ApiStartup) => r.status === "ACTIVE");
+    // Only ACTIVE records with a real primaryCategory
+    const active = records.filter(
+      (r: ApiStartup) =>
+        r.status === "ACTIVE" &&
+        r.primaryCategory?.name &&
+        r.name
+    );
 
     if (active.length === 0) {
-      console.warn("[fetchStartups] No ACTIVE records found — falling back to dummy data");
+      console.warn("[fetchStartups] No ACTIVE records with categories found");
       return null;
     }
 
     return active;
   } catch (err) {
-    console.warn("[fetchStartups] Fetch failed — falling back to dummy data", err);
+    console.warn("[fetchStartups] Fetch failed", err);
     return null;
   }
 }
 
-// ── Main export: live API list only.
-// Keep this file free of ALL_STARTUPS so dynamic startup pages do not bundle
-// the large dummy dataset into the Cloudflare Pages Function.
 export async function getAllStartups(): Promise<Startup[]> {
   const apiData = await fetchApiStartups();
-
   if (!apiData) return [];
-
   return apiData.map((api) => mapApiToStartup(api));
 }
 
-// ── Derived lists (same logic as startups.ts, but on live data) ─
+// ── getCategoryCounts: counts by the normalized category name ──
+// This is what BrowseByCategory uses — must match CATEGORIES[].name exactly
+export function getCategoryCounts(startups: Startup[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const s of startups) {
+    if (!s.category) continue;
+    counts[s.category] = (counts[s.category] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export function getTrending(startups: Startup[]) {
   return startups
     .filter((s) => s.isTrending)
@@ -203,14 +230,6 @@ export function getOpenSourceLeaders(startups: Startup[]) {
   return startups
     .filter((s) => s.isOpenSource && s.githubStars)
     .sort((a, b) => parseFloat(b.githubStars ?? "0") - parseFloat(a.githubStars ?? "0"));
-}
-
-export function getCategoryCounts(startups: Startup[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const s of startups) {
-    counts[s.category] = (counts[s.category] ?? 0) + 1;
-  }
-  return counts;
 }
 
 function parseValuation(v?: string): number {

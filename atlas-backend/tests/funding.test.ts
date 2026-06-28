@@ -92,7 +92,7 @@ describe('GET /api/v1/funding/:slug Pagination Edge-Cases', () => {
   })
 
   it('should fetch the next page using a valid cursor', async () => {
-    const app = buildTestApp(mockPrisma({ rounds: [sampleRounds[1]] }))
+    const app = buildTestApp(mockPrisma({ rounds: [sampleRounds[1]!] }))
     const res = await request(app, '/api/v1/funding/apple?limit=2&cursor=cjld2cjxh0000qzrmn831i7rn')
     expect(res.status).toBe(200)
     const body = await res.json() as any

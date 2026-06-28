@@ -303,6 +303,8 @@ export class JobsService {
       }
     }
 
+    const founderLinks = rawStartup?.founderLinks ?? []
+
     const startupProfile = rawStartup ? {
       id: rawStartup.id,
       slug: rawStartup.slug,
@@ -323,7 +325,7 @@ export class JobsService {
       recruiter_last_active_at: rawStartup.recruiterLastActiveAt
         ? rawStartup.recruiterLastActiveAt.toISOString()
         : null,
-      founders: rawStartup.founderLinks.map(fl => ({
+      founders: founderLinks.map(fl => ({
         fullName: fl.founder.fullName,
         slug: fl.founder.slug,
         currentRole: fl.founder.currentRole ?? fl.roleTitle ?? null,

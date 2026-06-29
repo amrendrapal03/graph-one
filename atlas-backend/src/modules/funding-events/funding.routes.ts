@@ -8,6 +8,7 @@ type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient } };
 
 export const fundingRouter = new Hono<AppEnv>();
 
+// Existing feed schema
 export const fundingFeedQuerySchema = z.object({
   round_type: z
     .enum(["PRE_SEED", "SEED", "SERIES_A", "SERIES_B", "SERIES_C", "SERIES_D", "IPO", "UNKNOWN"])
@@ -21,24 +22,35 @@ export const fundingFeedQuerySchema = z.object({
   cursor: z.string().cuid().optional(),
 });
 
-export type FundingFeedQuery = z.infer<typeof fundingFeedQuerySchema>;
+// NEW: Validation schema specifically for the slug pagination parameters
+export const fundingSlugQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().cuid().optional(),
+});
 
-// Existing feed route
+export type FundingFeedQuery = z.infer<typeof fundingFeedQuerySchema>;
+export type FundingSlugQuery = z.infer<typeof fundingSlugQuerySchema>;
+
+// Feed route
 fundingRouter.get("/", async (c) => {
   const parsed = fundingFeedQuerySchema.safeParse(c.req.query());
-
   if (!parsed.success) {
     return c.json({ error: "VALIDATION_ERROR", details: parsed.error.flatten() }, 400);
   }
-
   return getFundingFeed(c, parsed.data);
 });
 
-// NEW: Single record route by startup slug
+// UPDATED: Single record route passing the validated query schema data
 fundingRouter.get("/:slug", async (c) => {
   const slug = c.req.param("slug");
   if (!slug) {
     return c.json({ error: "VALIDATION_ERROR", message: "Slug parameter is required" }, 400);
   }
-  return getFundingBySlug(c, slug);
+
+  const parsed = fundingSlugQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json({ error: "VALIDATION_ERROR", details: parsed.error.flatten() }, 400);
+  }
+
+  return getFundingBySlug(c, slug, parsed.data);
 });

@@ -1,19 +1,27 @@
 import { PrismaClient, JobStatus } from '@prisma/client'
 
 export class CategoriesService {
-  static async getAll(prisma: PrismaClient, limit?: number) {
-    return prisma.category.findMany({
-      ...(limit !== undefined ? { take: limit } : {}),
-      orderBy: { name: 'asc' },
-      include: {
-        _count: {
-          select: { 
-            startups: true, 
-            jobs: { where: { status: JobStatus.ACTIVE } } 
+  static async getAll(prisma: PrismaClient, page: number, limit: number) {
+    const skip = (page - 1) * limit
+
+    const [items, total] = await Promise.all([
+      prisma.category.findMany({
+        skip,
+        take: limit,
+        orderBy: { name: 'asc' },
+        include: {
+          _count: {
+            select: { 
+              startups: true, 
+              jobs: { where: { status: JobStatus.ACTIVE } } 
+            }
           }
         }
-      }
-    })
+      }),
+      prisma.category.count(),
+    ])
+
+    return { items, total, page, limit }
   }
 
   static async getBySlug(prisma: PrismaClient, slug: string) {

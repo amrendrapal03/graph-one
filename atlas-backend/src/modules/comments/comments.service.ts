@@ -1,8 +1,6 @@
 import type { PrismaClient, NewsComment } from '@prisma/client';
 import type { CreateCommentInput, ListCommentsQuery } from './comments.validation.js';
 
-const DEFAULT_LIMIT = 100;
-
 export class CommentsServiceError extends Error {
   constructor(
     public code:
@@ -25,7 +23,7 @@ export async function listCommentsByArticleSlug(
   prisma: PrismaClient,
   slug: string,
   query: ListCommentsQuery,
-): Promise<{ data: ThreadedComment[]; total: number }> {
+): Promise<{ data: ThreadedComment[]; total: number; page: number; limit: number; pages: number }> {
   const article = await prisma.newsArticle.findFirst({
     where: { slug, status: 'PUBLISHED' },
     select: { id: true },
@@ -35,22 +33,25 @@ export async function listCommentsByArticleSlug(
     throw new CommentsServiceError('ARTICLE_NOT_FOUND', `No published article for slug ${slug}`);
   }
 
-  const limit = query.limit ?? DEFAULT_LIMIT;
+  const { page, limit } = query;
+  const skip = (page - 1) * limit;
 
-  const topLevel = await prisma.newsComment.findMany({
-    where: { articleId: article.id, parentId: null },
-    orderBy: { createdAt: 'desc' },
-    take: limit,
-    include: {
-      replies: {
-        orderBy: { createdAt: 'asc' },
+  const [topLevel, total] = await Promise.all([
+    prisma.newsComment.findMany({
+      where: { articleId: article.id, parentId: null },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+      include: {
+        replies: {
+          orderBy: { createdAt: 'asc' },
+        },
       },
-    },
-  });
-
-  const total = await prisma.newsComment.count({
-    where: { articleId: article.id, parentId: null },
-  });
+    }),
+    prisma.newsComment.count({
+      where: { articleId: article.id, parentId: null },
+    }),
+  ]);
 
   return {
     data: topLevel.map((c) => ({
@@ -72,6 +73,9 @@ export async function listCommentsByArticleSlug(
       })),
     })),
     total,
+    page,
+    limit,
+    pages: Math.ceil(total / limit),
   };
 }
 

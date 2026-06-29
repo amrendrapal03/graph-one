@@ -37,6 +37,26 @@ jobsApp.get(
   JobsController.getJobs
 )
 
+jobsApp.get('/search', async (c) => {
+  const prisma = c.var.prisma;
+  const q = c.req.query('q') || '';
+
+  if (q.trim().length < 2) {
+    return c.json([]);
+  }
+
+  const results = await prisma.$queryRaw`
+    SELECT id, title, slug, "roleFamily"
+    FROM "Job"
+    WHERE search_vector @@ plainto_tsquery('english', ${q})
+      AND status = 'ACTIVE'
+    ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+    LIMIT 10;
+  `;
+
+  return c.json(results);
+});
+
 // Event tracking endpoints — no auth required (public, fire-and-forget signals)
 jobsApp.post('/:jobId/view', JobsController.trackView)
 jobsApp.post('/:jobId/apply-click', JobsController.trackApplyClick)

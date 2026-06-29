@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
@@ -257,13 +258,16 @@ const heroLogos = [
 ];
 
 export default function ProductsPage() {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeSort, setActiveSort] = useState<"popular" | "newest">("popular");
   const [email, setEmail] = useState("");
-  const [showMore, setShowMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [products, setProducts] = useState<ProductCard[]>(fallbackProducts);
+  const [votedSlugs, setVotedSlugs] = useState<Set<string>>(new Set());
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Fetch live products from the backend; fall back to dummy data on failure.
   useEffect(() => {
@@ -287,6 +291,35 @@ export default function ProductsPage() {
     };
   }, []);
 
+  // Handle upvote with auth gate
+  const handleVote = (e: React.MouseEvent, slug: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // TODO: Replace with real auth check
+    const isAuthenticated = false;
+    if (!isAuthenticated) {
+      router.push("/auth/signin?redirect=/products");
+      return;
+    }
+
+    setVotedSlugs((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      return next;
+    });
+    // TODO: Call vote endpoint — POST /api/v1/products/:slug/vote
+  };
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [activeCategory, searchQuery, activeSort]);
+
   const filteredProducts = (() => {
     let list = activeCategory === "All"
       ? products
@@ -295,17 +328,33 @@ export default function ProductsPage() {
       const q = searchQuery.toLowerCase();
       list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
     }
+    // Apply sort
+    if (activeSort === "newest") {
+      list = [...list].reverse();
+    }
     return list;
   })();
+
+  // Paginated slice
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredProducts.length;
+
+  const handleLoadMore = () => {
+    setLoadingMore(true);
+    setTimeout(() => {
+      setVisibleCount((prev) => prev + 20);
+      setLoadingMore(false);
+    }, 300);
+  };
 
   return (
     <div className="min-h-screen bg-white font-sans">
       <style>{`
-        /* Airbnb-feel typography */
+        /* Clean typography — matching Product Hunt */
         * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-        h1, h2, h3, h4 { letter-spacing: -0.4px; color: #111827; }
-        p, span, div { letter-spacing: -0.1px; }
-        button { letter-spacing: -0.1px; font-weight: 600; }
+        h1, h2, h3, h4 { letter-spacing: -0.3px; color: #111827; }
+        p, span, div { letter-spacing: 0px; }
+        button { letter-spacing: 0px; }
 
         html, body { overflow-x: hidden; }
 
@@ -468,6 +517,7 @@ export default function ProductsPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search companies, founders, investors, products or funding rounds..."
                       className="w-full h-12 pl-10 pr-14 rounded-full border border-[#EBEBEB] text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF] focus:outline-none transition-colors"
+                      aria-label="Search products"
                     />
                     {/* Right arrow button on the RIGHT */}
                     <button
@@ -607,8 +657,8 @@ export default function ProductsPage() {
 
             {/* Collection of the Week Banner — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-4 sm:px-6 lg:px-10 mb-6 sm:mb-8">
-              <div className="rounded-[20px] border border-[#FBE4E2] p-6 lg:p-7 flex flex-col lg:flex-row items-start lg:items-center gap-6 relative overflow-hidden"
+            <section className="px-4 sm:px-6 lg:px-8 mb-4 sm:mb-5">
+              <div className="rounded-[20px] border border-[#FBE4E2] p-4 lg:p-5 flex flex-col lg:flex-row items-start lg:items-center gap-4 relative overflow-hidden"
                 style={{ background: "linear-gradient(120deg,#FFF3F2,#FFF8F2 60%,#FFF3F4)" }}>
                 <div className="flex-1 min-w-0">
                   {/* Label with fire emoji */}
@@ -635,7 +685,7 @@ export default function ProductsPage() {
                   </div>
                 </div>
 
-                <button onClick={() => setActiveCategory("Code")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
+                <button onClick={() => router.push("/market-maps")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                   Explore Collection
                   <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
@@ -685,7 +735,7 @@ export default function ProductsPage() {
                       <span className="text-[#8B4DF6] font-mono text-[12px] font-bold">&lt;/&gt;</span>
                     </div>
                   </div>
-                  <button onClick={() => setActiveCategory("Code")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
+                  <button onClick={() => router.push("/market-maps")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
                     style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                     Explore Collection
                     <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -696,20 +746,20 @@ export default function ProductsPage() {
             )}
 
             {/* Category Tabs */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-5 sm:mb-6">
+            <section className="px-4 sm:px-6 lg:px-8 mb-3 sm:mb-4">
               <div className="relative">
                 <div className="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide">
                 {categories.map((cat) => (
                   <button
                     key={cat.label}
                     onClick={() => setActiveCategory(cat.label)}
-                    className={`gp-tab flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap ${
+                    className={`gp-tab flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap ${
                       activeCategory === cat.label
-                        ? "text-[#EF3050] bg-[#FFF0F0] border border-[#EF3050]/20"
-                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-transparent"
+                        ? "text-white bg-[#EF3050]"
+                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB]"
                     }`}
                   >
-                    <span style={{ color: activeCategory === cat.label ? "#EF3050" : "#9498A6" }}>
+                    <span style={{ color: activeCategory === cat.label ? "#fff" : "#9498A6" }}>
                       {cat.svg && (
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{cat.svg}</svg>
                       )}
@@ -727,7 +777,7 @@ export default function ProductsPage() {
 
             {/* Popular Right Now — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-6 lg:px-10 mb-6 relative">
+            <section className="px-6 lg:px-8 mb-4 relative">
               <div className="flex items-center gap-2 mb-3.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF3050"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
                 <span className="text-[13px] font-bold uppercase tracking-wide text-[#15161A]">POPULAR RIGHT NOW</span>
@@ -751,7 +801,7 @@ export default function ProductsPage() {
             )}
 
             {/* Sort Bar */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-4">
+            <section className="px-4 sm:px-6 lg:px-8 mb-2">
               {/* Search results indicator */}
               {searchQuery.trim() && (
                 <div className="flex items-center justify-between py-3 mb-2">
@@ -769,7 +819,7 @@ export default function ProductsPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setActiveSort("popular")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "popular" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -777,7 +827,7 @@ export default function ProductsPage() {
                   </button>
                   <button
                     onClick={() => setActiveSort("newest")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "newest" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -797,43 +847,43 @@ export default function ProductsPage() {
             </section>
 
             {/* Product List */}
-            <section className="px-4 sm:px-6 lg:px-10 pb-10">
-              {filteredProducts.map((product, index) => (
+            <section className="px-4 sm:px-6 lg:px-8 pb-8">
+              {visibleProducts.map((product, index) => (
                 <div key={product.id}>
                   {/* Product Row */}
-                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-4 sm:gap-5 py-4 sm:py-5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-xl cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
                     {/* Rank */}
-                    <span className="hidden sm:block text-[15px] font-semibold text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
+                    <span className="hidden sm:block text-[14px] font-medium text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
 
                     {/* Logo */}
                     <div className="gp-logo flex-shrink-0">
-                      <ProductLogo domain={product.domain} name={product.name} logoUrl={product.logoUrl} className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] rounded-[14px] text-xl" />
+                      <ProductLogo domain={product.domain} name={product.name} logoUrl={product.logoUrl} className="w-[40px] h-[40px] sm:w-[48px] sm:h-[48px] rounded-[12px] text-lg" />
                     </div>
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      {/* Name + tagline — stacked on mobile, inline on desktop */}
-                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-1 sm:mb-1.5">
-                        <span className="gp-name text-[15px] sm:text-[16px] font-bold text-[#15161A] leading-tight">{product.name}</span>
-                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] leading-tight line-clamp-1">{product.tagline}</span>
+                      {/* Name + tagline */}
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-0.5 sm:mb-1">
+                        <span className="gp-name text-[15px] sm:text-[16px] font-semibold text-[#15161A] leading-tight">{product.name}</span>
+                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-tight line-clamp-1">{product.tagline}</span>
                       </div>
-                      {/* Tags — subtle, dot-separated (ProductHunt style) */}
-                      <div className="flex items-center gap-2 flex-wrap">
+                      {/* Tags — dot-separated (ProductHunt style) */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {product.badge && (() => {
                           const isPurple = product.badge.includes("Top rated") || product.badge.includes("Fastest growing");
                           return (
-                            <span className="inline-flex items-center gap-1 text-[12px] font-semibold"
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium"
                               style={{ color: isPurple ? "#7C3AED" : "#13A555" }}>
                               {product.badge}
                             </span>
                           );
                         })()}
                         {product.badge && product.categories.length > 0 && (
-                          <span className="text-[#D5D7DE] text-[11px]">•</span>
+                          <span className="text-[#D5D7DE] text-[10px]">•</span>
                         )}
                         {product.categories.map((cat: string, i: number) => (
-                          <span key={cat} className="inline-flex items-center text-[12.5px] text-[#74778A] font-medium">
-                            {i > 0 && <span className="text-[#D5D7DE] mr-2">·</span>}
+                          <span key={cat} className="inline-flex items-center text-[12px] text-[#74778A] font-normal">
+                            {i > 0 && <span className="text-[#D5D7DE] mr-1.5">·</span>}
                             {cat}
                           </span>
                         ))}
@@ -841,15 +891,26 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Right actions — comments + upvote (ProductHunt style) */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-                      <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-9">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
-                        <span className="text-[11px] font-semibold mt-0.5">{product.comments}</span>
+                    <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                      {/* Comment icon — speech bubble */}
+                      <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-8">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span className="text-[10px] font-medium mt-0.5">{product.comments}</span>
                       </div>
-                      <div className="flex flex-col items-center justify-center w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-xl border border-[#E6E7EB] group-hover:border-[#FF5A5F] transition-colors">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
-                        <span className="text-[13px] font-bold text-[#15161A] mt-0.5">{product.likes}</span>
-                      </div>
+                      {/* Upvote button — with auth gate */}
+                      <button
+                        onClick={(e) => handleVote(e, product.slug)}
+                        className={`flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border transition-colors ${
+                          votedSlugs.has(product.slug)
+                            ? "border-[#EF3050] bg-[#EF3050]"
+                            : "border-[#E6E7EB] hover:border-[#FF5A5F]"
+                        }`}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={votedSlugs.has(product.slug) ? "#fff" : "#EF3050"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+                        <span className={`text-[12px] font-semibold mt-0.5 ${votedSlugs.has(product.slug) ? "text-white" : "text-[#15161A]"}`}>
+                          {product.likes}
+                        </span>
+                      </button>
                     </div>
                   </Link>
 
@@ -888,76 +949,23 @@ export default function ProductsPage() {
               ))}
 
               {/* Load More */}
-              <div className="flex justify-center mt-8">
-                <button
-                  onClick={() => setShowMore(!showMore)}
-                  className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors"
-                >
-                  Load more products ˅
-                </button>
-              </div>
-
-              {/* Mobile sidebar widgets */}
-              <div className="xl:hidden mt-10 space-y-6">
-                {/* Product of the Day */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0A23A"><path d="M7 3h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V3Z"/><path d="M7 4H4a3 3 0 0 0 3 4M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11v3M9 19h6l-1-3H10l-1 3Z"/></svg>
-                    Product of the Day
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-[13px] border border-[#EFEDF0] mb-3" style={{ background: "linear-gradient(135deg,#FFF9F5,#FFF4F1)" }}>
-                    <img src="https://www.google.com/s2/favicons?sz=128&domain=cursor.sh" alt="Cursor" className="w-[44px] h-[44px] rounded-[12px]" />
-                    <div>
-                      <p className="text-[14.5px] font-bold text-[#15161A]">Cursor</p>
-                      <p className="text-[12px] text-[#74778A] mt-0.5">AI-first code editor</p>
-                    </div>
-                  </div>
-                  <Link href="/products/cursor" className="flex items-center justify-center w-full py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    View Product
-                  </Link>
-                </div>
-
-                {/* Trending Searches */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17 9 11 13 15 21 7"/><path d="M15 7h6v6"/></svg>
-                    Trending Searches
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {trendingSearches.map((term) => (
-                      <span key={term} onClick={() => setSearchQuery(term)} className="px-3 py-1.5 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors" style={{ background: "#F4EFFE", color: "#5B5E68" }}>
-                        {term}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Stay ahead in AI */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-2.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 6.5 8 6 8-6"/></svg>
-                    Stay ahead in AI
-                  </div>
-                  <p className="text-[13px] text-[#74778A] leading-relaxed mb-3.5">Get weekly updates on new tools and trends.</p>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e: any) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className="w-full h-10 px-3.5 rounded-xl border border-[#E8E9EE] text-[13px] text-[#15161A] placeholder:text-[#9498A6] focus:outline-none focus:border-[#EF3050] mb-2.5"
-                  />
-                  <button onClick={() => { if (email.includes("@")) setSubscribed(true); }}
-                    className="w-full flex items-center justify-center py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: subscribed ? "#13A555" : "#EF3050", boxShadow: subscribed ? "none" : "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    {subscribed ? "✓ Subscribed" : "Subscribe"}
+              {hasMore && (
+                <div className="flex justify-center mt-8">
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50"
+                  >
+                    {loadingMore ? "Loading..." : `Load more products (${filteredProducts.length - visibleCount} remaining) ˅`}
                   </button>
                 </div>
-              </div>
+              )}
+
+              {/* Sidebar widgets */}
             </section>
           </div>
 
-          {/* Right Sidebar — aligned with Vibe Coding Tools section */}
+          {/* Right Sidebar */}
           <aside className="hidden xl:block w-[310px] flex-shrink-0 border-l border-[#EFEDF0] pl-5 pr-2 pt-0">
             {/* Spacer to align with collection banner level */}
             <div className="h-[460px]"></div>
@@ -1017,7 +1025,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Footer Links */}
-            <div className="pt-2">
+            <footer className="pt-2">
               <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
                 {["About", "Advertise", "API", "Newsletter"].map((link) => (
                   <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
@@ -1029,10 +1037,10 @@ export default function ProductsPage() {
                 ))}
               </div>
               <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
-            </div>
+            </footer>
           </aside>
         </div>
       </main>
-il    </div>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
-import TopBar from "@/components/layout/TopBar";
+import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
 // Brand icon backgrounds
 const ICON_BG: Record<string, string> = {
@@ -148,7 +149,44 @@ function GPTopBar() {
 }
 
 
-const products = [
+// Domains that are placeholders in the source data — skip favicon, use letter avatar.
+const PLACEHOLDER_DOMAINS = new Set(["theresanaiforthat.com"]);
+
+// Product logo with graceful fallback: API logoUrl → favicon → letter avatar.
+function ProductLogo({
+  domain,
+  name,
+  logoUrl,
+  className,
+}: {
+  domain: string;
+  name: string;
+  logoUrl?: string;
+  className?: string;
+}) {
+  const [errored, setErrored] = useState(false);
+  const source =
+    logoUrl ||
+    (domain && !PLACEHOLDER_DOMAINS.has(domain)
+      ? `https://www.google.com/s2/favicons?sz=128&domain=${domain}`
+      : "");
+
+  if (errored || !source) {
+    return (
+      <div
+        className={`flex items-center justify-center bg-[#1F2430] text-white font-bold ${className ?? ""}`}
+      >
+        {name?.charAt(0)?.toUpperCase() ?? "?"}
+      </div>
+    );
+  }
+
+  return (
+    <img src={source} alt={name} className={className} onError={() => setErrored(true)} />
+  );
+}
+
+const fallbackProducts = [
   { id: 1, slug: "cursor", name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", categories: ["Code", "Developer Tools"], badge: "🔥 Trending in Coding", likes: "8.3K", comments: "173", domain: "cursor.sh" },
   { id: 2, slug: "claude", name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", categories: ["Chat", "Productivity"], badge: "❤️ Most used this week", likes: "6.7K", comments: "89", domain: "claude.ai" },
   { id: 3, slug: "midjourney", name: "Midjourney", tagline: "AI image generator for creators and designers.", categories: ["Image", "Design"], badge: "⭐ Top rated in Image", likes: "5.5K", comments: "386", domain: "midjourney.com" },
@@ -211,135 +249,112 @@ const mostSearched = [
   { name: "LangChain", domain: "langchain.com" },
 ];
 
-function OrbCard({
-  website,
-  label,
-  slug,
-  style,
-  delay,
-  size = 82,
-}: {
-  website: string;
-  label: string;
-  slug: string;
-  style: React.CSSProperties;
-  delay: string;
-  size?: number;
-}) {
-  return (
-    <Link
-      href={`/products/${slug}`}
-      className="absolute flex flex-col items-center justify-center gap-2 bg-white rounded-2xl border border-[#F0F0F0] shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer transition-all duration-300 hover:-translate-y-1"
-      style={{
-        width: size,
-        height: size,
-        ...style,
-        animation: `floatY 4s ease-in-out ${delay} infinite`,
-      }}
-    >
-      <img
-        src={`https://www.google.com/s2/favicons?sz=128&domain=${website}`}
-        alt={label}
-        width={24}
-        height={24}
-        style={{ objectFit: "contain" }}
-      />
-      <span className="text-[11px] font-semibold text-[#222] text-center leading-tight px-1">
-        {label}
-      </span>
-    </Link>
-  );
-}
-
-function SearchPill({
-  name,
-  website,
-  label,
-  onClick,
-}: {
-  name: string;
-  website: string;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex-shrink-0 flex items-center gap-1.5 bg-white border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 hover:border-[#C8C8C8] hover:shadow-sm transition-all duration-200"
-    >
-      <img
-        src={`https://www.google.com/s2/favicons?sz=64&domain=${website}`}
-        alt={label}
-        width={16}
-        height={16}
-        className="flex-shrink-0"
-        style={{ objectFit: "contain" }}
-      />
-      <span className="text-[12.5px] font-semibold text-[#374151] whitespace-nowrap">
-        {label}
-      </span>
-    </button>
-  );
-}
+const heroLogos = [
+  { name: "OpenAI", domain: "openai.com", top: "10%", left: "5%" },
+  { name: "Anthropic", domain: "anthropic.com", top: "5%", left: "55%" },
+  { name: "Cursor", domain: "cursor.sh", top: "40%", left: "30%" },
+  { name: "Midjourney", domain: "midjourney.com", top: "60%", left: "0%" },
+  { name: "Perplexity", domain: "perplexity.ai", top: "55%", left: "60%" },
+];
 
 export default function ProductsPage() {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeSort, setActiveSort] = useState<"popular" | "newest">("popular");
   const [email, setEmail] = useState("");
-  const [showMore, setShowMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
-  const [apiProducts, setApiProducts] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [products, setProducts] = useState<ProductCard[]>(fallbackProducts);
+  const [votedSlugs, setVotedSlugs] = useState<Set<string>>(new Set());
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [loadingMore, setLoadingMore] = useState(false);
 
+  // Fetch live products from the backend; fall back to dummy data on failure.
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setIsLoading(true);
-        console.log("Fetching products from Cloudflare Worker API...");
-        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/products");
-        if (!res.ok) throw new Error("API failed");
-        const json = await res.json();
-        if (json.success && json.data) {
-          setApiProducts(json.data);
-          console.log(`Fetched ${json.data.length} products.`);
-        }
-      } catch (err) {
-        console.error("Failed to fetch products from API, using fallback preseeded data:", err);
-      } finally {
-        setIsLoading(false);
-      }
+    let active = true;
+    (async () => {
+      const apiProducts = await fetchApiProducts();
+      if (!active || !apiProducts) return;
+
+      // Overlay API data on matching dummy records (keeps curated likes/comments).
+      const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
+      const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
+
+      // Keep dummy-only products that the API doesn't have yet, so the page stays full.
+      const apiSlugs = new Set(apiProducts.map((a) => a.slug));
+      const dummyOnly = fallbackProducts.filter((p) => !apiSlugs.has(p.slug));
+
+      setProducts([...mapped, ...dummyOnly]);
+    })();
+    return () => {
+      active = false;
     };
-    fetchProducts();
   }, []);
 
+  // Handle upvote with auth gate
+  const handleVote = (e: React.MouseEvent, slug: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // TODO: Replace with real auth check
+    const isAuthenticated = false;
+    if (!isAuthenticated) {
+      router.push("/auth/signin?redirect=/products");
+      return;
+    }
+
+    setVotedSlugs((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      return next;
+    });
+    // TODO: Call vote endpoint — POST /api/v1/products/:slug/vote
+  };
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [activeCategory, searchQuery, activeSort]);
+
   const filteredProducts = (() => {
-    const activeProductList = apiProducts.length > 0 ? apiProducts : products;
     let list = activeCategory === "All"
-      ? activeProductList
-      : activeProductList.filter((p) => {
-          const cats = p.categories || (p.category ? [p.category] : []);
-          return cats.some((c: string) => c.toLowerCase().includes(activeCategory.toLowerCase()));
-        });
+      ? products
+      : products.filter((p) => p.categories.some((c) => c.toLowerCase().includes(activeCategory.toLowerCase())));
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter((p) => {
-        const cats = p.categories || (p.category ? [p.category] : []);
-        const tagline = p.tagline || p.description || p.about || "";
-        return p.name.toLowerCase().includes(q) || tagline.toLowerCase().includes(q) || cats.some((c: string) => c.toLowerCase().includes(q));
-      });
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
+    }
+    // Apply sort
+    if (activeSort === "newest") {
+      list = [...list].reverse();
     }
     return list;
   })();
 
+  // Paginated slice
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredProducts.length;
+
+  const handleLoadMore = () => {
+    setLoadingMore(true);
+    setTimeout(() => {
+      setVisibleCount((prev) => prev + 20);
+      setLoadingMore(false);
+    }, 300);
+  };
+
   return (
     <div className="min-h-screen bg-white font-sans">
       <style>{`
-        /* Airbnb-feel typography */
+        /* Clean typography — matching Product Hunt */
         * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-        h1, h2, h3, h4 { letter-spacing: -0.4px; color: #111827; }
-        p, span, div { letter-spacing: -0.1px; }
-        button { letter-spacing: -0.1px; font-weight: 600; }
+        h1, h2, h3, h4 { letter-spacing: -0.3px; color: #111827; }
+        p, span, div { letter-spacing: 0px; }
+        button { letter-spacing: 0px; }
 
         html, body { overflow-x: hidden; }
 
@@ -397,244 +412,253 @@ export default function ProductsPage() {
         @keyframes gpFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .gp-fade { animation: gpFade .4s ease both; }
 
-        @keyframes floatY {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-8px); }
-        }
-
         /* Smooth scroll for horizontal rows */
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
       <Sidebar />
-      <TopBar />
-      <div className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
-        <main className="w-full">
+      <GPTopBar />
+
+      <main className="lg:pl-[250px] pt-[60px]">
+        <div className="flex">
+          {/* Main Content */}
+          <div className="flex-1 min-w-0">
             {/* Hero Section */}
-            <section className="relative overflow-hidden px-4 sm:px-6 lg:px-10 py-4 lg:py-6">
-              <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6 items-center min-h-[380px]">
-                {/* ── LEFT ── */}
-                <div className="relative z-10 flex flex-col justify-center max-w-[580px]">
-                  <div
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold mb-5 tracking-wide w-fit"
-                    style={{ background: "#FEF0F0", color: "#FF5A5F" }}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A5F] inline-block animate-pulse" />
+            <section className="px-4 pt-8 pb-6 sm:px-6 sm:pt-10 sm:pb-8 lg:px-10" style={{ background: "linear-gradient(160deg, #FFFCFB 0%, #FFF6F4 50%, #FFFCFB 100%)" }}>
+              <div className="flex flex-col lg:flex-row items-center gap-8 justify-between">
+                {/* Mobile-only orbit web */}
+                <div className="lg:hidden relative w-[300px] h-[300px] mx-auto mb-2 flex-shrink-0">
+                  <svg className="absolute inset-0 w-full h-full" viewBox="0 0 420 360" style={{ zIndex: 0 }}>
+                    <circle cx="210" cy="180" r="70" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.8" />
+                    <circle cx="210" cy="180" r="110" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.65" />
+                    <circle cx="210" cy="180" r="150" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.5" />
+                    {/* Spokes — pre-calculated */}
+                    <line x1="210" y1="180" x2="360" y2="180" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="339.9" y2="105" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="285" y2="50.1" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="210" y2="30" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="135" y2="50.1" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="80.1" y2="105" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="60" y2="180" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="80.1" y2="255" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="135" y2="309.9" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="210" y2="330" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="285" y2="309.9" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="339.9" y2="255" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    {/* Inner ring (r=70) — light red */}
+                    {[[280,180],[270.6,145],[245,119.4],[210,110],[175,119.4],[149.4,145],[140,180],[149.4,215],[175,240.6],[210,250],[245,240.6],[270.6,215]].map(([x,y], i) => (
+                      <circle key={`min${i}`} cx={x} cy={y} r="2.1" fill="#F4A9B5" opacity="0.65" />
+                    ))}
+                    {/* Middle ring (r=110) — bright red */}
+                    {[[320,180],[305.3,125],[265,84.7],[210,70],[155,84.7],[114.7,125],[100,180],[114.7,235],[155,275.3],[210,290],[265,275.3],[305.3,235]].map(([x,y], i) => (
+                      <circle key={`mmid${i}`} cx={x} cy={y} r="2.7" fill="#EF3050" opacity="0.85" />
+                    ))}
+                    {/* Outer ring (r=150) — bright red */}
+                    {[[360,180],[339.9,105],[285,50.1],[210,30],[135,50.1],[80.1,105],[60,180],[80.1,255],[135,309.9],[210,330],[285,309.9],[339.9,255]].map(([x,y], i) => (
+                      <circle key={`mout${i}`} cx={x} cy={y} r="3" fill="#EF3050" opacity="0.95" />
+                    ))}
+                  </svg>
+                  {/* Red glow */}
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[120px] h-[120px] rounded-full" style={{ background: "radial-gradient(circle, rgba(239,48,80,.2) 0%, rgba(239,48,80,.06) 50%, transparent 72%)", zIndex: 1 }} />
+                  {/* White hexagon frame + red hexagon inside */}
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={{ zIndex: 3 }}>
+                    <div className="w-[76px] h-[76px] flex items-center justify-center bg-white" style={{ clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)", boxShadow: "0 10px 24px rgba(255,90,95,.15)" }}>
+                      <div className="w-[58px] h-[58px] flex items-center justify-center" style={{ background: "linear-gradient(150deg, #FF6B6F 0%, #EF3050 58%, #E0454B 100%)", clipPath: "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)", boxShadow: "0 8px 20px rgba(239,48,80,.45)" }}>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="white"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2"/></svg>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Mobile logo cards */}
+                  <div className="absolute top-[2px] left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 bg-white rounded-xl shadow-sm border border-[#F4E3E3]" style={{ zIndex: 4 }}>
+                    <img src="https://www.google.com/s2/favicons?sz=64&domain=openai.com" alt="OpenAI" className="w-5 h-5 rounded" />
+                    <span className="text-[10px] font-medium text-[#6B7280]">OpenAI</span>
+                  </div>
+                  <div className="absolute top-[75px] left-[6px] flex flex-col items-center gap-1 px-2 py-1.5 bg-white rounded-xl shadow-sm border border-[#F4E3E3]" style={{ zIndex: 4 }}>
+                    <img src="https://www.google.com/s2/favicons?sz=64&domain=anthropic.com" alt="Anthropic" className="w-5 h-5 rounded" />
+                    <span className="text-[9px] font-medium text-[#6B7280]">Anthropic</span>
+                  </div>
+                  <div className="absolute top-[75px] right-[6px] flex flex-col items-center gap-1 px-2 py-1.5 bg-white rounded-xl shadow-sm border border-[#FBD0D0]" style={{ zIndex: 4 }}>
+                    <img src="https://www.google.com/s2/favicons?sz=64&domain=cursor.sh" alt="Cursor" className="w-5 h-5 rounded" />
+                    <span className="text-[9px] font-medium text-[#6B7280]">Cursor</span>
+                  </div>
+                  <div className="absolute bottom-[6px] left-[30px] flex flex-col items-center gap-1 px-2 py-1.5 bg-white rounded-xl shadow-sm border border-[#F4E3E3]" style={{ zIndex: 4 }}>
+                    <img src="https://www.google.com/s2/favicons?sz=64&domain=midjourney.com" alt="Midjourney" className="w-5 h-5 rounded" />
+                    <span className="text-[9px] font-medium text-[#6B7280]">Midjourney</span>
+                  </div>
+                  <div className="absolute bottom-[6px] right-[30px] flex flex-col items-center gap-1 px-2 py-1.5 bg-white rounded-xl shadow-sm border border-[#F4E3E3]" style={{ zIndex: 4 }}>
+                    <img src="https://www.google.com/s2/favicons?sz=64&domain=perplexity.ai" alt="Perplexity" className="w-5 h-5 rounded" />
+                    <span className="text-[9px] font-medium text-[#6B7280]">Perplexity</span>
+                  </div>
+                </div>
+
+                {/* Hero Text */}
+                <div className="flex-1 max-w-[600px]">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold tracking-wide uppercase mb-4"
+                    style={{ background: "#FFF0F0", color: "#EF3050" }}>
+                    <span className="w-2 h-2 rounded-full bg-[#EF3050] animate-pulse" />
                     LIVE AI INTELLIGENCE
                   </div>
-
-                  <h1 className="text-[clamp(28px,4.5vw,50px)] font-black text-[#111] leading-[1.1] tracking-tight mb-4">
-                    The Global Intelligence<br />
-                    Layer <span style={{ color: "#FF5A5F" }}>for AI.</span>
+                  <h1 className="text-[36px] sm:text-[44px] lg:text-[52px] font-black leading-[1.1] text-[#111827] mb-3" style={{ letterSpacing: "-1.5px" }}>
+                    The Global Intelligence<br />Layer <span style={{ color: "#EF3050" }}>for AI.</span>
                   </h1>
-
-                  <p className="text-[15px] text-[#717171] leading-relaxed mb-7 max-w-[460px]">
-                    One graph connecting companies, founders, investors, products,
-                    funding and talent.
+                  <p className="text-[16px] sm:text-[17px] text-[#6B7280] leading-relaxed mb-6">
+                    One graph connecting companies, founders, investors, products, funding and talent.
                   </p>
 
-                  <div className="flex items-center gap-3 bg-white border border-[#EBEBEB] rounded-2xl px-4 py-3 shadow-sm hover:border-[#D0D0D0] focus-within:border-[#FF5A5F] focus-within:ring-2 focus-within:ring-[#FF5A5F]/10 transition-all max-w-[560px] mb-5">
-                    <svg width="17" height="17" fill="none" stroke="#9CA3AF" strokeWidth="1.8" viewBox="0 0 24 24" className="flex-shrink-0">
-                      <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+                  {/* Search Bar */}
+                  <div className="gp-search relative mb-4 rounded-full">
+                    {/* Search icon on the LEFT */}
+                    <svg className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="16" height="16" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24">
+                      <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
                     </svg>
                     <input
-                      suppressHydrationWarning
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search startups, products, investors, jobs and news"
-                      className="flex-1 outline-none bg-transparent text-[13px] text-[#222] placeholder-[#B0B0B0] min-w-0"
+                      placeholder="Search companies, founders, investors, products or funding rounds..."
+                      className="w-full h-12 pl-10 pr-14 rounded-full border border-[#EBEBEB] text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF] focus:outline-none transition-colors"
+                      aria-label="Search products"
                     />
+                    {/* Right arrow button on the RIGHT */}
                     <button
-                      suppressHydrationWarning
-                      className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center hover:opacity-90 transition-opacity"
-                      style={{ background: "#FF5A5F" }}
+                      className="gp-btn absolute right-1.5 top-1.5 w-9 h-9 rounded-full flex items-center justify-center"
+                      style={{ background: "#EF3050" }}
                       aria-label="Search"
                     >
-                      <svg width="15" height="15" fill="none" stroke="white" strokeWidth="2.4" viewBox="0 0 24 24">
-                        <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+                      <svg width="15" height="15" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
                       </svg>
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-2.5">
-                    <span className="text-[12px] font-semibold text-[#9CA3AF]">Most searched</span>
-                    <div className="flex items-center gap-2 flex-wrap">
+                  {/* Most Searched */}
+                  <div className="mb-1">
+                    <span className="text-[12.5px] text-[#9498A6] font-medium block mb-2.5">Most searched</span>
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       {mostSearched.map((term) => (
-                        <SearchPill
-                          key={term.name}
-                          name={term.name.toLowerCase()}
-                          website={term.domain}
-                          label={term.name}
-                          onClick={() => setSearchQuery(term.name)}
-                        />
+                        <span key={term.name} onClick={() => setSearchQuery(term.name)}
+                          className="gp-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-[#4B4E58] bg-white border border-[#E8E9EE] hover:bg-[#F9F9FB] cursor-pointer whitespace-nowrap">
+                          <img src={`https://www.google.com/s2/favicons?sz=32&domain=${term.domain}`} alt={term.name} className="w-[18px] h-[18px] rounded-[4px]" />
+                          {term.name}
+                        </span>
                       ))}
                     </div>
                   </div>
                 </div>
 
-                {/* ── RIGHT: orbital diagram ── */}
-                <div className="relative hidden lg:flex items-center justify-center w-full">
-                  <div className="relative flex-shrink-0" style={{ width: 360, height: 360 }}>
-                    {/* SVG */}
-                    <svg
-                      viewBox="0 0 360 360"
-                      width="360"
-                      height="360"
-                      className="absolute inset-0"
-                      aria-hidden="true"
-                    >
-                      <defs>
-                        <radialGradient id="bgWash" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#FF5A5F" stopOpacity="0.06" />
-                          <stop offset="100%" stopColor="#FF5A5F" stopOpacity="0" />
-                        </radialGradient>
-                        <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#FF5A5F" stopOpacity="0.30" />
-                          <stop offset="35%" stopColor="#FF5A5F" stopOpacity="0.14" />
-                          <stop offset="70%" stopColor="#FF5A5F" stopOpacity="0.05" />
-                          <stop offset="100%" stopColor="#FF5A5F" stopOpacity="0" />
-                        </radialGradient>
-                        <radialGradient id="innerGlow" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#FF5A5F" stopOpacity="0.18" />
-                          <stop offset="100%" stopColor="#FF5A5F" stopOpacity="0" />
-                        </radialGradient>
-                      </defs>
+                {/* Hero Logo Cluster — spider-web orbital matching instructor design */}
+                <div className="hidden lg:block relative w-[420px] h-[360px] flex-shrink-0 ml-auto mr-[-240px]">
+                  {/* Concentric rings + radial spokes + intersection dots */}
+                  <svg className="absolute inset-0 w-full h-full" viewBox="0 0 420 360" style={{ zIndex: 0 }}>
+                    {/* concentric circles */}
+                    <circle cx="210" cy="180" r="70" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.8" />
+                    <circle cx="210" cy="180" r="110" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.65" />
+                    <circle cx="210" cy="180" r="150" fill="none" stroke="#FBD4D4" strokeWidth="1" opacity="0.5" />
+                    {/* radial spokes — exact 30° increments, endpoints on outer ring */}
+                    <line x1="210" y1="180" x2="360" y2="180" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="339.9" y2="105" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="285" y2="50.1" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="210" y2="30" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="135" y2="50.1" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="80.1" y2="105" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="60" y2="180" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="80.1" y2="255" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="135" y2="309.9" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="210" y2="330" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="285" y2="309.9" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    <line x1="210" y1="180" x2="339.9" y2="255" stroke="#FBD4D4" strokeWidth="0.8" opacity="0.6" />
+                    {/* web intersection dots — polar grid, 12 spokes × 3 rings */}
+                    {/* inner ring (r=70) — light red */}
+                    {[[280,180],[270.6,145],[245,119.4],[210,110],[175,119.4],[149.4,145],[140,180],[149.4,215],[175,240.6],[210,250],[245,240.6],[270.6,215]].map(([x,y], i) => (
+                      <circle key={`in${i}`} cx={x} cy={y} r="2.1" fill="#F4A9B5" opacity="0.65" />
+                    ))}
+                    {/* middle ring (r=110) — bright red */}
+                    {[[320,180],[305.3,125],[265,84.7],[210,70],[155,84.7],[114.7,125],[100,180],[114.7,235],[155,275.3],[210,290],[265,275.3],[305.3,235]].map(([x,y], i) => (
+                      <circle key={`mid${i}`} cx={x} cy={y} r="2.7" fill="#EF3050" opacity="0.85" />
+                    ))}
+                    {/* outer ring (r=150) — bright red */}
+                    {[[360,180],[339.9,105],[285,50.1],[210,30],[135,50.1],[80.1,105],[60,180],[80.1,255],[135,309.9],[210,330],[285,309.9],[339.9,255]].map(([x,y], i) => (
+                      <circle key={`out${i}`} cx={x} cy={y} r="3" fill="#EF3050" opacity="0.95" />
+                    ))}
+                  </svg>
 
-                      <circle cx={180} cy={180} r="230" fill="url(#bgWash)" />
-                      <circle cx={180} cy={180} r="170" fill="url(#coreGlow)" />
-                      <circle cx={180} cy={180} r="90" fill="url(#innerGlow)" />
+                  {/* Center red glow — soft even spread behind white hex */}
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[180px] h-[180px] rounded-full" style={{ background: "radial-gradient(circle, rgba(239,48,80,.25) 0%, rgba(255,100,120,.14) 35%, rgba(255,150,160,.06) 60%, transparent 80%)", zIndex: 2 }} />
 
-                      {[40, 70, 100, 130, 160].map((r) => (
-                        <circle
-                          key={r}
-                          cx={180} cy={180} r={r}
-                          fill="none"
-                          stroke="#FF5A5F"
-                          strokeOpacity={r <= 95 ? 0.18 : 0.14}
-                          strokeWidth="0.8"
-                          strokeDasharray="5 7"
-                        />
-                      ))}
-
-                      {[-90, -18, 54, 126, 198].map((a, i) => {
-                        const end = {
-                          x: 180 + 165 * Math.cos((a * Math.PI) / 180),
-                          y: 180 + 165 * Math.sin((a * Math.PI) / 180),
-                        };
-                        return (
-                          <line
-                            key={`spoke-${i}`}
-                            x1={180} y1={180}
-                            x2={end.x} y2={end.y}
-                            stroke="#FF5A5F"
-                            strokeOpacity="0.19"
-                            strokeWidth="0.9"
-                          />
-                        );
-                      })}
-
-                      {[-90, -18, 54, 126, 198].map((a, i) => {
-                        const end = {
-                          x: 180 + 165 * Math.cos((a * Math.PI) / 180),
-                          y: 180 + 165 * Math.sin((a * Math.PI) / 180),
-                        };
-                        return (
-                          <circle
-                            key={`endpoint-${i}`}
-                            cx={end.x} cy={end.y}
-                            r="4.5"
-                            fill="#FF5A5F"
-                            fillOpacity="0.75"
-                            stroke="white"
-                            strokeWidth="1.5"
-                          />
-                        );
-                      })}
-
-                      {[
-                        { r: 55, angles: [0, 72, 144, 216, 288], size: 2.5, opacity: 0.35 },
-                        { r: 95, angles: [20, 92, 164, 236, 308, 56, 128], size: 3, opacity: 0.30 },
-                        { r: 140, angles: [10, 46, 82, 118, 190, 262, 334], size: 3, opacity: 0.25 },
-                        { r: 185, angles: [0, 36, 72, 108, 144, 216, 252, 288, 324], size: 3.5, opacity: 0.55 },
-                        { r: 225, angles: [18, 54, 90, 126, 162, 198, 234, 270, 306, 342], size: 2.5, opacity: 0.20 },
-                      ].map(({ r, angles: dotAngles, size, opacity }) =>
-                        dotAngles.map((a, i) => {
-                          const x = 180 + r * Math.cos((a * Math.PI) / 180);
-                          const y = 180 + r * Math.sin((a * Math.PI) / 180);
-                          return (
-                            <circle
-                              key={`dot-${r}-${i}`}
-                              cx={parseFloat(x.toFixed(4))} cy={parseFloat(y.toFixed(4))}
-                              r={size}
-                              fill="#FF5A5F"
-                              fillOpacity={opacity}
-                            />
-                          );
-                        })
-                      )}
-                    </svg>
-
-                    {/* Center Logo */}
-                    <div
-                      className="absolute flex items-center justify-center"
-                      style={{ left: 180, top: 180, transform: "translate(-50%, -50%)", zIndex: 20, width: 160, height: 160 }}
-                    >
-                      <svg width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-                        <path
-                          d="M80 8 L140 43 L140 117 L80 152 L20 117 L20 43 Z"
-                          fill="rgba(255,90,95,0.06)"
-                          stroke="rgba(255,90,95,0.08)"
-                          strokeWidth="1"
-                          strokeLinejoin="round"
-                        />
-                        <path
-                          d="M80 14 L134 46 L134 110 L80 142 L26 110 L26 46 Z"
-                          fill="white"
-                          stroke="rgba(255,90,95,0.08)"
-                          strokeWidth="1"
-                          strokeLinejoin="round"
-                          style={{ filter: "drop-shadow(0 4px 16px rgba(255,90,95,0.10))" }}
-                        />
-                        <path
-                          d="M80 26 L122 50 L122 98 L80 122 L38 98 L38 50 Z"
-                          fill="#FFF3F3"
-                          strokeLinejoin="round"
-                          stroke="rgba(255,90,95,0.08)"
-                          strokeWidth="1"
-                        />
-                        <path
-                          d="M80 40 L108 57 L108 91 L80 108 L52 91 L52 57 Z"
-                          fill="#FF5A5F"
-                          strokeLinejoin="round"
-                          style={{ filter: "drop-shadow(0 4px 14px rgba(255,90,95,0.40))" }}
-                        />
-                        <g transform="translate(67, 62)">
-                          <path d="M13 0L0 6.5l13 6.5 13-6.5L13 0z" fill="white" />
-                          <path d="M0 19.5l13 6.5 13-6.5M0 13l13 6.5 13-6.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-                        </g>
-                      </svg>
+                  {/* Center hexagon — white frame holding the glowing red hexagon */}
+                  <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={{ zIndex: 3, filter: "drop-shadow(0 0 20px rgba(239,48,80,.35)) drop-shadow(0 0 40px rgba(239,48,80,.15))" }}>
+                    <div className="w-[120px] h-[120px] flex items-center justify-center bg-white" style={{
+                      clipPath: "polygon(50% 3%, 90% 25%, 90% 75%, 50% 97%, 10% 75%, 10% 25%)",
+                      borderRadius: "8px",
+                      boxShadow: "0 16px 40px rgba(239,48,80,.15)",
+                    }}>
+                      <div className="w-[82px] h-[82px] flex items-center justify-center" style={{
+                        background: "linear-gradient(155deg, #FF6B6F 0%, #EF3050 45%, #E8354A 100%)",
+                        clipPath: "polygon(50% 3%, 90% 25%, 90% 75%, 50% 97%, 10% 75%, 10% 25%)",
+                        borderRadius: "6px",
+                      }}>
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                          <path d="M12 2L2 7l10 5 10-5-10-5z" fill="white" />
+                          <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" />
+                        </svg>
+                      </div>
                     </div>
+                  </div>
 
-                    {/* Orbital Cards */}
-                    <OrbCard website="openai.com" label="OpenAI" slug="openai" size={82} delay="0s" style={{ left: 139, top: -5 }} />
-                    <OrbCard website="cursor.com" label="Cursor" slug="cursor" size={82} delay="0.5s" style={{ right: -5, top: 115 }} />
-                    <OrbCard website="perplexity.ai" label="Perplexity" slug="perplexity" size={82} delay="1s" style={{ right: 20, bottom: 20 }} />
-                    <OrbCard website="midjourney.com" label="Midjourney" slug="midjourney" size={82} delay="1.5s" style={{ left: 20, bottom: 20 }} />
-                    <OrbCard website="anthropic.com" label="Anthropic" slug="anthropic" size={82} delay="2s" style={{ left: -5, top: 105 }} />
+                  {/* Logo cards positioned around the web */}
+                  {/* OpenAI — top center (horizontal pill) */}
+                  <div className="gp-orbit-logo absolute top-[6px] left-1/2 -translate-x-1/2 flex flex-row items-center gap-3 px-5 py-3.5 bg-white rounded-2xl shadow-sm" style={{ zIndex: 2, boxShadow: "0 8px 22px rgba(40,20,30,0.08)", border: "1px solid #F4E3E3" }}>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="#15161A"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+                    <span className="text-[15px] font-semibold text-[#374151]">OpenAI</span>
+                  </div>
+
+                  {/* Anthropic — upper left */}
+                  <div className="gp-orbit-logo absolute top-[104px] left-[0px] flex flex-col items-center justify-center gap-2 w-[112px] h-[104px] bg-white rounded-2xl shadow-sm" style={{ zIndex: 2, boxShadow: "0 8px 22px rgba(40,20,30,0.08)", border: "1px solid #F4E3E3" }}>
+                    <svg width="46" height="34" viewBox="0 0 56 40" fill="none"><text x="0" y="33" fontFamily="Arial, Helvetica, sans-serif" fontWeight="900" fontSize="40" fill="#15161A">A\</text></svg>
+                    <span className="text-[13px] font-medium text-[#6B7280]">Anthropic</span>
+                  </div>
+
+                  {/* Cursor — upper right (highlighted) */}
+                  <div className="gp-orbit-logo absolute top-[104px] right-[0px] flex flex-col items-center justify-center gap-2 w-[112px] h-[104px] bg-white rounded-2xl shadow-sm" style={{ zIndex: 2, boxShadow: "0 8px 24px rgba(255,90,95,.16)", border: "1.5px solid #FBD0D0" }}>
+                    <svg width="40" height="44" viewBox="0 0 48 52" fill="none">
+                      <path d="M24 2 44 13.5v25L24 50 4 38.5v-25L24 2Z" fill="#0E0E11" />
+                      <path d="M24 9 38 17 24 25 10 17 24 9Z" fill="#F4F4F5" />
+                      <path d="M10 17v18l14 8V25L10 17Z" fill="#B9BBC2" />
+                      <path d="M38 17v18l-14 8V25l14-8Z" fill="#E3E4E8" />
+                    </svg>
+                    <span className="text-[13px] font-medium text-[#6B7280]">Cursor</span>
+                  </div>
+
+                  {/* Midjourney — lower left */}
+                  <div className="gp-orbit-logo absolute bottom-[0px] left-[42px] flex flex-col items-center justify-center gap-2 w-[112px] h-[104px] bg-white rounded-2xl shadow-sm" style={{ zIndex: 2, boxShadow: "0 8px 22px rgba(40,20,30,0.08)", border: "1px solid #F4E3E3" }}>
+                    <svg width="46" height="40" viewBox="0 0 24 22" fill="none" stroke="#15161A" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 3v11" />
+                      <path d="M12 3 6 14h6V3Z" />
+                      <path d="M12 5.5 16.5 14H12V5.5Z" />
+                      <path d="M3 17c1.1-1 2.2-1 3.3 0 1.1 1 2.2 1 3.3 0 1.1-1 2.2-1 3.3 0 1.1 1 2.2 1 3.3 0 1.1-1 2.2-1 3.3 0" />
+                      <path d="M4.5 20h15" />
+                    </svg>
+                    <span className="text-[13px] font-medium text-[#6B7280]">Midjourney</span>
+                  </div>
+
+                  {/* Perplexity — lower right */}
+                  <div className="gp-orbit-logo absolute bottom-[0px] right-[42px] flex flex-col items-center justify-center gap-2 w-[112px] h-[104px] bg-white rounded-2xl shadow-sm" style={{ zIndex: 2, boxShadow: "0 8px 22px rgba(40,20,30,0.08)", border: "1px solid #F4E3E3" }}>
+                    <svg width="42" height="42" viewBox="0 0 48 48">
+                      <rect x="2" y="2" width="44" height="44" rx="13" fill="#0E0E11" />
+                      <circle cx="16" cy="16" r="2.2" fill="white" /><circle cx="24" cy="16" r="2.2" fill="white" /><circle cx="32" cy="16" r="2.2" fill="white" />
+                      <circle cx="16" cy="24" r="2.2" fill="white" /><circle cx="24" cy="24" r="2.2" fill="white" /><circle cx="32" cy="24" r="2.2" fill="white" />
+                      <circle cx="16" cy="32" r="2.2" fill="white" /><circle cx="24" cy="32" r="2.2" fill="white" /><circle cx="32" cy="32" r="2.2" fill="white" />
+                    </svg>
+                    <span className="text-[13px] font-medium text-[#6B7280]">Perplexity</span>
                   </div>
                 </div>
               </div>
             </section>
 
-            <div className="flex">
-              {/* Main Content */}
-              <div className="flex-1 min-w-0">
-
-                {/* Collection of the Week Banner — hide when searching */}
-                {!searchQuery.trim() && (
-            <section className="px-4 sm:px-6 lg:px-10 mb-6 sm:mb-8">
-              <div className="rounded-[20px] border border-[#FBE4E2] p-6 lg:p-7 flex flex-col lg:flex-row items-start lg:items-center gap-6 relative overflow-hidden"
+            {/* Collection of the Week Banner — hide when searching */}
+            {!searchQuery.trim() && (
+            <section className="px-4 sm:px-6 lg:px-8 mb-4 sm:mb-5">
+              <div className="rounded-[20px] border border-[#FBE4E2] p-4 lg:p-5 flex flex-col lg:flex-row items-start lg:items-center gap-4 relative overflow-hidden"
                 style={{ background: "linear-gradient(120deg,#FFF3F2,#FFF8F2 60%,#FFF3F4)" }}>
                 <div className="flex-1 min-w-0">
                   {/* Label with fire emoji */}
@@ -661,7 +685,7 @@ export default function ProductsPage() {
                   </div>
                 </div>
 
-                <button onClick={() => setActiveCategory("Code")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
+                <button onClick={() => router.push("/market-maps")} className="gp-btn lg:hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white" style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                   Explore Collection
                   <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </button>
@@ -711,7 +735,7 @@ export default function ProductsPage() {
                       <span className="text-[#8B4DF6] font-mono text-[12px] font-bold">&lt;/&gt;</span>
                     </div>
                   </div>
-                  <button onClick={() => setActiveCategory("Code")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
+                  <button onClick={() => router.push("/market-maps")} className="gp-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[13.5px] font-semibold text-white"
                     style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
                     Explore Collection
                     <svg width="14" height="14" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -722,20 +746,20 @@ export default function ProductsPage() {
             )}
 
             {/* Category Tabs */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-5 sm:mb-6">
+            <section className="px-4 sm:px-6 lg:px-8 mb-3 sm:mb-4">
               <div className="relative">
                 <div className="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide">
                 {categories.map((cat) => (
                   <button
                     key={cat.label}
                     onClick={() => setActiveCategory(cat.label)}
-                    className={`gp-tab flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap ${
+                    className={`gp-tab flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap ${
                       activeCategory === cat.label
-                        ? "text-[#EF3050] bg-[#FFF0F0] border border-[#EF3050]/20"
-                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB] border border-transparent"
+                        ? "text-white bg-[#EF3050]"
+                        : "text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB]"
                     }`}
                   >
-                    <span style={{ color: activeCategory === cat.label ? "#EF3050" : "#9498A6" }}>
+                    <span style={{ color: activeCategory === cat.label ? "#fff" : "#9498A6" }}>
                       {cat.svg && (
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{cat.svg}</svg>
                       )}
@@ -753,7 +777,7 @@ export default function ProductsPage() {
 
             {/* Popular Right Now — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-6 lg:px-10 mb-6 relative">
+            <section className="px-6 lg:px-8 mb-4 relative">
               <div className="flex items-center gap-2 mb-3.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF3050"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
                 <span className="text-[13px] font-bold uppercase tracking-wide text-[#15161A]">POPULAR RIGHT NOW</span>
@@ -777,7 +801,7 @@ export default function ProductsPage() {
             )}
 
             {/* Sort Bar */}
-            <section className="px-4 sm:px-6 lg:px-10 mb-4">
+            <section className="px-4 sm:px-6 lg:px-8 mb-2">
               {/* Search results indicator */}
               {searchQuery.trim() && (
                 <div className="flex items-center justify-between py-3 mb-2">
@@ -795,7 +819,7 @@ export default function ProductsPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setActiveSort("popular")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "popular" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -803,7 +827,7 @@ export default function ProductsPage() {
                   </button>
                   <button
                     onClick={() => setActiveSort("newest")}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-semibold transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                       activeSort === "newest" ? "text-[#EF3050] bg-[#FFF1F3]" : "text-[#74778A] hover:text-[#15161A]"
                     }`}
                   >
@@ -823,86 +847,72 @@ export default function ProductsPage() {
             </section>
 
             {/* Product List */}
-            <section className="px-4 sm:px-6 lg:px-10 pb-10">
-              {isLoading ? (
-                <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                  <div className="w-8 h-8 rounded-full border-4 border-[#EFEDF0] border-t-[#EF3050] animate-spin" />
-                  <span className="text-sm font-medium text-[#74778A]">Loading live products...</span>
-                </div>
-              ) : (
-                filteredProducts.map((product, index) => {
-                  const logoDomain = product.domain || (product.website ? new URL(product.website).hostname : "google.com");
-                  const logoUrl = product.logoUrl || `https://www.google.com/s2/favicons?sz=128&domain=${logoDomain}`;
-                  const tagline = product.tagline || product.description || product.about || "An AI Product.";
-                  const categoriesList = product.categories || (product.category ? [product.category] : ["AI Tool"]);
-                  
-                  const isFeatured = product.isFeatured || false;
-                  const pricingText = product.pricingModel ? `✨ ${product.pricingModel}` : "";
-                  const badgeText = product.badge || (isFeatured ? "🔥 Featured" : pricingText);
-                  
-                  const likes = product.likes || (product.confidenceScore ? `${Math.round(product.confidenceScore * 100)}% Match` : "0");
-                  const comments = product.comments || "0";
+            <section className="px-4 sm:px-6 lg:px-8 pb-8">
+              {visibleProducts.map((product, index) => (
+                <div key={product.id}>
+                  {/* Product Row */}
+                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
+                    {/* Rank */}
+                    <span className="hidden sm:block text-[14px] font-medium text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
 
-                  return (
-                    <div key={product.id}>
-                      {/* Product Row */}
-                      <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-start sm:items-center gap-3 sm:gap-4 py-3.5 border-b border-[#EFEDF0] px-1 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
-                        {/* Logo */}
-                        <div className="gp-logo flex-shrink-0">
-                          <img src={logoUrl} alt={product.name} className="w-[36px] h-[36px] sm:w-[46px] sm:h-[46px] rounded-[10px] sm:rounded-[13px] object-contain" />
-                        </div>
+                    {/* Logo */}
+                    <div className="gp-logo flex-shrink-0">
+                      <ProductLogo domain={product.domain} name={product.name} logoUrl={product.logoUrl} className="w-[40px] h-[40px] sm:w-[48px] sm:h-[48px] rounded-[12px] text-lg" />
+                    </div>
 
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5 sm:mb-1">
-                            <span className="gp-name text-[14px] sm:text-[15px] font-bold text-[#15161A]">{product.name}</span>
-                          </div>
-                          <p className="text-[12px] sm:text-[13px] text-[#74778A] mb-1.5 sm:mb-2 line-clamp-1 sm:line-clamp-none">{tagline}</p>
-                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                            {categoriesList.map((cat: string) => (
-                              <span key={cat} className="px-2.5 py-0.5 rounded-[7px] text-[11.5px] font-semibold" style={{ background: "#EEF1F8", color: "#5C6B8A" }}>
-                                {cat}
-                              </span>
-                            ))}
-                            {badgeText && (() => {
-                              const isPurple = badgeText.includes("Top rated") || badgeText.includes("Fastest growing") || badgeText.includes("Featured");
-                              return (
-                                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold"
-                                  style={isPurple ? { background: "#F1ECFE", color: "#7C3AED" } : { background: "#E7F8EF", color: "#13A555" }}>
-                                  {badgeText}
-                                </span>
-                              );
-                            })()}
-                          </div>
-                          {/* Mobile stats */}
-                          <div className="sm:hidden flex items-center gap-3 mt-1.5">
-                            <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5"><path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z"/></svg>
-                              {likes}
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      {/* Name + tagline */}
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-0.5 sm:mb-1">
+                        <span className="gp-name text-[15px] sm:text-[16px] font-semibold text-[#15161A] leading-tight">{product.name}</span>
+                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-tight line-clamp-1">{product.tagline}</span>
+                      </div>
+                      {/* Tags — dot-separated (ProductHunt style) */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {product.badge && (() => {
+                          const isPurple = product.badge.includes("Top rated") || product.badge.includes("Fastest growing");
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium"
+                              style={{ color: isPurple ? "#7C3AED" : "#13A555" }}>
+                              {product.badge}
                             </span>
-                            <span className="flex items-center gap-1 text-[12px] font-semibold text-[#5B5E68]">
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8"><path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5"/></svg>
-                              {comments}
-                            </span>
-                          </div>
-                        </div>
+                          );
+                        })()}
+                        {product.badge && product.categories.length > 0 && (
+                          <span className="text-[#D5D7DE] text-[10px]">•</span>
+                        )}
+                        {product.categories.map((cat: string, i: number) => (
+                          <span key={cat} className="inline-flex items-center text-[12px] text-[#74778A] font-normal">
+                            {i > 0 && <span className="text-[#D5D7DE] mr-1.5">·</span>}
+                            {cat}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
 
-                        {/* Stats — horizontal, hidden on mobile */}
-                        <div className="hidden sm:flex items-center gap-5 flex-shrink-0">
-                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF3050" stroke="#EF3050" strokeWidth="1.5">
-                              <path d="M12 20s-7-4.4-9.5-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.5 11c-2.5 4.6-9.5 9-9.5 9Z" />
-                            </svg>
-                            {likes}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5B5E68]">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9498A6" strokeWidth="1.8">
-                              <path d="M21 11.5a8.4 8.4 0 1 1-3.4-6.8L21 3.5v5h-5" />
-                            </svg>
-                            {comments}
-                          </div>
-                        </div>
-                      </Link>
+                    {/* Right actions — comments + upvote (ProductHunt style) */}
+                    <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                      {/* Comment icon — speech bubble */}
+                      <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-8">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span className="text-[10px] font-medium mt-0.5">{product.comments}</span>
+                      </div>
+                      {/* Upvote button — with auth gate */}
+                      <button
+                        onClick={(e) => handleVote(e, product.slug)}
+                        className={`flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border transition-colors ${
+                          votedSlugs.has(product.slug)
+                            ? "border-[#EF3050] bg-[#EF3050]"
+                            : "border-[#E6E7EB] hover:border-[#FF5A5F]"
+                        }`}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={votedSlugs.has(product.slug) ? "#fff" : "#EF3050"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+                        <span className={`text-[12px] font-semibold mt-0.5 ${votedSlugs.has(product.slug) ? "text-white" : "text-[#15161A]"}`}>
+                          {product.likes}
+                        </span>
+                      </button>
+                    </div>
+                  </Link>
 
                   {/* Sponsored Card after item 5 */}
                   {index === 4 && (
@@ -936,82 +946,29 @@ export default function ProductsPage() {
                     </div>
                   )}
                 </div>
-              );
-            })
-          )}
+              ))}
 
               {/* Load More */}
-              <div className="flex justify-center mt-8">
-                <button
-                  onClick={() => setShowMore(!showMore)}
-                  className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors"
-                >
-                  Load more products ˅
-                </button>
-              </div>
-
-              {/* Mobile sidebar widgets */}
-              <div className="xl:hidden mt-10 space-y-6">
-                {/* Product of the Day */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0A23A"><path d="M7 3h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V3Z"/><path d="M7 4H4a3 3 0 0 0 3 4M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11v3M9 19h6l-1-3H10l-1 3Z"/></svg>
-                    Product of the Day
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-[13px] border border-[#EFEDF0] mb-3" style={{ background: "linear-gradient(135deg,#FFF9F5,#FFF4F1)" }}>
-                    <img src="https://www.google.com/s2/favicons?sz=128&domain=cursor.sh" alt="Cursor" className="w-[44px] h-[44px] rounded-[12px]" />
-                    <div>
-                      <p className="text-[14.5px] font-bold text-[#15161A]">Cursor</p>
-                      <p className="text-[12px] text-[#74778A] mt-0.5">AI-first code editor</p>
-                    </div>
-                  </div>
-                  <Link href="/products/cursor" className="flex items-center justify-center w-full py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    View Product
-                  </Link>
-                </div>
-
-                {/* Trending Searches */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17 9 11 13 15 21 7"/><path d="M15 7h6v6"/></svg>
-                    Trending Searches
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {trendingSearches.map((term) => (
-                      <span key={term} onClick={() => setSearchQuery(term)} className="px-3 py-1.5 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors" style={{ background: "#F4EFFE", color: "#5B5E68" }}>
-                        {term}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Stay ahead in AI */}
-                <div className="p-5 rounded-[18px] border border-[#EFEDF0]">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-2.5">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF3050" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 6.5 8 6 8-6"/></svg>
-                    Stay ahead in AI
-                  </div>
-                  <p className="text-[13px] text-[#74778A] leading-relaxed mb-3.5">Get weekly updates on new tools and trends.</p>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e: any) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className="w-full h-10 px-3.5 rounded-xl border border-[#E8E9EE] text-[13px] text-[#15161A] placeholder:text-[#9498A6] focus:outline-none focus:border-[#EF3050] mb-2.5"
-                  />
-                  <button onClick={() => { if (email.includes("@")) setSubscribed(true); }}
-                    className="w-full flex items-center justify-center py-3 rounded-full text-[13.5px] font-semibold text-white"
-                    style={{ background: subscribed ? "#13A555" : "#EF3050", boxShadow: subscribed ? "none" : "0 8px 18px rgba(239,48,80,0.28)" }}>
-                    {subscribed ? "✓ Subscribed" : "Subscribe"}
+              {hasMore && (
+                <div className="flex justify-center mt-8">
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="px-6 py-2.5 rounded-full text-[13px] font-medium text-[#6B7280] border border-[#EBEBEB] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50"
+                  >
+                    {loadingMore ? "Loading..." : `Load more products (${filteredProducts.length - visibleCount} remaining) ˅`}
                   </button>
                 </div>
-              </div>
+              )}
+
+              {/* Sidebar widgets */}
             </section>
           </div>
 
-          {/* Right Sidebar — aligned with Vibe Coding Tools section */}
-          <aside className="hidden xl:block w-[310px] flex-shrink-0 pl-5 pr-10 pt-0">
+          {/* Right Sidebar */}
+          <aside className="hidden xl:block w-[310px] flex-shrink-0 border-l border-[#EFEDF0] pl-5 pr-2 pt-0">
+            {/* Spacer to align with collection banner level */}
+            <div className="h-[460px]"></div>
             {/* Product of the Day */}
             <div className="mb-6 p-5 rounded-[18px] border border-[#EFEDF0]" style={{ background: "var(--white, #fff)" }}>
               <div className="flex items-center gap-2 text-[14px] font-bold text-[#15161A] mb-3.5">
@@ -1068,7 +1025,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Footer Links */}
-            <div className="pt-2">
+            <footer className="pt-2">
               <div className="flex flex-wrap gap-x-5 gap-y-3 mb-3.5">
                 {["About", "Advertise", "API", "Newsletter"].map((link) => (
                   <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
@@ -1080,11 +1037,10 @@ export default function ProductsPage() {
                 ))}
               </div>
               <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
-            </div>
+            </footer>
           </aside>
         </div>
       </main>
-      </div>
     </div>
   );
 }

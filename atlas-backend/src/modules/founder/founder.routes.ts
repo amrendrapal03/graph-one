@@ -18,6 +18,26 @@ export const founderRoutes = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 founderRoutes.get('/', listFoundersHandler)
 founderRoutes.post('/', createFounderHandler)
+founderRoutes.get('/search', async (c) => {
+  const prisma = c.var.prisma;
+  const q = c.req.query('q') || '';
+
+  if (q.trim().length < 2) {
+    return c.json([]);
+  }
+
+  const results = await prisma.$queryRaw`
+    SELECT id, "fullName" as name, slug, "currentRole", bio
+    FROM "founders"
+    WHERE search_vector @@ plainto_tsquery('english', ${q})
+      AND "publishedAt" IS NOT NULL
+    ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+    LIMIT 10;
+  `;
+
+  return c.json(results);
+});
+
 founderRoutes.get('/:slug/startups', getFounderStartupsHandler)
 founderRoutes.get('/:slug', getFounderHandler)
 founderRoutes.patch('/:slug', updateFounderHandler)

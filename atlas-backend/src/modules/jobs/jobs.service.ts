@@ -1,4 +1,5 @@
 import { PrismaClient, Prisma, JobStatus } from '@prisma/client'
+import type { IngestedJobResponse, SimilarJob } from './jobs.types.js'
 
 interface JobFilters {
   keyword?: string
@@ -95,18 +96,7 @@ export class JobsService {
         orderBy: { postedAt: 'desc' },
         include: {
           startup: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              logoUrl: true,
-              websiteUrl: true,
-              totalFundingUsd: true,
-              companyStage: true,
-              employeeRange: true,
-              status: true,
-              isActivelyHiring: true
-            }
+            select: { id: true, name: true, slug: true, logoUrl: true, websiteUrl: true, totalFundingUsd: true, companyStage: true, employeeRange: true, status: true, isActivelyHiring: true }
           },
           location: {
             select: { id: true, slug: true, city: true, region: true, country: true }
@@ -197,7 +187,15 @@ export class JobsService {
     }
   }
 
-  static async getJobBySlug(prisma: PrismaClient, slug: string) {
+  /**
+   * Fetches a job by its slug, including startup, location, and category relations,
+   * and computes description_is_real.
+   *
+   * @param prisma The Prisma Client instance.
+   * @param slug The job slug.
+   * @returns The job object with computed description_is_real, or null if not found.
+   */
+  static async getJobBySlug(prisma: PrismaClient, slug: string): Promise<IngestedJobResponse | null> {
     const job = await prisma.job.findUnique({
       where: { slug },
       include: {
@@ -212,7 +210,19 @@ export class JobsService {
             companyStage: true,
             employeeRange: true,
             status: true,
-            isActivelyHiring: true
+            description: true,
+            tagline: true,
+            employeeCount: true,
+            stage: true,
+            topInvestors: true,
+            isActivelyHiring: true,
+            recruiterLastActiveAt: true,
+            hqLocation: {
+              select: {
+                city: true,
+                country: true
+              }
+            }
           }
         },
         location: {
@@ -236,35 +246,265 @@ export class JobsService {
 
     if (!job) return null
 
+    const description_is_real = !!(job.description && job.description.trim().length > 0)
+
+    const rawStartup = job.startup
+
     let totalFunding: string | null = null
     let latestRound: { amount: string | null; type: string; date: string | null } | null = null
 
-    if (job.startup) {
-      const aggregate = await prisma.fundingRound.aggregate({
-        where: { startupId: job.startup.id },
-        _sum: { amountUsd: true }
+    if (rawStartup) {
+      const roundCount = await prisma.fundingRound.count({
+        where: { startupId: rawStartup.id }
       })
-      totalFunding = aggregate._sum.amountUsd?.toString() ?? null
+      if (roundCount > 0) {
+        const aggregate = await prisma.fundingRound.aggregate({
+          where: { startupId: rawStartup.id },
+          _sum: {
+            amountUsd: true
+          }
+        })
+        const total = aggregate._sum.amountUsd ?? 0n
+        totalFunding = total.toString()
+      }
 
-      const latest = await prisma.fundingRound.findFirst({
-        where: { startupId: job.startup.id },
+      const latestRounds = await prisma.fundingRound.findMany({
+        where: { startupId: rawStartup.id },
         orderBy: { announcedAt: { sort: 'desc', nulls: 'last' } },
-        select: { roundType: true, amountUsd: true, announcedAt: true }
+        take: 1,
+        select: {
+          roundType: true,
+          amountUsd: true,
+          announcedAt: true,
+        }
       })
-      latestRound = latest ? {
-        amount: latest.amountUsd?.toString() ?? null,
-        type: latest.roundType,
-        date: latest.announcedAt ? new Date(latest.announcedAt).toISOString() : null
-      } : null
+
+      if (latestRounds.length > 0) {
+        const firstRound = latestRounds[0]
+        if (firstRound) {
+          latestRound = {
+            amount: firstRound.amountUsd ? firstRound.amountUsd.toString() : null,
+            type: firstRound.roundType,
+            date: firstRound.announcedAt ? new Date(firstRound.announcedAt).toISOString() : null,
+          }
+        }
+      }
     }
+
+    const startupProfile = rawStartup ? {
+      id: rawStartup.id,
+      slug: rawStartup.slug,
+      name: rawStartup.name,
+      logo_url: rawStartup.logoUrl ?? null,
+      description: rawStartup.description ?? null,
+      tagline: rawStartup.tagline ?? null,
+      employee_range: rawStartup.employeeRange ?? rawStartup.employeeCount?.toString() ?? null,
+      stage: (rawStartup.stage as 'early' | 'growth' | 'scale' | 'public' | null) ?? null,
+      website_url: rawStartup.websiteUrl ?? null,
+      total_funding_usd: rawStartup.totalFundingUsd ?? null,
+      hq_location: rawStartup.hqLocation ? {
+        name: rawStartup.hqLocation.city ?? '',
+        country_code: rawStartup.hqLocation.country
+      } : null,
+      isActivelyHiring: rawStartup.isActivelyHiring ?? false,
+      top_investors: Array.isArray(rawStartup.topInvestors) ? (rawStartup.topInvestors as string[]) : [],
+      recruiter_last_active_at: rawStartup.recruiterLastActiveAt
+        ? rawStartup.recruiterLastActiveAt.toISOString()
+        : null,
+      totalFunding,
+      latestRound
+    } : null
+
+    // Compute recruiter_is_active in the service layer (B12).
+    // The 14-day window is enforced server-side — frontend only reads the boolean.
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    const recruiter_is_active = rawStartup?.recruiterLastActiveAt
+      ? rawStartup.recruiterLastActiveAt >= fourteenDaysAgo
+      : false
 
     return {
       ...job,
-      startup: job.startup ? {
-        ...job.startup,
-        totalFunding,
-        latestRound
-      } : null
+      description_is_real,
+      recruiter_is_active,
+      startup: startupProfile
     }
+  }
+
+  /**
+   * Retrieves similar jobs based on same role family or same company.
+   * Excludes the current job itself and only returns active, non-expired jobs.
+   * Prioritizes jobs matching both criteria first, then role family, then company.
+   *
+   * // TODO: replace with vector embedding similarity when LLM layer is available (see Atlas roadmap)
+   *
+   * @param prisma The Prisma Client instance.
+   * @param jobId The current job ID.
+   * @param limit The maximum number of similar jobs to return.
+   * @returns An array of similar jobs, or null if the current job does not exist.
+   */
+  static async getSimilarJobs(
+    prisma: PrismaClient,
+    jobId: string,
+    limit: number
+  ): Promise<SimilarJob[] | null> {
+    // 1. Fetch the target job to get its roleFamily and startupId
+    const targetJob = await prisma.job.findUnique({
+      where: { id: jobId },
+      select: { id: true, roleFamily: true, startupId: true }
+    })
+
+    if (!targetJob) return null
+
+    // 2. Fetch potential similar jobs in a single query
+    const now = new Date()
+    const candidates = await prisma.job.findMany({
+      where: {
+        id: { not: jobId },
+        status: JobStatus.ACTIVE,
+        AND: [
+          {
+            OR: [
+              { expiresAt: { gt: now } },
+              { expiresAt: null }
+            ]
+          },
+          {
+            OR: [
+              ...(targetJob.roleFamily ? [{ roleFamily: { equals: targetJob.roleFamily, mode: 'insensitive' as const } }] : []),
+              ...(targetJob.startupId ? [{ startupId: targetJob.startupId }] : [])
+            ]
+          }
+        ]
+      },
+      include: {
+        startup: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            logoUrl: true
+          }
+        },
+        location: {
+          select: {
+            city: true,
+            country: true
+          }
+        }
+      },
+      orderBy: {
+        postedAt: 'desc'
+      }
+    })
+
+    // 3. Classify match reasons and assign priority
+    const mapped = candidates.map(j => {
+      const matchesRoleFamily = targetJob.roleFamily && j.roleFamily?.toLowerCase() === targetJob.roleFamily.toLowerCase()
+      const matchesCompany = targetJob.startupId && j.startupId === targetJob.startupId
+
+      let match_reason: 'same_role_family' | 'same_company' | 'same_role_family_and_company' = 'same_role_family'
+      let priority = 1
+
+      if (matchesRoleFamily && matchesCompany) {
+        match_reason = 'same_role_family_and_company'
+        priority = 3
+      } else if (matchesRoleFamily) {
+        match_reason = 'same_role_family'
+        priority = 2
+      } else if (matchesCompany) {
+        match_reason = 'same_company'
+        priority = 1
+      }
+
+      return {
+        id: j.id,
+        slug: j.slug,
+        title: j.title,
+        role_family: j.roleFamily,
+        seniority: j.seniority,
+        is_remote: j.isRemote,
+        posted_at: j.postedAt.toISOString(),
+        startup: j.startup ? {
+          id: j.startup.id,
+          slug: j.startup.slug,
+          name: j.startup.name,
+          logo_url: j.startup.logoUrl ?? null
+        } : null,
+        location: j.location ? {
+          name: j.location.city ?? '',
+          country_code: j.location.country
+        } : null,
+        match_reason,
+        _priority: priority,
+        _postedAtTime: j.postedAt.getTime()
+      }
+    })
+
+    // 4. Sort: Priority descending, then postedAt descending
+    mapped.sort((a, b) => {
+      if (b._priority !== a._priority) {
+        return b._priority - a._priority
+      }
+      return b._postedAtTime - a._postedAtTime
+    })
+
+    // 5. Remove helper properties and limit results
+    return mapped
+      .slice(0, limit)
+      .map(({ _priority, _postedAtTime, ...cleanJob }) => cleanJob)
+  }
+
+  /**
+   * Increments view_count by 1 for the given job ID.
+   * No auth required — call on every public job detail page load.
+   *
+   * @param prisma - PrismaClient instance
+   * @param jobId  - The job UUID to increment
+   * @returns true if updated, false if job not found
+   */
+  static async trackJobView(prisma: PrismaClient, jobId: string): Promise<boolean> {
+    try {
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { viewCount: { increment: 1 } },
+      })
+      return true
+    } catch {
+      // PrismaClientKnownRequestError P2025 = record not found
+      return false
+    }
+  }
+
+  /**
+   * Increments apply_click_count by 1 for the given job ID.
+   * No auth required — call when user clicks "Apply" on a job.
+   *
+   * @param prisma - PrismaClient instance
+   * @param jobId  - The job UUID to increment
+   * @returns true if updated, false if job not found
+   */
+  static async trackApplyClick(prisma: PrismaClient, jobId: string): Promise<boolean> {
+    try {
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { applyClickCount: { increment: 1 } },
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Manually triggers the trending-score computation job.
+   * Intended for admin use via POST /api/v1/admin/jobs/compute-trending.
+   * The same function is called by the daily cron scheduler.
+   *
+   * @param prisma - PrismaClient instance
+   * @returns TrendingComputeResult
+   */
+  static async triggerComputeTrending(prisma: PrismaClient) {
+    const { computeTrendingJobs } = await import('../../jobs/compute-trending.job.js')
+    return computeTrendingJobs(prisma)
   }
 }

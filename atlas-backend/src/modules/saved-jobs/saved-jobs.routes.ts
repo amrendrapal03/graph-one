@@ -36,10 +36,10 @@ savedJobsApp.post('/', zValidator('json', saveJobSchema), async (c) => {
         409
       )
     }
-    if (error.message === 'JOB_NOT_FOUND' || error.code === 'JOB_NOT_FOUND') {
+    if (error.message === 'INVALID_JOB_ID' || error.code === 'INVALID_JOB_ID') {
       return c.json(
-        { success: false, error: { code: 'JOB_NOT_FOUND', message: 'Job not found' } },
-        404
+        { success: false, error: { code: 'INVALID_JOB_ID', message: 'Job ID does not exist' } },
+        422
       )
     }
     throw error

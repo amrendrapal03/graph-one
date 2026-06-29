@@ -4,8 +4,7 @@ datasource db {
 }
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 model Startup {
@@ -25,7 +24,13 @@ model Startup {
   hqLocationId        String?
   primaryCategoryId   String?
   status              String?
+  description         String?
+  tagline             String?
+  employeeCount       Int?
+  stage               String?
+  topInvestors        Json?
   isActivelyHiring    Boolean   @default(false)
+  recruiterLastActiveAt DateTime?
   dataQualityScore    Float?
   profileCompleteness Float?
   lastVerifiedAt      DateTime?
@@ -42,8 +47,11 @@ model Startup {
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
 
+  search_vector    Unsupported("tsvector")?
+
   @@index([primaryCategoryId])
   @@index([hqLocationId])
+  @@index([search_vector], type: Gin)
 }
 
 enum NewsArticleStatus {
@@ -340,6 +348,7 @@ model Job {
   roleFamily String?
   seniority  String?
   status     JobStatus @default(ACTIVE)
+  description String?
 
   salaryMinUsd Int?
   salaryMaxUsd Int?
@@ -365,14 +374,25 @@ model Job {
 
   savedJobs   SavedJob[]
 
+  // HOT badge / trending signal (B11)
+  isTrending      Boolean @default(false)
+  trendingScore   Float?
+  viewCount       Int     @default(0)
+  applyClickCount Int     @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  search_vector Unsupported("tsvector")?
 
   @@index([startupId])
   @@index([roleFamily])
   @@index([isRemote])
   @@index([status])
   @@index([postedAt])
+  @@index([isTrending])
+  @@index([trendingScore])
+  @@index([search_vector], type: Gin)
 }
 
 model DuplicateCandidate {
@@ -418,9 +438,12 @@ model NewsArticle {
   comments    NewsComment[]
   votes       NewsArticleVote[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([status])
   @@index([publishedAt])
   @@index([contentHash])
+  @@index([search_vector], type: Gin)
   @@map("news_articles")
 }
 
@@ -626,9 +649,12 @@ model Investor {
   portfolioEntries      InvestorPortfolio[]
   fundingParticipations FundingParticipant[]
 
+  search_vector         Unsupported("tsvector")?
+
   @@index([investorType])
   @@index([hqLocationId])
   @@index([dataQualityScore])
+  @@index([search_vector], type: Gin)
   @@map("investors")
 }
 
@@ -704,9 +730,12 @@ model Founder {
   location     Location?        @relation(fields: [locationId], references: [id])
   startupLinks StartupFounder[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([locationId])
   @@index([dataQualityScore])
   @@index([fullName])
+  @@index([search_vector], type: Gin)
   @@map("founders")
 }
 
@@ -732,39 +761,53 @@ model StartupFounder {
 }
 
 model Product {
-  id              String        @id @default(cuid())
-  startupId       String
-  sourceId        String?
-  name            String
-  slug            String        @unique
-  description     String?       @db.Text
-  about           String?       @db.Text
-  website         String?
-  logoUrl         String?
-  category        String?
-  pricingModel    PricingModel?
-  launchDate      DateTime?
-  screenshotUrls  String[]
-  features        String[]
-  sourceUrl       String?
-  confidenceScore Float?
-  rawValues       Json?
-  isVerified      Boolean       @default(false)
-  isFeatured      Boolean       @default(false)
-  deletedAt       DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  startupId        String
+  sourceId         String?
+  name             String
+  slug             String        @unique
+  description      String?       @db.Text
+  about            String?       @db.Text
+  website          String?
+  logoUrl          String?
+  category         String?
+  displayCategory  String?
+  pricingModel     PricingModel?
+  launchDate       DateTime?
+  screenshotUrls   String[]
+  features         String[]
+  useCases         String[]      @default([])
+  sourceUrl        String?
+  confidenceScore  Float?
+  savesCount       Int           @default(0)
+  likesCount       Int           @default(0)
+  commentsCount    Int           @default(0)
+  trendingRank     Int?
+  collectionsCount Int           @default(0)
+  twitterUrl       String?
+  linkedinUrl      String?
+  rawValues        Json?
+  isVerified       Boolean       @default(false)
+  isFeatured       Boolean       @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   startup          Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
   source           Source?              @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   alternativesFrom ProductAlternative[] @relation("ProductFrom")
   alternativesTo   ProductAlternative[] @relation("ProductTo")
 
+  search_vector    Unsupported("tsvector")?
+
   @@index([startupId])
   @@index([sourceId])
   @@index([category])
+  @@index([displayCategory])
   @@index([pricingModel])
+  @@index([trendingRank])
   @@index([deletedAt])
+  @@index([search_vector], type: Gin)
   @@map("products")
 }
 

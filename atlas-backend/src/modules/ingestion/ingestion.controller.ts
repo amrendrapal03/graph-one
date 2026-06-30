@@ -641,16 +641,40 @@ export async function submitCrawlerRecordHandler(
         console.log(`[Ingestion] Auto-created stub startup: ${content.company}`)
       }
 
-      // Dedup by sourceUrl
+      // Check for existing job by sourceUrl
       const existingJob = await prisma.job.findFirst({
         where: { sourceUrl: content.source_url }
       })
 
       if (existingJob) {
-        return c.json({ success: true, action: 'skipped_duplicate', job_id: existingJob.id })
+        // Update the existing job with fresh data
+        const updatedJob = await prisma.job.update({
+          where: { id: existingJob.id },
+          data: {
+            title: content.title,
+            roleFamily: content.role_family ?? null,
+            seniority: content.seniority ?? null,
+            isRemote: content.is_remote ?? false,
+            salaryMinUsd: content.salary_min_usd ?? null,
+            salaryMaxUsd: content.salary_max_usd ?? null,
+            startupId: startup.id,
+            postedAt: content.date ? new Date(content.date) : existingJob.postedAt,
+            status: 'ACTIVE',
+            description: content.description ?? existingJob.description,
+          }
+        })
+
+        return c.json({
+          success: true,
+          record_type: 'JOB',
+          action: 'job_updated',
+          job_id: updatedJob.id,
+          source_id: dbSource.id,
+          claims_count: 0,
+        })
       }
 
-      // Generate slug
+      // Generate slug for new job
       const jobSlug = `${content.title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -659,7 +683,7 @@ export async function submitCrawlerRecordHandler(
           .replace(/[^a-z0-9]+/g, '-')
           .slice(0, 20)}-${Date.now()}`
 
-      // Store job
+      // Store new job
       const job = await prisma.job.create({
         data: {
           slug: jobSlug,
@@ -674,8 +698,7 @@ export async function submitCrawlerRecordHandler(
           postedAt: content.date ? new Date(content.date) : new Date(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
           status: 'ACTIVE',
-          // TODO D4: scraper must populate description field with full HTML/markdown from source job posting URL
-          description: (content as any).description ?? null,
+          description: content.description ?? null,
         }
       })
 

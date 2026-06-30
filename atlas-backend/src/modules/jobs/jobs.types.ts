@@ -19,6 +19,13 @@ export interface IngestedJobResponse extends Job {
     isActivelyHiring: boolean;
     top_investors: string[];
     recruiter_last_active_at: string | null;
+    founders: {
+      fullName: string;
+      slug: string;
+      currentRole: string | null;
+      linkedinUrl: string | null;
+      location: { city: string | null; country: string | null } | null;
+    }[];
     totalFunding: string | null;
     latestRound: { amount: string | null; type: string; date: string | null } | null;
   } | null;

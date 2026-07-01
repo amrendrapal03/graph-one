@@ -11,9 +11,9 @@ export class CategoriesService {
         orderBy: { name: 'asc' },
         include: {
           _count: {
-            select: { 
-              startups: true, 
-              jobs: { where: { status: JobStatus.ACTIVE } } 
+            select: {
+              startups: true,
+              jobs: { where: { status: JobStatus.ACTIVE } }
             }
           }
         }

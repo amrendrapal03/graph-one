@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { PrismaClient } from "@prisma/client";
 import type {
   AuthRepository,
@@ -14,6 +15,18 @@ import type { AuthNotification, PasswordResetPayload } from "../src/modules/auth
 import { ModuleError } from "../src/modules/admin-review/errors.js";
 import type { Env } from "../src/config/db.js";
 import { UserRole,UserPlan} from "@prisma/client";
+
+interface SuccessResponse<T> {
+  data: T;
+}
+
+interface ErrorResponse {
+  error: {
+    code: string;
+    message?: string;
+    details?: unknown;
+  };
+}
 
 const FROZEN_TIME = new Date("2026-06-18T00:00:00.000Z");
 let now: Date;
@@ -168,7 +181,7 @@ function buildTestApp(repo: AuthRepository, notification?: AuthNotification) {
             ...(error.details === undefined ? {} : { details: error.details }),
           },
         },
-        error.statusCode as any,
+        error.statusCode as ContentfulStatusCode,
       );
     }
     throw error;
@@ -215,7 +228,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(201);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ user: { id: string; email: string }; sessionToken: string }>;
     expect(body.data.user.email).toBe("alice@example.com");
     expect(body.data.user.id).toBe("user-1");
     expect(typeof body.data.sessionToken).toBe("string");
@@ -236,7 +249,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(409);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("USER_ALREADY_EXISTS");
     expect(vi.mocked(repo.createUser)).not.toHaveBeenCalled();
   });
@@ -253,7 +266,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ user: { email: string }; sessionToken: string }>;
     expect(body.data.user.email).toBe("alice@example.com");
     expect(typeof body.data.sessionToken).toBe("string");
     expect(vi.mocked(repo.createSession)).toHaveBeenCalledOnce();
@@ -276,7 +289,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(401);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("INVALID_CREDENTIALS");
     expect(vi.mocked(repo.createSession)).not.toHaveBeenCalled();
   });
@@ -292,7 +305,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ user: { id: string; email: string } }>;
     expect(body.data.user.id).toBe("user-1");
     expect(body.data.user.email).toBe("alice@example.com");
   });
@@ -308,7 +321,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ message: string }>;
     expect(body.data.message).toBe("Logged out.");
     expect(vi.mocked(repo.deleteSession)).toHaveBeenCalledWith("session-1");
   });
@@ -328,11 +341,11 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ sessions: Array<{ id: string; tokenHash?: string }> }>;
     expect(body.data.sessions).toHaveLength(2);
-    expect(body.data.sessions[0].id).toBe("session-1");
-    expect(body.data.sessions[1].id).toBe("session-2");
-    expect(body.data.sessions[0].tokenHash).toBeUndefined();
+    expect(body.data.sessions[0]!.id).toBe("session-1");
+    expect(body.data.sessions[1]!.id).toBe("session-2");
+    expect(body.data.sessions[0]!.tokenHash).toBeUndefined();
     expect(vi.mocked(repo.listSessionsByUserId)).toHaveBeenCalledWith("user-1");
   });
 
@@ -349,7 +362,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ message: string }>;
     expect(body.data.message).toBe("Session revoked.");
     expect(vi.mocked(repo.deleteSession)).toHaveBeenCalledWith("session-2");
   });
@@ -367,7 +380,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(401);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("UNAUTHORIZED");
   });
 
@@ -386,7 +399,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(401);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("UNAUTHORIZED");
   });
 
@@ -405,7 +418,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ message: string }>;
     expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
     expect(vi.mocked(repo.createPasswordResetToken)).toHaveBeenCalledOnce();
     expect(vi.mocked(notification.sendPasswordReset)).toHaveBeenCalledOnce();
@@ -429,7 +442,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ message: string }>;
     expect(body.data.message).toBe("If the account exists, a reset link has been sent.");
     expect(vi.mocked(repo.createPasswordResetToken)).not.toHaveBeenCalled();
     expect(vi.mocked(notification.sendPasswordReset)).not.toHaveBeenCalled();
@@ -448,7 +461,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as SuccessResponse<{ message: string }>;
     expect(body.data.message).toBe("Password has been reset successfully.");
     expect(vi.mocked(repo.consumePasswordResetToken)).toHaveBeenCalledWith(
       "reset-1",
@@ -468,7 +481,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(400);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
     expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });
@@ -487,7 +500,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(400);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
     expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });
@@ -506,7 +519,7 @@ describe("auth routes", () => {
     });
 
     expect(response.status).toBe(400);
-    const body = (await response.json()) as any;
+    const body = (await response.json()) as ErrorResponse;
     expect(body.error.code).toBe("INVALID_RESET_TOKEN");
     expect(vi.mocked(repo.consumePasswordResetToken)).not.toHaveBeenCalled();
   });

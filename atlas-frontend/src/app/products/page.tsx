@@ -1,9 +1,9 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
-import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
+import { fetchApiProducts, searchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
 // Brand icon backgrounds
 const ICON_BG: Record<string, string> = {
@@ -186,37 +186,37 @@ function ProductLogo({
   );
 }
 
-const fallbackProducts = [
-  { id: 1, slug: "cursor", name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", categories: ["Code", "Developer Tools"], badge: "🔥 Trending in Coding", likes: "8.3K", comments: "173", domain: "cursor.sh" },
-  { id: 2, slug: "claude", name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", categories: ["Chat", "Productivity"], badge: "❤️ Most used this week", likes: "6.7K", comments: "89", domain: "claude.ai" },
-  { id: 3, slug: "midjourney", name: "Midjourney", tagline: "AI image generator for creators and designers.", categories: ["Image", "Design"], badge: "⭐ Top rated in Image", likes: "5.5K", comments: "386", domain: "midjourney.com" },
-  { id: 4, slug: "chatgpt", name: "ChatGPT", tagline: "Conversational AI for any question or task.", categories: ["Chat", "Artificial Intelligence"], badge: "❤️ Most used this week", likes: "5.1K", comments: "341", domain: "chat.openai.com" },
-  { id: 5, slug: "runway", name: "Runway", tagline: "AI video creation platform for everyone.", categories: ["Video", "Audio"], badge: "⬆️ Fastest growing", likes: "3.9K", comments: "210", domain: "runwayml.com" },
-  { id: 6, slug: "elevenlabs", name: "ElevenLabs", tagline: "AI voice synthesis and audio tools.", categories: ["Voice", "Audio"], badge: "🔥 Trending in Voice", likes: "3.2K", comments: "175", domain: "elevenlabs.io" },
-  { id: 7, slug: "perplexity", name: "Perplexity", tagline: "AI search engine for real-time answers.", categories: ["Search", "Productivity"], badge: "❤️ Most used this week", likes: "2.9K", comments: "144", domain: "perplexity.ai" },
-  { id: 8, slug: "notion-ai", name: "Notion AI", tagline: "AI notes, docs and knowledge workspace.", categories: ["Productivity", "Writing"], badge: "", likes: "2.6K", comments: "128", domain: "notion.so" },
-  { id: 9, slug: "descript", name: "DescriptAI", tagline: "Edit audio & video like a doc.", categories: ["Video", "Audio"], badge: "", likes: "2.3K", comments: "98", domain: "descript.com" },
-  { id: 10, slug: "canva-ai", name: "Canva AI", tagline: "Design anything with AI, together.", categories: ["Design", "Productivity"], badge: "", likes: "2.1K", comments: "86", domain: "canva.com" },
-  { id: 11, slug: "github-copilot", name: "GitHub Copilot", tagline: "AI pair programmer that suggests code in real time.", categories: ["Code", "Developer Tools"], badge: "🔥 Trending in Coding", likes: "7.8K", comments: "412", domain: "github.com" },
-  { id: 12, slug: "stable-diffusion", name: "Stable Diffusion", tagline: "Open-source AI image generation model.", categories: ["Image", "Design"], badge: "", likes: "4.2K", comments: "267", domain: "stability.ai" },
-  { id: 13, slug: "sora", name: "Sora", tagline: "AI video generation from text prompts by OpenAI.", categories: ["Video", "Agents"], badge: "⬆️ Fastest growing", likes: "4.8K", comments: "523", domain: "openai.com" },
-  { id: 14, slug: "gemini", name: "Google Gemini", tagline: "Multimodal AI model by Google for text, code, and images.", categories: ["Chat", "Agents"], badge: "❤️ Most used this week", likes: "4.5K", comments: "198", domain: "gemini.google.com" },
-  { id: 15, slug: "dall-e", name: "DALL·E 3", tagline: "Generate images from natural language descriptions.", categories: ["Image", "Artificial Intelligence"], badge: "", likes: "3.8K", comments: "245", domain: "openai.com" },
-  { id: 16, slug: "suno", name: "Suno", tagline: "Generate full songs with vocals and instruments from text.", categories: ["Voice", "Audio"], badge: "🔥 Trending in Voice", likes: "3.1K", comments: "189", domain: "suno.com" },
-  { id: 17, slug: "devin", name: "Devin", tagline: "Autonomous AI software engineer that codes, tests, and deploys.", categories: ["Code", "Agents"], badge: "⬆️ Fastest growing", likes: "5.2K", comments: "634", domain: "cognition.ai" },
-  { id: 18, slug: "v0", name: "v0 by Vercel", tagline: "Generate production-ready UI from text prompts.", categories: ["Code", "Design"], badge: "🔥 Trending in Coding", likes: "4.1K", comments: "312", domain: "v0.dev" },
-  { id: 19, slug: "figma-ai", name: "Figma AI", tagline: "AI design tools built into Figma for faster workflows.", categories: ["Design", "Productivity"], badge: "", likes: "2.8K", comments: "156", domain: "figma.com" },
-  { id: 20, slug: "grammarly", name: "Grammarly", tagline: "AI writing assistant for grammar, tone, and clarity.", categories: ["Productivity", "Writing"], badge: "", likes: "3.4K", comments: "201", domain: "grammarly.com" },
-  { id: 21, slug: "jasper", name: "Jasper", tagline: "AI platform for marketing content and brand copy.", categories: ["Productivity", "Writing"], badge: "", likes: "1.9K", comments: "87", domain: "jasper.ai" },
-  { id: 22, slug: "synthesia", name: "Synthesia", tagline: "Create AI avatar videos in minutes, no camera needed.", categories: ["Video", "Productivity"], badge: "", likes: "2.4K", comments: "134", domain: "synthesia.io" },
-  { id: 23, slug: "heygen", name: "HeyGen", tagline: "AI video generation with talking avatars for business.", categories: ["Video", "Productivity"], badge: "", likes: "2.0K", comments: "98", domain: "heygen.com" },
-  { id: 24, slug: "lindy", name: "Lindy AI", tagline: "Build AI agents that handle email, scheduling, and workflows.", categories: ["Agents", "Productivity"], badge: "⬆️ Fastest growing", likes: "1.6K", comments: "67", domain: "lindy.ai" },
-  { id: 25, slug: "replit", name: "Replit AI", tagline: "AI coding assistant built into the Replit cloud IDE.", categories: ["Code", "Developer Tools"], badge: "", likes: "2.7K", comments: "156", domain: "replit.com" },
-  { id: 26, slug: "pika", name: "Pika", tagline: "Turn text or images into short stylized video clips.", categories: ["Video", "Image"], badge: "", likes: "1.8K", comments: "94", domain: "pika.art" },
-  { id: 27, slug: "copy-ai", name: "Copy.ai", tagline: "AI copywriting for emails, ads, and marketing at scale.", categories: ["Productivity", "Writing"], badge: "", likes: "1.5K", comments: "72", domain: "copy.ai" },
-  { id: 28, slug: "superhuman", name: "Superhuman", tagline: "AI-powered email client built for speed and inbox zero.", categories: ["Productivity", "Chat"], badge: "", likes: "1.9K", comments: "104", domain: "superhuman.com" },
-  { id: 29, slug: "leonardo-ai", name: "Leonardo AI", tagline: "AI image generation for game art and concept design.", categories: ["Image", "Design"], badge: "", likes: "1.7K", comments: "88", domain: "leonardo.ai" },
-  { id: 30, slug: "udio", name: "Udio", tagline: "Create original music tracks in any style with AI.", categories: ["Voice", "Audio"], badge: "", likes: "2.2K", comments: "145", domain: "udio.com" },
+const fallbackProducts: ProductCard[] = [
+  { id: 1,  slug: "cursor",           name: "Cursor",           description: "The AI-first code editor built for speed and productivity.",              category: "Code",         badge: "🔥 Trending",          likesCount: 8300,  commentsCount: 173, likes: "8.3K",  comments: "173", domain: "cursor.sh",          launchDate: "2023-03-01" },
+  { id: 2,  slug: "claude",           name: "Claude",           description: "AI assistant for thoughtful work and collaboration.",                     category: "Chat",         badge: "❤️ Most used this week", likesCount: 6700, commentsCount: 89,  likes: "6.7K",  comments: "89",  domain: "claude.ai",          launchDate: "2023-07-11" },
+  { id: 3,  slug: "midjourney",       name: "Midjourney",       description: "AI image generator for creators and designers.",                          category: "Image",        badge: "⭐ Top rated",          likesCount: 5500,  commentsCount: 386, likes: "5.5K",  comments: "386", domain: "midjourney.com",     launchDate: "2022-07-12" },
+  { id: 4,  slug: "chatgpt",          name: "ChatGPT",          description: "Conversational AI for any question or task.",                             category: "Chat",         badge: "❤️ Most used this week", likesCount: 5100, commentsCount: 341, likes: "5.1K",  comments: "341", domain: "chat.openai.com",    launchDate: "2022-11-30" },
+  { id: 5,  slug: "runway",           name: "Runway",           description: "AI video creation platform for everyone.",                                category: "Video",        badge: "⬆️ Fastest growing",    likesCount: 3900, commentsCount: 210, likes: "3.9K",  comments: "210", domain: "runwayml.com",       launchDate: "2023-02-06" },
+  { id: 6,  slug: "elevenlabs",       name: "ElevenLabs",       description: "AI voice synthesis and audio tools.",                                     category: "Voice",        badge: "🔥 Trending",          likesCount: 3200,  commentsCount: 175, likes: "3.2K",  comments: "175", domain: "elevenlabs.io",      launchDate: "2023-01-23" },
+  { id: 7,  slug: "perplexity",       name: "Perplexity",       description: "AI search engine for real-time answers.",                                 category: "Search",       badge: "❤️ Most used this week", likesCount: 2900, commentsCount: 144, likes: "2.9K",  comments: "144", domain: "perplexity.ai",      launchDate: "2022-12-07" },
+  { id: 8,  slug: "notion-ai",        name: "Notion AI",        description: "AI notes, docs and knowledge workspace.",                                 category: "Productivity", badge: "",                      likesCount: 2600,  commentsCount: 128, likes: "2.6K",  comments: "128", domain: "notion.so",          launchDate: "2023-02-22" },
+  { id: 9,  slug: "descript",         name: "DescriptAI",       description: "Edit audio & video like a doc.",                                          category: "Video",        badge: "",                      likesCount: 2300,  commentsCount: 98,  likes: "2.3K",  comments: "98",  domain: "descript.com",       launchDate: "2022-09-14" },
+  { id: 10, slug: "canva-ai",         name: "Canva AI",         description: "Design anything with AI, together.",                                      category: "Design",       badge: "",                      likesCount: 2100,  commentsCount: 86,  likes: "2.1K",  comments: "86",  domain: "canva.com",          launchDate: "2023-03-23" },
+  { id: 11, slug: "github-copilot",   name: "GitHub Copilot",   description: "AI pair programmer that suggests code in real time.",                     category: "Code",         badge: "🔥 Trending",          likesCount: 7800,  commentsCount: 412, likes: "7.8K",  comments: "412", domain: "github.com",         launchDate: "2021-10-29" },
+  { id: 12, slug: "stable-diffusion", name: "Stable Diffusion", description: "Open-source AI image generation model.",                                 category: "Image",        badge: "",                      likesCount: 4200,  commentsCount: 267, likes: "4.2K",  comments: "267", domain: "stability.ai",       launchDate: "2022-08-22" },
+  { id: 13, slug: "sora",             name: "Sora",             description: "AI video generation from text prompts by OpenAI.",                        category: "Video",        badge: "⬆️ Fastest growing",    likesCount: 4800, commentsCount: 523, likes: "4.8K",  comments: "523", domain: "openai.com",         launchDate: "2024-02-15" },
+  { id: 14, slug: "gemini",           name: "Google Gemini",    description: "Multimodal AI model by Google for text, code, and images.",               category: "Chat",         badge: "❤️ Most used this week", likesCount: 4500, commentsCount: 198, likes: "4.5K",  comments: "198", domain: "gemini.google.com",  launchDate: "2023-12-06" },
+  { id: 15, slug: "dall-e",           name: "DALL·E 3",         description: "Generate images from natural language descriptions.",                     category: "Image",        badge: "",                      likesCount: 3800,  commentsCount: 245, likes: "3.8K",  comments: "245", domain: "openai.com",         launchDate: "2023-09-20" },
+  { id: 16, slug: "suno",             name: "Suno",             description: "Generate full songs with vocals and instruments from text.",              category: "Voice",        badge: "🔥 Trending",          likesCount: 3100,  commentsCount: 189, likes: "3.1K",  comments: "189", domain: "suno.com",           launchDate: "2024-03-21" },
+  { id: 17, slug: "devin",            name: "Devin",            description: "Autonomous AI software engineer that codes, tests, and deploys.",         category: "Agents",       badge: "⬆️ Fastest growing",    likesCount: 5200, commentsCount: 634, likes: "5.2K",  comments: "634", domain: "cognition.ai",       launchDate: "2024-03-12" },
+  { id: 18, slug: "v0",               name: "v0 by Vercel",     description: "Generate production-ready UI from text prompts.",                         category: "Code",         badge: "🔥 Trending",          likesCount: 4100,  commentsCount: 312, likes: "4.1K",  comments: "312", domain: "v0.dev",             launchDate: "2023-11-01" },
+  { id: 19, slug: "figma-ai",         name: "Figma AI",         description: "AI design tools built into Figma for faster workflows.",                  category: "Design",       badge: "",                      likesCount: 2800,  commentsCount: 156, likes: "2.8K",  comments: "156", domain: "figma.com",          launchDate: "2023-06-21" },
+  { id: 20, slug: "grammarly",        name: "Grammarly",        description: "AI writing assistant for grammar, tone, and clarity.",                    category: "Productivity", badge: "",                      likesCount: 3400,  commentsCount: 201, likes: "3.4K",  comments: "201", domain: "grammarly.com",      launchDate: "2009-07-01" },
+  { id: 21, slug: "jasper",           name: "Jasper",           description: "AI platform for marketing content and brand copy.",                       category: "Productivity", badge: "",                      likesCount: 1900,  commentsCount: 87,  likes: "1.9K",  comments: "87",  domain: "jasper.ai",          launchDate: "2021-02-01" },
+  { id: 22, slug: "synthesia",        name: "Synthesia",        description: "Create AI avatar videos in minutes, no camera needed.",                   category: "Video",        badge: "",                      likesCount: 2400,  commentsCount: 134, likes: "2.4K",  comments: "134", domain: "synthesia.io",       launchDate: "2020-01-01" },
+  { id: 23, slug: "heygen",           name: "HeyGen",           description: "AI video generation with talking avatars for business.",                  category: "Video",        badge: "",                      likesCount: 2000,  commentsCount: 98,  likes: "2.0K",  comments: "98",  domain: "heygen.com",         launchDate: "2022-07-01" },
+  { id: 24, slug: "lindy",            name: "Lindy AI",         description: "Build AI agents that handle email, scheduling, and workflows.",           category: "Agents",       badge: "⬆️ Fastest growing",    likesCount: 1600, commentsCount: 67,  likes: "1.6K",  comments: "67",  domain: "lindy.ai",           launchDate: "2023-09-01" },
+  { id: 25, slug: "replit",           name: "Replit AI",        description: "AI coding assistant built into the Replit cloud IDE.",                    category: "Code",         badge: "",                      likesCount: 2700,  commentsCount: 156, likes: "2.7K",  comments: "156", domain: "replit.com",         launchDate: "2023-05-01" },
+  { id: 26, slug: "pika",             name: "Pika",             description: "Turn text or images into short stylized video clips.",                    category: "Video",        badge: "",                      likesCount: 1800,  commentsCount: 94,  likes: "1.8K",  comments: "94",  domain: "pika.art",           launchDate: "2023-11-27" },
+  { id: 27, slug: "copy-ai",          name: "Copy.ai",          description: "AI copywriting for emails, ads, and marketing at scale.",                 category: "Productivity", badge: "",                      likesCount: 1500,  commentsCount: 72,  likes: "1.5K",  comments: "72",  domain: "copy.ai",            launchDate: "2020-10-01" },
+  { id: 28, slug: "superhuman",       name: "Superhuman",       description: "AI-powered email client built for speed and inbox zero.",                 category: "Productivity", badge: "",                      likesCount: 1900,  commentsCount: 104, likes: "1.9K",  comments: "104", domain: "superhuman.com",     launchDate: "2019-06-01" },
+  { id: 29, slug: "leonardo-ai",      name: "Leonardo AI",      description: "AI image generation for game art and concept design.",                   category: "Image",        badge: "",                      likesCount: 1700,  commentsCount: 88,  likes: "1.7K",  comments: "88",  domain: "leonardo.ai",        launchDate: "2022-12-01" },
+  { id: 30, slug: "udio",             name: "Udio",             description: "Create original music tracks in any style with AI.",                      category: "Voice",        badge: "",                      likesCount: 2200,  commentsCount: 145, likes: "2.2K",  comments: "145", domain: "udio.com",           launchDate: "2024-04-10" },
 ];
 
 const categories = [
@@ -265,9 +265,11 @@ export default function ProductsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [products, setProducts] = useState<ProductCard[]>(fallbackProducts);
-  const [votedSlugs, setVotedSlugs] = useState<Set<string>>(new Set());
   const [visibleCount, setVisibleCount] = useState(20);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchResults, setSearchResults] = useState<ProductCard[] | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Fetch live products from the backend; fall back to dummy data on failure.
   useEffect(() => {
@@ -291,28 +293,80 @@ export default function ProductsPage() {
     };
   }, []);
 
-  // Handle upvote with auth gate
-  const handleVote = (e: React.MouseEvent, slug: string) => {
-    e.preventDefault();
-    e.stopPropagation();
+  // Backend full-text search with debouncing (300ms).
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
 
-    // TODO: Replace with real auth check
-    const isAuthenticated = false;
-    if (!isAuthenticated) {
-      router.push("/auth/signin?redirect=/products");
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSearchResults(null);
+      setSearchLoading(false);
       return;
     }
 
-    setVotedSlugs((prev) => {
-      const next = new Set(prev);
-      if (next.has(slug)) {
-        next.delete(slug);
+    setSearchLoading(true);
+    searchTimer.current = setTimeout(async () => {
+      const results = await searchApiProducts(q);
+      if (results) {
+        const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
+        setSearchResults(results.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug))));
       } else {
-        next.add(slug);
+        // Backend returned nothing — fall back to client-side filtering
+        setSearchResults(null);
       }
+      setSearchLoading(false);
+    }, 300);
+
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    };
+  }, [searchQuery]);
+
+  // Live vote counts — seeded from product.likesCount so +1/-1 works from real numbers
+  const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
+  // Track which slugs the current user has voted on
+  const [votedSlugs, setVotedSlugs] = useState<Set<string>>(new Set());
+
+  // Seed voteCounts once products load so we have real baseline numbers
+  useEffect(() => {
+    setVoteCounts((prev) => {
+      const next = { ...prev };
+      products.forEach((p) => {
+        if (!(p.slug in next)) next[p.slug] = p.likesCount;
+      });
       return next;
     });
-    // TODO: Call vote endpoint — POST /api/v1/products/:slug/vote
+  }, [products]);
+
+  // Handle upvote — real +1/-1 on the numeric count, formatted at render time
+  const handleVote = (e: React.MouseEvent, slug: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const isVoted = votedSlugs.has(slug);
+    setVotedSlugs((prev) => {
+      const next = new Set(prev);
+      if (isVoted) next.delete(slug); else next.add(slug);
+      return next;
+    });
+    setVoteCounts((prev) => ({
+      ...prev,
+      [slug]: Math.max(0, (prev[slug] ?? 0) + (isVoted ? -1 : 1)),
+    }));
+    // TODO: POST /api/v1/products/:slug/vote when auth is live
+  };
+
+  // Format a raw count number → "8.3K" style string for display
+  const fmtCount = (n: number): string =>
+    n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
+
+  // Derive badge from real likesCount — no more hardcoded strings
+  const deriveBadge = (p: ProductCard): string => {
+    const n = voteCounts[p.slug] ?? p.likesCount;
+    if (n >= 6000) return "🔥 Trending";
+    if (n >= 4000) return "❤️ Most used this week";
+    if (n >= 3000) return "⬆️ Fastest growing";
+    if (p.badge.includes("Top rated") || p.badge.includes("⭐")) return "⭐ Top rated";
+    return p.badge; // keep curated badge for lower-ranked products
   };
 
   // Reset pagination when filters change
@@ -321,16 +375,41 @@ export default function ProductsPage() {
   }, [activeCategory, searchQuery, activeSort]);
 
   const filteredProducts = (() => {
+    // If backend search returned results, use those (already ranked by relevance).
+    if (searchQuery.trim().length >= 2 && searchResults) {
+      let list: ProductCard[] = searchResults;
+      if (activeCategory !== "All") {
+        list = list.filter((p) => p.category.toLowerCase() === activeCategory.toLowerCase());
+      }
+      return list;
+    }
+
+    // Client-side filtering with exact category match (#7 fix).
     let list = activeCategory === "All"
       ? products
-      : products.filter((p) => p.categories.some((c) => c.toLowerCase().includes(activeCategory.toLowerCase())));
+      : products.filter((p) => p.category.toLowerCase() === activeCategory.toLowerCase());
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q) || p.categories.some((c) => c.toLowerCase().includes(q)));
+      list = list.filter((p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
     }
-    // Apply sort
+
+    // Real date-based sort (#2 fix).
     if (activeSort === "newest") {
-      list = [...list].reverse();
+      list = [...list].sort((a, b) => {
+        const da = a.launchDate ? new Date(a.launchDate).getTime() : 0;
+        const db = b.launchDate ? new Date(b.launchDate).getTime() : 0;
+        return db - da;
+      });
+    } else {
+      // popular: sort by current live vote count (#8 fix — rank = real vote order)
+      list = [...list].sort((a, b) =>
+        (voteCounts[b.slug] ?? b.likesCount) - (voteCounts[a.slug] ?? a.likesCount)
+      );
     }
     return list;
   })();
@@ -424,8 +503,8 @@ export default function ProductsPage() {
           {/* Main Content */}
           <div className="flex-1 min-w-0">
             {/* Hero Section */}
-            <section className="px-4 pt-8 pb-6 sm:px-6 sm:pt-10 sm:pb-8 lg:px-10" style={{ background: "linear-gradient(160deg, #FFFCFB 0%, #FFF6F4 50%, #FFFCFB 100%)" }}>
-              <div className="flex flex-col lg:flex-row items-center gap-8 justify-between">
+            <section className="px-4 pt-12 pb-12 sm:px-6 lg:px-10" style={{ background: "linear-gradient(160deg, #FFFCFB 0%, #FFF6F4 50%, #FFFCFB 100%)" }}>
+              <div className="flex flex-col lg:flex-row items-center gap-10 justify-between">
                 {/* Mobile-only orbit web */}
                 <div className="lg:hidden relative w-[300px] h-[300px] mx-auto mb-2 flex-shrink-0">
                   <svg className="absolute inset-0 w-full h-full" viewBox="0 0 420 360" style={{ zIndex: 0 }}>
@@ -657,7 +736,7 @@ export default function ProductsPage() {
 
             {/* Collection of the Week Banner — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-4 sm:px-6 lg:px-8 mb-4 sm:mb-5">
+            <section className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
               <div className="rounded-[20px] border border-[#FBE4E2] p-4 lg:p-5 flex flex-col lg:flex-row items-start lg:items-center gap-4 relative overflow-hidden"
                 style={{ background: "linear-gradient(120deg,#FFF3F2,#FFF8F2 60%,#FFF3F4)" }}>
                 <div className="flex-1 min-w-0">
@@ -681,7 +760,7 @@ export default function ProductsPage() {
                       <img src="https://i.pravatar.cc/56?img=8" alt="" className="w-7 h-7 rounded-full border-2 border-white flex-shrink-0 object-cover" />
                       <div className="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-[9.5px] font-bold text-white flex-shrink-0" style={{ background: "#262730" }}>+2K</div>
                     </div>
-                    <span className="text-[13px]" style={{ color: "#74778A" }}>2,341 products</span>
+                    <span className="text-[13px]" style={{ color: "#74778A" }}>{products.length.toLocaleString()} products</span>
                   </div>
                 </div>
 
@@ -746,7 +825,7 @@ export default function ProductsPage() {
             )}
 
             {/* Category Tabs */}
-            <section className="px-4 sm:px-6 lg:px-8 mb-3 sm:mb-4">
+            <section className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
               <div className="relative">
                 <div className="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide">
                 {categories.map((cat) => (
@@ -777,7 +856,7 @@ export default function ProductsPage() {
 
             {/* Popular Right Now — hide when searching */}
             {!searchQuery.trim() && (
-            <section className="px-6 lg:px-8 mb-4 relative">
+            <section className="px-6 lg:px-8 py-5 relative">
               <div className="flex items-center gap-2 mb-3.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF3050"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
                 <span className="text-[13px] font-bold uppercase tracking-wide text-[#15161A]">POPULAR RIGHT NOW</span>
@@ -801,14 +880,20 @@ export default function ProductsPage() {
             )}
 
             {/* Sort Bar */}
-            <section className="px-4 sm:px-6 lg:px-8 mb-2">
+            <section className="px-4 sm:px-6 lg:px-8 pt-4 pb-2">
               {/* Search results indicator */}
               {searchQuery.trim() && (
                 <div className="flex items-center justify-between py-3 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-[#1F2430]">
-                      {filteredProducts.length} result{filteredProducts.length !== 1 ? "s" : ""} for &ldquo;{searchQuery}&rdquo;
-                    </span>
+                    {searchLoading ? (
+                      <span className="text-[14px] font-semibold text-[#9CA3AF]">
+                        Searching&hellip;
+                      </span>
+                    ) : (
+                      <span className="text-[14px] font-semibold text-[#1F2430]">
+                        {filteredProducts.length} result{filteredProducts.length !== 1 ? "s" : ""} for &ldquo;{searchQuery}&rdquo;
+                      </span>
+                    )}
                     <button onClick={() => setSearchQuery("")} className="text-[12px] text-[#EF3050] font-medium hover:underline">
                       Clear search
                     </button>
@@ -847,11 +932,11 @@ export default function ProductsPage() {
             </section>
 
             {/* Product List */}
-            <section className="px-4 sm:px-6 lg:px-8 pb-8">
+            <section className="px-4 sm:px-6 lg:px-8 pb-16">
               {visibleProducts.map((product, index) => (
                 <div key={product.id}>
                   {/* Product Row */}
-                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-3 sm:gap-4 py-3 sm:py-3.5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Link href={`/products/${product.slug}`} className="gp-row gp-fade flex items-center gap-4 sm:gap-5 py-4 sm:py-5 border-b border-[#F0F0F2] px-2 -mx-2 rounded-lg cursor-pointer group" style={{ textDecoration: "none", color: "inherit" }}>
                     {/* Rank */}
                     <span className="hidden sm:block text-[14px] font-medium text-[#C2C5CE] w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
 
@@ -862,42 +947,43 @@ export default function ProductsPage() {
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      {/* Name + tagline */}
+                      {/* Name + description */}
                       <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-0.5 sm:mb-1">
                         <span className="gp-name text-[15px] sm:text-[16px] font-semibold text-[#15161A] leading-tight">{product.name}</span>
-                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-tight line-clamp-1">{product.tagline}</span>
+                        <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-snug line-clamp-2">{product.description}</span>
                       </div>
                       {/* Tags — dot-separated (ProductHunt style) */}
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {product.badge && (() => {
-                          const isPurple = product.badge.includes("Top rated") || product.badge.includes("Fastest growing");
+                        {(() => {
+                          const badge = deriveBadge(product);
+                          if (!badge) return null;
+                          const isPurple = badge.includes("Top rated") || badge.includes("Fastest growing");
                           return (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium"
                               style={{ color: isPurple ? "#7C3AED" : "#13A555" }}>
-                              {product.badge}
+                              {badge}
                             </span>
                           );
                         })()}
-                        {product.badge && product.categories.length > 0 && (
+                        {deriveBadge(product) && product.category && (
                           <span className="text-[#D5D7DE] text-[10px]">•</span>
                         )}
-                        {product.categories.map((cat: string, i: number) => (
-                          <span key={cat} className="inline-flex items-center text-[12px] text-[#74778A] font-normal">
-                            {i > 0 && <span className="text-[#D5D7DE] mr-1.5">·</span>}
-                            {cat}
+                        {product.category && (
+                          <span className="inline-flex items-center text-[12px] text-[#74778A] font-normal">
+                            {product.category}
                           </span>
-                        ))}
+                        )}
                       </div>
                     </div>
 
                     {/* Right actions — comments + upvote (ProductHunt style) */}
-                    <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-                      {/* Comment icon — speech bubble */}
+                    <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                      {/* Comment count */}
                       <div className="hidden sm:flex flex-col items-center justify-center text-[#6B6F7B] w-8">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                         <span className="text-[10px] font-medium mt-0.5">{product.comments}</span>
                       </div>
-                      {/* Upvote button — with auth gate */}
+                      {/* Upvote button — live +1/-1 from real numeric count */}
                       <button
                         onClick={(e) => handleVote(e, product.slug)}
                         className={`flex flex-col items-center justify-center w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-lg border transition-colors ${
@@ -905,10 +991,11 @@ export default function ProductsPage() {
                             ? "border-[#EF3050] bg-[#EF3050]"
                             : "border-[#E6E7EB] hover:border-[#FF5A5F]"
                         }`}
+                        aria-label={`Upvote ${product.name}`}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={votedSlugs.has(product.slug) ? "#fff" : "#EF3050"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6"/></svg>
                         <span className={`text-[12px] font-semibold mt-0.5 ${votedSlugs.has(product.slug) ? "text-white" : "text-[#15161A]"}`}>
-                          {product.likes}
+                          {fmtCount(voteCounts[product.slug] ?? product.likesCount)}
                         </span>
                       </button>
                     </div>
@@ -975,17 +1062,29 @@ export default function ProductsPage() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0A23A"><path d="M7 3h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V3Z"/><path d="M7 4H4a3 3 0 0 0 3 4M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11v3M9 19h6l-1-3H10l-1 3Z"/></svg>
                 Product of the Day
               </div>
-              <div className="flex items-center gap-3 p-3 rounded-[13px] border border-[#EFEDF0] mb-3" style={{ background: "linear-gradient(135deg,#FFF9F5,#FFF4F1)" }}>
-                <img src="https://www.google.com/s2/favicons?sz=128&domain=cursor.sh" alt="Cursor" className="w-[44px] h-[44px] rounded-[12px]" />
-                <div>
-                  <p className="text-[14.5px] font-bold text-[#15161A]">Cursor</p>
-                  <p className="text-[12px] text-[#74778A] mt-0.5">AI-first code editor</p>
-                </div>
-              </div>
-              <Link href="/products/cursor" className="flex items-center justify-center w-full py-3 rounded-full text-[13.5px] font-semibold text-white"
-                style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
-                View Product
-              </Link>
+              {(() => {
+                // Always the product with the highest current live vote count
+                const top = [...products].sort(
+                  (a, b) => (voteCounts[b.slug] ?? b.likesCount) - (voteCounts[a.slug] ?? a.likesCount)
+                )[0];
+                if (!top) return null;
+                return (
+                  <>
+                    <div className="flex items-center gap-3 p-3 rounded-[13px] border border-[#EFEDF0] mb-3" style={{ background: "linear-gradient(135deg,#FFF9F5,#FFF4F1)" }}>
+                      <ProductLogo domain={top.domain} name={top.name} logoUrl={top.logoUrl} className="w-[44px] h-[44px] rounded-[12px] text-lg" />
+                      <div>
+                        <p className="text-[14.5px] font-bold text-[#15161A]">{top.name}</p>
+                        <p className="text-[12px] text-[#74778A] mt-0.5">{top.category}</p>
+                        <p className="text-[11px] text-[#EF3050] font-semibold mt-0.5">{fmtCount(voteCounts[top.slug] ?? top.likesCount)} votes</p>
+                      </div>
+                    </div>
+                    <Link href={`/products/${top.slug}`} className="flex items-center justify-center w-full py-3 rounded-full text-[13.5px] font-semibold text-white"
+                      style={{ background: "#EF3050", boxShadow: "0 8px 18px rgba(239,48,80,0.28)" }}>
+                      View Product
+                    </Link>
+                  </>
+                );
+              })()}
             </div>
 
             {/* Trending Searches */}
@@ -1031,15 +1130,19 @@ export default function ProductsPage() {
                   <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-3 mb-4">
-                {["Blog", "Privacy", "Terms", "Contact"].map((link) => (
-                  <span key={link} className="text-[12.5px] font-medium text-[#74778A]">{link}</span>
-                ))}
-              </div>
               <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne.<br />All rights reserved.</p>
             </footer>
           </aside>
         </div>
+        {/* Footer — top-level sibling outside the sidebar */}
+        <footer className="lg:pl-[250px] px-6 py-8 border-t border-[#EFEDF0] bg-white">
+          <div className="flex flex-wrap gap-x-8 gap-y-3 mb-3">
+            {["About", "Advertise", "API", "Newsletter", "Blog", "Privacy", "Terms", "Contact"].map((link) => (
+              <span key={link} className="text-[12.5px] font-medium text-[#74778A] hover:text-[#EF3050] cursor-pointer transition-colors">{link}</span>
+            ))}
+          </div>
+          <p className="text-[12px] text-[#9498A6] leading-relaxed">© 2026 GraphOne. All rights reserved.</p>
+        </footer>
       </main>
     </div>
   );

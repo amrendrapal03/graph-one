@@ -105,6 +105,7 @@ export const JobContentSchema = z.object({
   salary_min_usd: z.number().optional(),
   salary_max_usd: z.number().optional(),
   date: z.string().optional(),
+  description: z.string().optional(),
 });
 
 export const StartupContentSchema = z.object({

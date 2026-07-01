@@ -65,6 +65,7 @@ describe('JobsService.getJobBySlug', () => {
           city: 'San Francisco',
           country: 'US',
         },
+        founderLinks: [],
       },
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
@@ -104,6 +105,7 @@ describe('JobsService.getJobBySlug', () => {
         isActivelyHiring: true,
         top_investors: ['Sequoia Capital', 'Andreessen Horowitz', 'Y Combinator'],
         recruiter_last_active_at: null,
+        founders: [],
         totalFunding: '11300000000',
         latestRound: {
           amount: '10000000000',
@@ -142,6 +144,7 @@ describe('JobsService.getJobBySlug', () => {
         topInvestors: null,
         isActivelyHiring: false,
         hqLocation: null,
+        founderLinks: [],
       },
     }
     jobMock.findUnique.mockResolvedValue(dbJob)
@@ -169,6 +172,7 @@ describe('JobsService.getJobBySlug', () => {
         isActivelyHiring: false,
         top_investors: [],
         recruiter_last_active_at: null,
+        founders: [],
         totalFunding: null,
         latestRound: null,
       },
@@ -229,6 +233,7 @@ describe('JobsService.getJobBySlug', () => {
         topInvestors: null,
         isActivelyHiring: true,
         hqLocation: null,
+        founderLinks: [],
       },
       location: null,
     }
@@ -269,6 +274,7 @@ describe('JobsService.getJobBySlug', () => {
         isActivelyHiring: true,
         top_investors: [],
         recruiter_last_active_at: null,
+        founders: [],
         totalFunding: '1500000000',
         latestRound: {
           amount: '500000000',
@@ -291,6 +297,68 @@ describe('JobsService.getJobBySlug', () => {
       take: 1,
       select: expect.any(Object),
     })
+  })
+
+  it('returns founders array when startup has current founderLinks', async () => {
+    const dbJob = {
+      id: 'uuid-5',
+      title: 'Engineer',
+      slug: 'engineer-openai',
+      description: 'Build things.',
+      roleFamily: 'engineering',
+      seniority: 'senior',
+      isRemote: true,
+      postedAt: new Date('2024-01-15T00:00:00Z'),
+      expiresAt: new Date('2024-02-15T00:00:00Z'),
+      startup: {
+        id: 'startup-5',
+        slug: 'openai',
+        name: 'OpenAI',
+        logoUrl: null,
+        websiteUrl: null,
+        totalFundingUsd: null,
+        companyStage: null,
+        employeeRange: null,
+        status: 'ACTIVE',
+        description: null,
+        tagline: null,
+        employeeCount: null,
+        stage: null,
+        topInvestors: null,
+        isActivelyHiring: true,
+        hqLocation: null,
+        recruiterLastActiveAt: null,
+        founderLinks: [
+          {
+            roleTitle: 'CEO',
+            founder: {
+              fullName: 'Sam Altman',
+              slug: 'sam-altman',
+              currentRole: 'CEO',
+              linkedinUrl: 'https://linkedin.com/in/sam-altman',
+              location: { city: 'San Francisco', country: 'US' }
+            }
+          }
+        ]
+      },
+      location: null,
+    }
+
+    jobMock.findUnique.mockResolvedValue(dbJob)
+    fundingRoundMock.count.mockResolvedValue(0)
+    fundingRoundMock.findMany.mockResolvedValue([])
+
+    const result = await JobsService.getJobBySlug(prisma, 'engineer-openai')
+
+    expect(result?.startup?.founders).toEqual([
+      {
+        fullName: 'Sam Altman',
+        slug: 'sam-altman',
+        currentRole: 'CEO',
+        linkedinUrl: 'https://linkedin.com/in/sam-altman',
+        location: { city: 'San Francisco', country: 'US' }
+      }
+    ])
   })
 })
 

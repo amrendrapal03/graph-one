@@ -31,6 +31,8 @@ model Startup {
   topInvestors          Json?
   isActivelyHiring      Boolean   @default(false)
   recruiterLastActiveAt DateTime?
+  lastRankedAt          DateTime?
+  trendRank             Int?
   dataQualityScore      Float?
   profileCompleteness   Float?
   lastVerifiedAt        DateTime?
@@ -74,6 +76,7 @@ model Startup {
 
   @@index([primaryCategoryId])
   @@index([hqLocationId])
+  @@index([trendRank])
   @@index([search_vector], type: Gin)
 }
 
@@ -104,6 +107,18 @@ enum EntityType {
   FUNDING_ROUND
   JOB
   RESEARCH_REPORT
+}
+
+model RankSnapshot {
+  id         String     @id @default(cuid())
+  entityType EntityType
+  entityId   String
+  score      Float
+  rank       Int
+  snapshotAt DateTime   @default(now())
+
+  @@index([entityType, entityId, snapshotAt])
+  @@map("rank_snapshots")
 }
 
 enum PricingModel {
@@ -734,6 +749,8 @@ model Investor {
   focusStagesJson     Json?
   focusCategoriesJson Json?
   portfolioCount      Int          @default(0)
+  topInvestorRank     Int?
+  lastRankedAt        DateTime?
   dataQualityScore    Float        @default(0)
   lastVerifiedAt      DateTime?
   status              String?
@@ -749,6 +766,7 @@ model Investor {
 
   @@index([investorType])
   @@index([hqLocationId])
+  @@index([topInvestorRank])
   @@index([dataQualityScore])
   @@index([search_vector], type: Gin)
   @@map("investors")
@@ -825,6 +843,8 @@ model Founder {
   educationJson     Json?
   careerHistoryJson Json?
   dataQualityScore  Float     @default(0)
+  spotlightRank     Int?
+  lastRankedAt      DateTime?
   lastVerifiedAt    DateTime?
   status            String?
   publishedAt       DateTime?
@@ -838,6 +858,7 @@ model Founder {
 
   @@index([locationId])
   @@index([dataQualityScore])
+  @@index([spotlightRank])
   @@index([fullName])
   @@index([search_vector], type: Gin)
   @@map("founders")
@@ -887,6 +908,8 @@ model Product {
   likesCount       Int           @default(0)
   commentsCount    Int           @default(0)
   trendingRank     Int?
+  heatRank         Int?
+  lastRankedAt     DateTime?
   collectionsCount Int           @default(0)
   twitterUrl       String?
   linkedinUrl      String?
@@ -910,6 +933,7 @@ model Product {
   @@index([displayCategory])
   @@index([pricingModel])
   @@index([trendingRank])
+  @@index([heatRank])
   @@index([deletedAt])
   @@index([search_vector], type: Gin)
   @@map("products")

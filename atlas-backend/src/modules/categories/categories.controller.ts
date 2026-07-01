@@ -5,11 +5,15 @@ export class CategoriesController {
   static async getAllCategories(c: Context) {
     const prisma = c.var.prisma
     // @ts-ignore
-    const { limit } = c.req.valid('query')
+    const { page, limit } = c.req.valid('query')
 
     try {
-      const categories = await CategoriesService.getAll(prisma, limit)
-      return c.json({ success: true, data: categories }, 200)
+      const { items, total } = await CategoriesService.getAll(prisma, page, limit)
+      return c.json({
+        success: true,
+        data: items,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      }, 200)
     } catch (error) {
       console.error('[CategoriesController] Error:', error)
       return c.json({ success: false, error: 'Failed to fetch categories' }, 500)

@@ -8,7 +8,8 @@ export const createCommentSchema = z.object({
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
 export const listCommentsQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(200).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type ListCommentsQuery = z.infer<typeof listCommentsQuerySchema>;

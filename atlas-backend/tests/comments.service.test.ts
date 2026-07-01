@@ -139,7 +139,7 @@ describe('listCommentsByArticleSlug', () => {
       },
     });
 
-    const result = await listCommentsByArticleSlug(prisma, 'a-slug', {});
+    const result = await listCommentsByArticleSlug(prisma, 'a-slug', { page: 1, limit: 20 });
     expect(result.total).toBe(1);
     expect(result.data).toHaveLength(1);
     const top = result.data[0]!;
@@ -152,14 +152,14 @@ describe('listCommentsByArticleSlug', () => {
     const prisma = buildPrismaMock({
       newsArticle: { findFirst: vi.fn(async () => null) },
     });
-    await expect(listCommentsByArticleSlug(prisma, 'missing', {})).rejects.toMatchObject({
+    await expect(listCommentsByArticleSlug(prisma, 'missing', { page: 1, limit: 20 })).rejects.toMatchObject({
       code: 'ARTICLE_NOT_FOUND',
     });
   });
 
   it('honors the limit parameter', async () => {
     const prisma = buildPrismaMock();
-    await listCommentsByArticleSlug(prisma, 'a-slug', { limit: 10 });
+    await listCommentsByArticleSlug(prisma, 'a-slug', { page: 1, limit: 10 });
     expect(prisma.newsComment.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 10 }),
     );
@@ -181,7 +181,7 @@ describe('listCommentsByArticleSlug', () => {
         create: vi.fn(),
       },
     });
-    const result = await listCommentsByArticleSlug(prisma, 'a-slug', {});
+    const result = await listCommentsByArticleSlug(prisma, 'a-slug', { page: 1, limit: 20 });
     const c = result.data[0] as Record<string, unknown>;
     expect(Object.keys(c).sort()).toEqual(
       ['createdAt', 'id', 'parentId', 'points', 'replies', 'text', 'userId', 'userName'].sort(),

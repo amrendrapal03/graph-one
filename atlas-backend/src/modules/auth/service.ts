@@ -1,15 +1,20 @@
-import type { RegisterRequest, LoginRequest, AuthUserResponse } from "./contracts.js";
+import type { RegisterRequest, LoginRequest, AuthUserResponse, ForgotPasswordRequest, ResetPasswordRequest } from "./contracts.js";
 import {
   UserAlreadyExistsError,
   InvalidCredentialsError,
   UnauthorizedError,
+  InvalidResetTokenError,
 } from "./errors.js";
 import type { AuthRepository, UserRecord } from "./repository.js";
+import type { AuthNotification } from "./notification.js";
+import { NoopNotification } from "./notification.js";
 import {
   hashPassword,
   verifyPassword,
   generateSessionToken,
   hashSessionToken,
+  generatePasswordResetToken,
+  hashPasswordResetToken,
 } from "./utils.js";
 
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -27,7 +32,14 @@ function toUserResponse(user: UserRecord): AuthUserResponse {
 }
 
 export class AuthService {
-  constructor(private readonly repository: AuthRepository) {}
+  private readonly notification: AuthNotification;
+
+  constructor(
+    private readonly repository: AuthRepository,
+    notification?: AuthNotification,
+  ) {
+    this.notification = notification ?? new NoopNotification();
+  }
 
   async register(input: RegisterRequest): Promise<{
     user: AuthUserResponse;
@@ -126,5 +138,63 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  async listSessions(userId: string): Promise<{ id: string; createdAt: Date; expiresAt: Date }[]> {
+    const sessions = await this.repository.listSessionsByUserId(userId);
+    return sessions.map((s) => ({
+      id: s.id,
+      createdAt: s.createdAt,
+      expiresAt: s.expiresAt,
+    }));
+  }
+
+  async revokeSession(userId: string, sessionId: string): Promise<void> {
+    const session = await this.repository.findSessionById(sessionId);
+    if (!session || session.userId !== userId) {
+      throw new UnauthorizedError("Session not found.");
+    }
+    await this.repository.deleteSession(sessionId);
+  }
+
+  async forgotPassword(input: ForgotPasswordRequest): Promise<{ message: string }> {
+    const user = await this.repository.findUserByEmail(input.email);
+    if (user) {
+      const token = generatePasswordResetToken();
+      const tokenHash = await hashPasswordResetToken(token);
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+      await this.repository.createPasswordResetToken({
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      });
+      await this.notification.sendPasswordReset({
+        email: user.email,
+        resetToken: token,
+      });
+    }
+    return { message: "If the account exists, a reset link has been sent." };
+  }
+
+  async resetPassword(input: ResetPasswordRequest): Promise<{ message: string }> {
+    const tokenHash = await hashPasswordResetToken(input.token);
+    const resetToken = await this.repository.findPasswordResetTokenByHash(tokenHash);
+
+    if (!resetToken || resetToken.usedAt !== null || new Date() > resetToken.expiresAt) {
+      throw new InvalidResetTokenError();
+    }
+
+    const passwordHash = await hashPassword(input.password);
+    const consumed = await this.repository.consumePasswordResetToken(
+      resetToken.id,
+      resetToken.userId,
+      passwordHash,
+    );
+
+    if (!consumed) {
+      throw new InvalidResetTokenError();
+    }
+
+    return { message: "Password has been reset successfully." };
   }
 }

@@ -6,46 +6,44 @@ import type {
 } from '../../types/homepage.types.js'
 
 export async function getTrendingStartups(prisma: PrismaClient, limit = 10): Promise<HomepageStartup[]> {
-  const startups = await prisma.$queryRaw<
-    Array<{
-      id: string
-      slug: string
-      name: string
-      logoUrl: string | null
-      shortDescription: string | null
-      tagline: string | null
-      companyStage: string | null
-      city: string | null
-      country: string | null
-      region: string | null
-      categoryId: string | null
-      categoryName: string | null
-      categorySlug: string | null
-    }>
-  >`
-    SELECT
-      s.id,
-      s.slug,
-      s.name,
-      s."logoUrl",
-      s."shortDescription",
-      s.tagline,
-      s."companyStage",
-      l.city,
-      l.country,
-      l.region,
-      c.id AS "categoryId",
-      c.name AS "categoryName",
-      c.slug AS "categorySlug"
-    FROM "Startup" s
-    LEFT JOIN "locations" l ON s."hqLocationId" = l.id
-    LEFT JOIN "Category" c ON s."primaryCategoryId" = c.id
-    WHERE s."publishedAt" IS NOT NULL
-    ORDER BY s."createdAt" DESC
-    LIMIT ${limit}
-  `
+  const startups = await prisma.startup.findMany({
+    where: {
+      publishedAt: { not: null },
+    },
+    take: limit,
+    orderBy: [
+      { trendRank: { sort: 'asc', nulls: 'last' } },
+      { lastRankedAt: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ],
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      logoUrl: true,
+      shortDescription: true,
+      tagline: true,
+      companyStage: true,
+      trendRank: true,
+      lastRankedAt: true,
+      hqLocation: {
+        select: {
+          city: true,
+          country: true,
+          region: true,
+        },
+      },
+      primaryCategory: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  })
 
-  return startups.map((startup, index) => ({
+  return startups.map((startup) => ({
     id: startup.id,
     slug: startup.slug,
     name: startup.name,
@@ -53,23 +51,22 @@ export async function getTrendingStartups(prisma: PrismaClient, limit = 10): Pro
     shortDescription: startup.shortDescription,
     tagline: startup.tagline,
     companyStage: startup.companyStage,
-    trendRank: index + 1,
-    lastRankedAt: null,
-    hqLocation: startup.city
+    trendRank: startup.trendRank ?? 0,
+    lastRankedAt: startup.lastRankedAt ? startup.lastRankedAt.toISOString() : null,
+    hqLocation: startup.hqLocation
       ? {
-          city: startup.city,
-          country: startup.country,
-          region: startup.region,
+          city: startup.hqLocation.city,
+          country: startup.hqLocation.country,
+          region: startup.hqLocation.region,
         }
       : null,
-    primaryCategory:
-      startup.categoryId && startup.categoryName && startup.categorySlug
-        ? {
-            id: startup.categoryId,
-            name: startup.categoryName,
-            slug: startup.categorySlug,
-          }
-        : null,
+    primaryCategory: startup.primaryCategory
+      ? {
+          id: startup.primaryCategory.id,
+          name: startup.primaryCategory.name,
+          slug: startup.primaryCategory.slug,
+        }
+      : null,
   }))
 }
 
@@ -124,66 +121,62 @@ export async function getLatestFundingRounds(prisma: PrismaClient, limit = 10): 
 }
 
 export async function getFounderSpotlight(prisma: PrismaClient, limit = 10): Promise<HomepageFounder[]> {
-  const founders = await prisma.$queryRaw<
-    Array<{
-      id: string
-      slug: string
-      fullName: string
-      bio: string | null
-      currentRole: string | null
-      city: string | null
-      country: string | null
-      region: string | null
-      startupId: string | null
-      startupName: string | null
-      startupSlug: string | null
-      startupCount: number
-    }>
-  >`
-    SELECT DISTINCT ON (f.id)
-      f.id,
-      f.slug,
-      f."fullName",
-      f.bio,
-      f."currentRole",
-      l.city,
-      l.country,
-      l.region,
-      s.id AS "startupId",
-      s.name AS "startupName",
-      s.slug AS "startupSlug",
-      (SELECT COUNT(*) FROM startup_founders sf_count WHERE sf_count."founderId" = f.id) AS "startupCount"
-    FROM founders f
-    LEFT JOIN locations l ON f."locationId" = l.id
-    LEFT JOIN startup_founders sf ON f.id = sf."founderId" AND sf."isCurrent" = true
-    LEFT JOIN "Startup" s ON sf."startupId" = s.id
-    WHERE f."publishedAt" IS NOT NULL
-    ORDER BY f.id, f."createdAt" DESC
-    LIMIT ${limit}
-  `
+  const founders = await prisma.founder.findMany({
+    where: {
+      publishedAt: { not: null },
+    },
+    take: limit,
+    orderBy: [
+      { spotlightRank: { sort: 'asc', nulls: 'last' } },
+      { lastRankedAt: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ],
+    include: {
+      location: {
+        select: {
+          city: true,
+          country: true,
+          region: true,
+        },
+      },
+      startupLinks: {
+        where: { isCurrent: true },
+        take: 1,
+        include: {
+          startup: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+        },
+      },
+    },
+  })
 
-  return founders.map((founder, index) => ({
+  return founders.map((founder) => ({
     id: founder.id,
     slug: founder.slug,
     fullName: founder.fullName,
     bio: founder.bio,
     currentRole: founder.currentRole,
-    spotlightRank: index + 1,
-    lastRankedAt: null,
-    location: founder.city
+    spotlightRank: founder.spotlightRank ?? 0,
+    lastRankedAt: founder.lastRankedAt ? founder.lastRankedAt.toISOString() : null,
+    location: founder.location
       ? {
-          city: founder.city,
-          country: founder.country,
-          region: founder.region,
+          city: founder.location.city,
+          country: founder.location.country,
+          region: founder.location.region,
         }
       : null,
-    topStartup: founder.startupId
+    topStartup: founder.startupLinks[0]?.startup
       ? {
-          id: founder.startupId,
-          name: founder.startupName ?? '',
-          slug: founder.startupSlug ?? '',
+          id: founder.startupLinks[0].startup.id,
+          name: founder.startupLinks[0].startup.name,
+          slug: founder.startupLinks[0].startup.slug,
         }
       : null,
-    startupCount: Number(founder.startupCount ?? 0),
+    startupCount: founder.startupLinks.length,
   }))
 }

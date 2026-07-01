@@ -2,6 +2,23 @@ import { EntityType, FundingParticipantRole, NewsEntityType } from '@prisma/clie
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
+const dampenScore = (value: number): number => Math.log1p(Math.max(0, value))
+
+const normalizeScores = <T extends { score: number }>(items: T[]): Array<T & { normalizedScore: number }> => {
+  const scores = items.map((item) => item.score)
+  const minScore = Math.min(...scores)
+  const maxScore = Math.max(...scores)
+
+  if (maxScore <= minScore) {
+    return items.map((item) => ({ ...item, normalizedScore: 50 }))
+  }
+
+  return items.map((item) => ({
+    ...item,
+    normalizedScore: ((item.score - minScore) / (maxScore - minScore)) * 100,
+  }))
+}
+
 type StartupMentionGroup = {
   entityId: string
   _count: { id: number }
@@ -134,12 +151,16 @@ export class RankingCronService {
 
         const ageDays = Math.max(0, (now.getTime() - round.announcedAt.getTime()) / MS_PER_DAY)
         const decay = Math.max(0, 1 - ageDays / 30)
-        return sum + (Number(round.amountUsd) / 1_000_000) * decay
+        return sum + dampenScore(Number(round.amountUsd) / 1_000_000) * decay
       }, 0)
 
-      const mentionScore = (startupMentionMap.get(startup.id) ?? 0) * 5
+      const mentionCount = startupMentionMap.get(startup.id) ?? 0
+      const mentionScore = Math.sqrt(mentionCount) * 8
       const engagementScore = startup.jobs.reduce(
-        (sum, job) => sum + job.viewCount * 0.05 + job.applyClickCount * 1.0,
+        (sum, job) =>
+          sum +
+          Math.sqrt(Math.max(0, job.viewCount)) * 0.2 +
+          Math.sqrt(Math.max(0, job.applyClickCount)) * 1.2,
         0,
       )
 
@@ -149,12 +170,13 @@ export class RankingCronService {
       }
     })
 
-    const sortedStartupScores = startupScores.sort((a, b) => b.score - a.score)
+    const normalizedStartupScores = normalizeScores(startupScores)
+    const sortedStartupScores = normalizedStartupScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
 
     const startupUpdates = sortedStartupScores.map((item, index) => ({
       id: item.id,
       trendRank: index + 1,
-      score: item.score,
+      score: item.normalizedScore,
     }))
 
     const founderScores = founders.map((founder) => {
@@ -163,7 +185,9 @@ export class RankingCronService {
         return Math.max(max, startupRank)
       }, 0)
 
-      const score = bestTrendRank * 2 + (founder.dataQualityScore ?? 0)
+      const trendScore = bestTrendRank > 0 ? 1 / bestTrendRank : 0
+      const qualityScore = founder.dataQualityScore ?? 0
+      const score = dampenScore(trendScore * 100) + dampenScore(qualityScore)
 
       return {
         id: founder.id,
@@ -171,26 +195,31 @@ export class RankingCronService {
       }
     })
 
-    const sortedFounderScores = founderScores.sort((a, b) => b.score - a.score)
+    const normalizedFounderScores = normalizeScores(founderScores)
+    const sortedFounderScores = normalizedFounderScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
     const founderUpdates = sortedFounderScores.map((item, index) => ({
       id: item.id,
       spotlightRank: index + 1,
-      score: item.score,
+      score: item.normalizedScore,
     }))
 
     const productScores = products.map((product) => {
-      const score = product.savesCount * 1 + product.likesCount * 0.75 + product.commentsCount * 2
+      const score =
+        Math.sqrt(product.savesCount) * 4 +
+        Math.sqrt(product.likesCount) * 3 +
+        Math.sqrt(product.commentsCount) * 6
       return {
         id: product.id,
         score,
       }
     })
 
-    const sortedProductScores = productScores.sort((a, b) => b.score - a.score)
+    const normalizedProductScores = normalizeScores(productScores)
+    const sortedProductScores = normalizedProductScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
     const productUpdates = sortedProductScores.map((item, index) => ({
       id: item.id,
       heatRank: index + 1,
-      score: item.score,
+      score: item.normalizedScore,
     }))
 
     const investorScores = investors.map((investor) => {
@@ -207,18 +236,22 @@ export class RankingCronService {
         return announcedAt && announcedAt >= ninetyDaysAgo ? count + 1 : count
       }, 0)
 
-      const score = investor.portfolioCount * 5 + leadCapital / 100_000_000 + recentRounds * 10
+      const capitalScore = dampenScore(leadCapital)
+      const portfolioScore = Math.sqrt(investor.portfolioCount) * 5
+      const recentScore = Math.min(recentRounds, 10) * 8
+      const score = capitalScore + portfolioScore + recentScore
       return {
         id: investor.id,
         score,
       }
     })
 
-    const sortedInvestorScores = investorScores.sort((a, b) => b.score - a.score)
+    const normalizedInvestorScores = normalizeScores(investorScores)
+    const sortedInvestorScores = normalizedInvestorScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
     const investorUpdates = sortedInvestorScores.map((item, index) => ({
       id: item.id,
       topInvestorRank: index + 1,
-      score: item.score,
+      score: item.normalizedScore,
     }))
 
     const snapshots = [

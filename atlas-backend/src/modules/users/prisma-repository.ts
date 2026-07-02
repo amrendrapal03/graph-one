@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { UpdateUserInput, UserPlan, UserRole } from "./contracts.js";
-import type { UserRepository, UserRecord } from "./repository.js";
+import type { ListUsersQuery } from "./contracts.js";
+import type { UserRepository, UserRecord, ListUsersResult } from "./repository.js";
 
 function mapUser(row: {
   id: string;
@@ -41,5 +42,38 @@ export class PrismaUsersRepository implements UserRepository {
       },
     });
     return mapUser(row);
+  }
+
+  async listUsers(query: ListUsersQuery): Promise<ListUsersResult> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      ...(query.search
+        ? {
+            OR: [
+              { name: { contains: query.search, mode: "insensitive" as const } },
+              { email: { contains: query.search, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+      ...(query.role ? { role: query.role } : {}),
+      ...(query.plan ? { plan: query.plan } : {}),
+    };
+
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    const items = rows.map(mapUser);
+
+    return { items, total, page, limit };
   }
 }

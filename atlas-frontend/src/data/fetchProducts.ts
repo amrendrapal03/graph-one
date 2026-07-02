@@ -86,13 +86,18 @@ export type ProductCard = {
   id: string | number;
   slug: string;
   name: string;
-  tagline: string;
-  categories: string[];
+  description: string;
+  tagline?: string;
+  category: string;
+  categories?: string[];
   badge: string;
+  likesCount: number;
+  commentsCount: number;
   likes: string;
   comments: string;
   domain: string;
   logoUrl?: string;
+  launchDate: string | null;
 };
 
 export type ProductDetail = {
@@ -215,13 +220,18 @@ export function mapApiToCard(api: ApiProduct, dummy?: Partial<ProductCard>): Pro
     id: api.id,
     slug: api.slug,
     name: api.name ?? dummy?.name ?? "",
+    description: api.description ?? api.tagline ?? dummy?.description ?? "",
     tagline: api.tagline ?? api.description ?? dummy?.tagline ?? "",
+    category: categories[0] ?? dummy?.category ?? "",
     categories,
     badge: dummy?.badge ?? synthBadge(api.slug, api.isFeatured),
+    likesCount: api.likesCount ?? dummy?.likesCount ?? 0,
+    commentsCount: api.commentsCount ?? dummy?.commentsCount ?? 0,
     likes: hasRealLikes ? (api.likes ?? String(api.likesCount)) : (dummy?.likes ?? synthLikes(api.slug)),
     comments: hasRealComments ? (api.comments ?? String(api.commentsCount)) : (dummy?.comments ?? synthComments(api.slug)),
     domain,
     logoUrl: api.logoUrl ?? undefined,
+    launchDate: api.launchDate ?? dummy?.launchDate ?? null,
   };
 }
 

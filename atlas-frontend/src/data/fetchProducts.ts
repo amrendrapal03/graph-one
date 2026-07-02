@@ -86,13 +86,16 @@ export type ProductCard = {
   id: string | number;
   slug: string;
   name: string;
-  tagline: string;
-  categories: string[];
+  description: string;        // maps from backend product.description
+  category: string;           // singular string — backend product.displayCategory ?? product.category
   badge: string;
-  likes: string;
-  comments: string;
+  likesCount: number;         // raw integer — used for live +1/-1 vote interaction
+  commentsCount: number;      // raw integer from backend
+  likes: string;              // formatted display string (e.g. "8.3K") — render-only
+  comments: string;           // formatted display string
   domain: string;
   logoUrl?: string;
+  launchDate: string | null;  // ISO date string — used for real "newest" sort
 };
 
 export type ProductDetail = {
@@ -201,27 +204,28 @@ function isExpired<T>(entry: CacheEntry<T> | null | undefined): boolean {
 // ── Map one API product → listing card shape ──────────────────
 export function mapApiToCard(api: ApiProduct, dummy?: Partial<ProductCard>): ProductCard {
   const domain = api.domain || toDomain(api.website) || dummy?.domain || "";
-  const categories = api.categories?.length
-    ? api.categories
-    : api.displayCategory
-      ? [api.displayCategory]
-      : dummy?.categories ?? [];
+  // Singular category: prefer displayCategory, fall back to category, then dummy
+  const category = api.displayCategory?.trim() || api.category?.trim() || dummy?.category || "";
 
-  // Use backend-provided engagement strings if non-zero, otherwise fall back
-  const hasRealLikes = (api.likesCount ?? 0) > 0;
-  const hasRealComments = (api.commentsCount ?? 0) > 0;
+  const rawLikes = api.likesCount ?? 0;
+  const rawComments = api.commentsCount ?? 0;
+  const hasRealLikes = rawLikes > 0;
+  const hasRealComments = rawComments > 0;
 
   return {
     id: api.id,
     slug: api.slug,
     name: api.name ?? dummy?.name ?? "",
-    tagline: api.tagline ?? api.description ?? dummy?.tagline ?? "",
-    categories,
+    description: api.description ?? api.about ?? dummy?.description ?? "",
+    category,
     badge: dummy?.badge ?? synthBadge(api.slug, api.isFeatured),
-    likes: hasRealLikes ? (api.likes ?? String(api.likesCount)) : (dummy?.likes ?? synthLikes(api.slug)),
-    comments: hasRealComments ? (api.comments ?? String(api.commentsCount)) : (dummy?.comments ?? synthComments(api.slug)),
+    likesCount: rawLikes,
+    commentsCount: rawComments,
+    likes: hasRealLikes ? (api.likes ?? String(rawLikes)) : (dummy?.likes ?? synthLikes(api.slug)),
+    comments: hasRealComments ? (api.comments ?? String(rawComments)) : (dummy?.comments ?? synthComments(api.slug)),
     domain,
     logoUrl: api.logoUrl ?? undefined,
+    launchDate: api.launchDate ?? dummy?.launchDate ?? null,
   };
 }
 
@@ -306,6 +310,29 @@ export async function fetchApiProducts(): Promise<ApiProduct[] | null> {
     console.warn("[fetchProducts] Fetch failed — using dummy data", err);
     // Return stale cache if available
     return listCache.entry?.data ?? null;
+  }
+}
+
+// ── Search products using the backend FTS endpoint (null on failure) ──
+export async function searchApiProducts(query: string): Promise<ApiProduct[] | null> {
+  if (!query || query.trim().length < 2) return null;
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/products/search?q=${encodeURIComponent(query.trim())}`
+    );
+    if (!res.ok) {
+      console.warn(`[fetchProducts] Search API returned ${res.status}`);
+      return null;
+    }
+    const json = await res.json();
+    // The endpoint returns an array directly
+    const records = Array.isArray(json) ? json : (json.data ?? []);
+    if (!Array.isArray(records) || records.length === 0) return null;
+    return records as ApiProduct[];
+  } catch (err) {
+    console.warn("[fetchProducts] Search fetch failed", err);
+    return null;
   }
 }
 

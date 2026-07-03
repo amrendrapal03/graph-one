@@ -254,71 +254,98 @@ export class RankingCronService {
       score: item.normalizedScore,
     }))
 
-    const snapshots = [
-      ...startupUpdates.map((item) => ({
-        entityType: EntityType.STARTUP,
-        entityId: item.id,
-        score: item.score,
-        rank: item.trendRank,
-      })),
-      ...founderUpdates.map((item) => ({
-        entityType: EntityType.FOUNDER,
-        entityId: item.id,
-        score: item.score,
-        rank: item.spotlightRank,
-      })),
-      ...productUpdates.map((item) => ({
-        entityType: EntityType.PRODUCT,
-        entityId: item.id,
-        score: item.score,
-        rank: item.heatRank,
-      })),
-      ...investorUpdates.map((item) => ({
-        entityType: EntityType.INVESTOR,
-        entityId: item.id,
-        score: item.score,
-        rank: item.topInvestorRank,
-      })),
-    ]
+    const startupSnapshots = startupUpdates.map((item) => ({
+      entityType: EntityType.STARTUP,
+      entityId: item.id,
+      score: item.score,
+      rank: item.trendRank,
+    }))
 
-    await prisma.$transaction([
-      ...startupUpdates.map((item) =>
-        prisma.startup.update({
-          where: { id: item.id },
-          data: {
-            trendRank: item.trendRank,
-            lastRankedAt: now,
-          },
-        }),
-      ),
-      ...founderUpdates.map((item) =>
-        prisma.founder.update({
-          where: { id: item.id },
-          data: {
-            spotlightRank: item.spotlightRank,
-            lastRankedAt: now,
-          },
-        }),
-      ),
-      ...productUpdates.map((item) =>
-        prisma.product.update({
-          where: { id: item.id },
-          data: {
-            heatRank: item.heatRank,
-            lastRankedAt: now,
-          },
-        }),
-      ),
-      ...investorUpdates.map((item) =>
-        prisma.investor.update({
-          where: { id: item.id },
-          data: {
-            topInvestorRank: item.topInvestorRank,
-            lastRankedAt: now,
-          },
-        }),
-      ),
-      prisma.rankSnapshot.createMany({ data: snapshots }),
-    ])
+    const founderSnapshots = founderUpdates.map((item) => ({
+      entityType: EntityType.FOUNDER,
+      entityId: item.id,
+      score: item.score,
+      rank: item.spotlightRank,
+    }))
+
+    const productSnapshots = productUpdates.map((item) => ({
+      entityType: EntityType.PRODUCT,
+      entityId: item.id,
+      score: item.score,
+      rank: item.heatRank,
+    }))
+
+    const investorSnapshots = investorUpdates.map((item) => ({
+      entityType: EntityType.INVESTOR,
+      entityId: item.id,
+      score: item.score,
+      rank: item.topInvestorRank,
+    }))
+
+    // Apply updates in per-entity transactions with error isolation so a failure
+    // in one group does not roll back other groups.
+    try {
+      if (startupUpdates.length > 0) {
+        await prisma.$transaction([
+          ...startupUpdates.map((item) =>
+            prisma.startup.update({
+              where: { id: item.id },
+              data: { trendRank: item.trendRank, lastRankedAt: now },
+            }),
+          ),
+          prisma.rankSnapshot.createMany({ data: startupSnapshots }),
+        ])
+      }
+    } catch (error) {
+      console.error('[Cron][Ranking] Failed to apply startup ranking updates:', error)
+    }
+
+    try {
+      if (founderUpdates.length > 0) {
+        await prisma.$transaction([
+          ...founderUpdates.map((item) =>
+            prisma.founder.update({
+              where: { id: item.id },
+              data: { spotlightRank: item.spotlightRank, lastRankedAt: now },
+            }),
+          ),
+          prisma.rankSnapshot.createMany({ data: founderSnapshots }),
+        ])
+      }
+    } catch (error) {
+      console.error('[Cron][Ranking] Failed to apply founder ranking updates:', error)
+    }
+
+    try {
+      if (productUpdates.length > 0) {
+        await prisma.$transaction([
+          ...productUpdates.map((item) =>
+            prisma.product.update({
+              where: { id: item.id },
+              data: { heatRank: item.heatRank, lastRankedAt: now },
+            }),
+          ),
+          prisma.rankSnapshot.createMany({ data: productSnapshots }),
+        ])
+      }
+    } catch (error) {
+      console.error('[Cron][Ranking] Failed to apply product ranking updates:', error)
+    }
+
+    try {
+      if (investorUpdates.length > 0) {
+        await prisma.$transaction([
+          ...investorUpdates.map((item) =>
+            prisma.investor.update({
+              where: { id: item.id },
+              data: { topInvestorRank: item.topInvestorRank, lastRankedAt: now },
+            }),
+          ),
+          prisma.rankSnapshot.createMany({ data: investorSnapshots }),
+        ])
+      }
+    } catch (error) {
+      console.error('[Cron][Ranking] Failed to apply investor ranking updates:', error)
+    }
   }
 }

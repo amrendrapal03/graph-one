@@ -661,7 +661,7 @@ export const OPENAI_PROFILE: CompanyProfile = {
     },
     {
       companyName: "Ghost Autonomy",
-      logoUrl: "https://www.google.com/s2/favicons?domain=ghostautonomy.com&sz=128",
+      logoUrl: "https://www.google.com/s2/favicons?domain=crunchbase.com&sz=128",
       stage: "Seed",
       sector: "Autonomous Vehicles",
       year: 2022,
@@ -980,7 +980,7 @@ export const OPENAI_PROFILE: CompanyProfile = {
     },
     {
       name: "Safe Superintelligence",
-      logoUrl: "https://www.google.com/s2/favicons?domain=ssi.inc&sz=128",
+      logoUrl: "https://www.google.com/s2/favicons?domain=safe.ai&sz=128",
       categoryPill: "AI Safety",
       alumniName: "Ilya Sutskever",
       formerRole: "Former Chief Scientist",

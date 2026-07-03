@@ -19,10 +19,9 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
 
-// ISR: revalidate every 5 minutes so the page auto-updates as backend data
-// is populated — no redeploy needed. Pairs with the revalidate: 300 in
-// fetchCompanyProfile.ts so both the page and the fetch cache stay in sync.
+
 export const revalidate = 300;
+export const runtime = "edge";
 
 type PageProps = { params: Promise<{ slug: string }> };
 

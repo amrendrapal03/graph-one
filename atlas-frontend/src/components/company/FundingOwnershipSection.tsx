@@ -177,7 +177,7 @@ function FundingView({
   isMobile: boolean;
   compact?: boolean;
 }) {
-  const latest = rounds[rounds.length - 1];
+  const latest = rounds[rounds.length - 1] ?? null;
   const values = rounds.map((r) => parseAmountToM(r.amount));
   const rawMax = Math.max(...values, 0);
   const { ticks, niceMax } = getNiceTicks(rawMax, 4);
@@ -228,19 +228,21 @@ function FundingView({
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-evenly", flex: 1, gap: 4, border: "1px solid #EFEFEF", borderRadius: 10, padding: "10px 14px", background: "#FAFAFA" }}>
-          <StatRow label="Latest Round" value={latest.round} />
-          <StatRow label="Latest Amount" value={latest.amount} valueColor={CORAL} />
+          <StatRow label="Latest Round"  value={latest?.round  ?? "—"} />
+<StatRow label="Latest Amount" value={latest?.amount ?? "—"} valueColor={CORAL} />
         </div>
       </div>
 
-      {/* Chart */}
-      <div style={{ width: "100%" }}>
-        <svg
-          viewBox={"0 0 " + W + " " + H}
-          width="100%" height="100%"
-          style={{ display: "block" }}
-          preserveAspectRatio="xMidYMid meet"
-        >
+       {rounds.length > 0 && (
+        <>
+          {/* Chart */}
+          <div style={{ width: "100%" }}>
+            <svg
+              viewBox={"0 0 " + W + " " + H}
+              width="100%" height="100%"
+              style={{ display: "block" }}
+              preserveAspectRatio="xMidYMid meet"
+            >
           <defs>
             <linearGradient id="fogFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={CORAL} stopOpacity="0.20" />
@@ -297,10 +299,12 @@ function FundingView({
               <div style={{ fontSize: 9, color: "#9CA3AF" }}>{r.year}</div>
               <div style={{ fontSize: 11, fontWeight: 800, color: CORAL }}>{r.amount}</div>
             </div>
-          );
-        })}
-      </div>
-    </div>
+              );
+            })}
+          </div>
+        </>  
+      )}     
+    </div>   
   );
 }
 

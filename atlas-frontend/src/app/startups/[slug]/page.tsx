@@ -1,5 +1,7 @@
+// src/app/startups/[slug]/page.tsx
+
 import { notFound } from "next/navigation";
-import { getCompanyProfile } from "@/data/companyProfile";
+import { getCompanyProfileWithFallback } from "@/data/fetchCompanyProfile";
 import CompanyOverview from "@/components/company/CompanyOverview";
 import CompanyTimeline from "@/components/company/CompanyTimeline";
 import FundingOwnershipSection from "@/components/company/FundingOwnershipSection";
@@ -17,16 +19,17 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
 
+
+export const revalidate = 300;
 export const runtime = "edge";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
-
-// src/app/startups/[slug]/page.tsx
-
 export default async function CompanyPage({ params }: PageProps) {
   const { slug } = await params;
-  const profile = getCompanyProfile(slug);
+
+  // Fetch chain: live API → dummy data → notFound()
+  const profile = await getCompanyProfileWithFallback(slug);
   if (!profile) notFound();
 
   return (
@@ -48,22 +51,20 @@ export default async function CompanyPage({ params }: PageProps) {
 
             /* ── News + Jobs + Research row ── */
             .news-jobs-research-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 20px;
-  margin-top: 24px;
-  align-items: stretch;
-}
+              display: grid;
+              grid-template-columns: 1fr 1fr 1fr;
+              gap: 20px;
+              margin-top: 24px;
+              align-items: stretch;
+            }
 
-            /* ── Tablet: 460px fixed column gets tight next to shrinking
-               left column, and three equal columns get too narrow for
-               readable cards — switch to 2-up / stacked pairs ── */
+            /* ── Tablet ── */
             @media (max-width: 1100px) {
               .funding-acq-grid { grid-template-columns: 1fr !important; }
               .news-jobs-research-grid { grid-template-columns: 1fr 1fr !important; }
             }
 
-            /* ── Phone: everything full-width, single column ── */
+            /* ── Phone ── */
             @media (max-width: 640px) {
               .company-page-main { padding: 0 12px 32px !important; }
               .news-jobs-research-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
@@ -85,7 +86,13 @@ export default async function CompanyPage({ params }: PageProps) {
             <AcquisitionsSection data={profile.acquisitions} />
           </div>
 
-          <LeadershipSection data={profile.leadership.map((p) => ({ name: p.name, role: p.role, image: p.photoUrl }))} />
+          <LeadershipSection
+            data={profile.leadership.map((p) => ({
+              name: p.name,
+              role: p.role,
+              image: p.photoUrl,
+            }))}
+          />
 
           <InvestorsAndPatentSection
             investors={profile.investors}
@@ -99,7 +106,11 @@ export default async function CompanyPage({ params }: PageProps) {
             investments={profile.investments}
           />
 
-          <EcosystemGraph nodes={profile.ecosystemNodes} companyName={profile.overview.name} companyLogoUrl={profile.overview.logoUrl} />
+          <EcosystemGraph
+            nodes={profile.ecosystemNodes}
+            companyName={profile.overview.name}
+            companyLogoUrl={profile.overview.logoUrl}
+          />
 
           <div className="news-jobs-research-grid">
             <LatestNewsSection news={profile.news} />
@@ -115,11 +126,13 @@ export default async function CompanyPage({ params }: PageProps) {
             />
           </div>
 
-          <AlumniAndSimilarSection alumniCompanies={profile.alumniCompanies} similarCompanies={profile.similarCompanies} />
-
+          <AlumniAndSimilarSection
+            alumniCompanies={profile.alumniCompanies}
+            similarCompanies={profile.similarCompanies}
+          />
         </main>
-
       </div>
+
       <Footer />
     </div>
   );

@@ -118,6 +118,7 @@ model RankSnapshot {
   snapshotAt DateTime   @default(now())
 
   @@index([entityType, entityId, snapshotAt])
+  @@index([entityType, rank])
   @@map("rank_snapshots")
 }
 

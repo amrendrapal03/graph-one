@@ -35,6 +35,9 @@ model Startup {
   profileCompleteness   Float?
   lastVerifiedAt        DateTime?
   publishedAt           DateTime?
+  pageViewCount7d       Int        @default(0)
+  pageViewCount30d      Int        @default(0)
+  discoveryScoresComputedAt DateTime?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
   primaryCategory       Category?  @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
@@ -46,6 +49,9 @@ model Startup {
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
+  metricSnapshots  StartupMetricSnapshot[]
+  rankings         StartupRanking[]
+  pageViewDaily    StartupPageViewDaily[]
 
   search_vector    Unsupported("tsvector")?
 
@@ -202,6 +208,19 @@ enum FundingStage {
   SERIES_B
   SERIES_C_PLUS
   PUBLIC
+}
+
+enum StartupRankingType {
+  TRENDING
+  FASTEST_GROWING
+  EMERGING
+}
+
+enum RankingComputationStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
 }
 
 model User {
@@ -837,4 +856,117 @@ model ProductAlternative {
 
   @@id([productFromId, productToId])
   @@map("product_alternatives")
+}
+
+/// Daily profile-page view counts per startup. Filled by POST /startups/:slug/view.
+model StartupPageViewDaily {
+  id        String   @id @default(cuid())
+  startupId String
+  viewDate  DateTime @db.Date
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@unique([startupId, viewDate])
+  @@index([viewDate])
+  @@index([startupId, viewDate])
+  @@map("startup_page_view_daily")
+}
+
+/// Daily point-in-time metrics per startup. Written by the discovery cron before
+/// score computation. Enables 90d velocity (compare today vs snapshot 90 days ago).
+model StartupMetricSnapshot {
+  id        String   @id @default(cuid())
+  startupId String
+  /// Calendar date (UTC) this snapshot represents.
+  snapshotDate DateTime @db.Date
+
+  // Point-in-time copies (for funding/valuation deltas)
+  totalFundingUsd    Float?
+  latestValuationUsd Float?
+
+  // Hiring
+  activeJobCount Int @default(0)
+  newJobsCount   Int @default(0)
+
+  // News (rolling windows materialized at snapshot time)
+  newsMentionCount7d  Int @default(0)
+  newsMentionCount30d Int @default(0)
+  newsUpvoteCount7d   Int @default(0)
+
+  // Platform engagement
+  pageViewCount       Int @default(0)
+  pageViewCount7d     Int @default(0)
+  jobViewCount7d      Int @default(0)
+  jobApplyClickCount7d Int @default(0)
+
+  // Product traction (lifetime totals at snapshot time)
+  productLikesTotal    Int  @default(0)
+  productSavesTotal    Int  @default(0)
+  productCommentsTotal Int  @default(0)
+  bestProductTrendingRank Int?
+
+  // Funding windows (USD; amounts stored as float for snapshot rollup)
+  fundingUsd30d        Float?
+  fundingUsd90d        Float?
+  fundingUsdPrior90d   Float?
+  fundingRoundCount30d Int @default(0)
+  fundingRoundCount90d Int @default(0)
+
+  // Investor signals
+  tier1InvestorCount Int     @default(0)
+  hasRecentLeadRound Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@unique([startupId, snapshotDate])
+  @@index([snapshotDate])
+  @@index([startupId, snapshotDate])
+  @@map("startup_metric_snapshots")
+}
+
+/// Audit row for each nightly (or manual) ranking computation run.
+model RankingComputationRun {
+  id           String                   @id @default(cuid())
+  jobType      String                   @default("startup_discovery_rankings")
+  status       RankingComputationStatus @default(PENDING)
+  snapshotDate DateTime                 @db.Date
+  startedAt    DateTime                 @default(now())
+  finishedAt   DateTime?
+  statsJson    Json?
+  errorMessage String?
+  createdAt    DateTime                 @default(now())
+
+  rankings StartupRanking[]
+
+  @@index([jobType, startedAt])
+  @@index([status, startedAt])
+  @@map("ranking_computation_runs")
+}
+
+/// Materialized latest ranking per startup per rail. Upserted by cron; homepage reads from here.
+model StartupRanking {
+  id               String             @id @default(cuid())
+  startupId        String
+  rankingType      StartupRankingType
+  score            Float
+  rank             Int
+  displayGrowthPct Int?
+  sparklineJson    Json?
+  scoreBreakdownJson Json?
+  computationRunId String
+  computedAt       DateTime
+
+  startup        Startup               @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  computationRun RankingComputationRun @relation(fields: [computationRunId], references: [id], onDelete: Cascade)
+
+  @@unique([startupId, rankingType])
+  @@index([rankingType, rank])
+  @@index([rankingType, score])
+  @@index([computationRunId])
+  @@map("startup_rankings")
 }

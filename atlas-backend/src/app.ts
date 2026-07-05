@@ -12,7 +12,7 @@ import { newsletterRoutes } from './modules/newsletter/index.js'
 import { searchRouter } from './modules/search/search.router.js'
 import { investorRoutes } from './modules/investor/investor.routes.js'
 import { founderRoutes } from './modules/founder/founder.routes.js'
-import { startupRoutes } from './modules/startups/startup.routes.js'
+import { startupRoutes, adminStartupsApp } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 import { buildUsersModule } from './modules/users/index.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
@@ -101,6 +101,7 @@ app.route('/api/v1/news', newsRoutes)
 app.route('/api/v1/news', commentsRoutes)
 app.route('/api/v1/newsletter', newsletterRoutes)
 app.route('/api/v1/startups', startupRoutes)
+app.route('/api/v1/admin/startups', adminStartupsApp)
 app.route('/api/v1/investors', investorRoutes)
 app.route('/api/v1/founders', founderRoutes)
 app.route('/api/v1/search', searchRouter)

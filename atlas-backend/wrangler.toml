@@ -5,3 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 NODE_ENV = "production"
+
+# Daily at 06:00 UTC — Trending / Fastest Growing / Emerging startup rankings
+[triggers]
+crons = ["0 6 * * *"]

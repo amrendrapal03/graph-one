@@ -1,6 +1,7 @@
 import type { Context } from 'hono'
 import type { Startup } from '@prisma/client'
 import { getAllStartups, getStartupBySlug, updateRecruiterActivity } from './startup.service.js'
+import { recordStartupPageView } from './startup-page-views.service.js'
 
 const RESERVED_SLUGS = new Set(['jobs', 'news', 'funding', 'search', 'admin', 'api'])
 
@@ -78,6 +79,32 @@ export const getStartup = async (c: Context) => {
 }
 
 /**
+ * POST /api/v1/startups/:slug/view
+ * Records a profile page view for discovery trendingViews rollup.
+ */
+export const recordStartupPageViewHandler = async (c: Context) => {
+    const prisma = c.var.prisma
+    const slug = c.req.param('slug')
+
+    if (!slug) {
+        return c.json({ success: false, message: 'Invalid slug provided' }, 400)
+    }
+
+    try {
+        const result = await recordStartupPageView(prisma, slug)
+
+        if (!result) {
+            return c.json({ success: false, message: 'Startup not found' }, 404)
+        }
+
+        return c.json({ success: true, data: result }, 200)
+    } catch (error) {
+        console.error('[StartupController] Error recording page view:', error)
+        return c.json({ success: false, error: 'Failed to record page view' }, 500)
+    }
+}
+
+/**
  * PATCH /api/v1/startups/:startupId/recruiter-activity
  *
  * Updates the recruiter_last_active_at timestamp for a startup.
@@ -133,5 +160,24 @@ export const patchRecruiterActivity = async (c: Context) => {
         }
         console.error('[StartupController] Error updating recruiter activity:', error)
         return c.json({ success: false, error: 'Failed to update recruiter activity' }, 500)
+    }
+}
+
+/**
+ * POST /api/v1/admin/startups/compute-rankings
+ * Manually triggers Trending / Fastest Growing / Emerging score computation.
+ */
+export const computeStartupRankingsHandler = async (c: Context) => {
+    const prisma = c.var.prisma
+    try {
+        const { computeStartupRankings } = await import('../../jobs/compute-startup-rankings.job.js')
+        const result = await computeStartupRankings(prisma)
+        return c.json({ success: true, data: result }, 200)
+    } catch (error) {
+        console.error('[StartupController] Error computing startup rankings:', error)
+        return c.json(
+            { success: false, error: 'Failed to compute startup rankings', code: 'INTERNAL_SERVER_ERROR' },
+            500,
+        )
     }
 }

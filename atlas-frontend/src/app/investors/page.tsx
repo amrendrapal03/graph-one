@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -26,36 +26,42 @@ import Sidebar from "@/components/layout/Sidebar";
 const investorCards = [
   {
     name: "a16z",
+    slug: "a16z",
     focus: "AI Infrastructure",
     detail: "AI Agents Developer Tools",
     gradient: "from-[#ff7a45] via-[#ff3f6d] to-[#ff2f73]",
   },
   {
     name: "SEQUOIA",
+    slug: "sequoia-capital",
     focus: "AI Infra",
     detail: "Enterprise AI Global Scale",
     gradient: "from-[#11251b] via-[#0c1714] to-[#08110f]",
   },
   {
     name: "Lightspeed",
+    slug: "lightspeed-venture-partners",
     focus: "Early Stage",
     detail: "AI/ML Enterprise",
     gradient: "from-[#15366f] via-[#0d58b8] to-[#142053]",
   },
   {
     name: "Khosla Ventures",
+    slug: "khosla-ventures",
     focus: "Deep Tech",
     detail: "AI Frontier",
     gradient: "from-[#232323] via-[#111827] to-[#050505]",
   },
   {
     name: "Accel",
+    slug: "accel",
     focus: "Early Stage",
     detail: "Consumer AI Enterprise",
     gradient: "from-[#ff6f7b] via-[#db2b87] to-[#673ab7]",
   },
   {
     name: "General Catalyst",
+    slug: "general-catalyst",
     focus: "Seed to Growth",
     detail: "AI First Platform",
     gradient: "from-[#7250b5] via-[#512c89] to-[#2a174b]",
@@ -283,6 +289,72 @@ function InvestorFooter() {
 }
 
 export default function InvestorsPage() {
+  const [apiInvestors, setApiInvestors] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    async function loadInvestors() {
+      try {
+        const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/investors");
+        if (!res.ok) throw new Error("API failed");
+        const json = await res.json();
+        if (json && json.success && Array.isArray(json.data)) {
+          setApiInvestors(json.data);
+        }
+      } catch (err) {
+        console.error("Error fetching live investors:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadInvestors();
+  }, []);
+
+  const GRADIENTS = [
+    "from-[#ff7a45] via-[#ff3f6d] to-[#ff2f73]",
+    "from-[#11251b] via-[#0c1714] to-[#08110f]",
+    "from-[#15366f] via-[#0d58b8] to-[#142053]",
+    "from-[#232323] via-[#111827] to-[#050505]",
+    "from-[#ff6f7b] via-[#db2b87] to-[#673ab7]",
+    "from-[#7250b5] via-[#512c89] to-[#2a174b]",
+    "from-[#0ea5e9] via-[#2563eb] to-[#1d4ed8]",
+    "from-[#10b981] via-[#059669] to-[#047857]",
+  ];
+
+  const getInvestorSlug = (name: string) => {
+    const found = apiInvestors.find(
+      (inv) => inv.name.toLowerCase() === name.toLowerCase() || inv.slug.replace(/-/g, ' ').toLowerCase() === name.toLowerCase()
+    );
+    return found ? found.slug : "sequoia-capital";
+  };
+
+  const mappedInvestors = apiInvestors.length > 0 
+    ? apiInvestors.map((inv: any, idx: number) => {
+        const focus = Array.isArray(inv.focusCategories) && inv.focusCategories.length > 0
+          ? inv.focusCategories.map((c: string) => c.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())).slice(0, 2).join(", ")
+          : (inv.investorType || "VC Firm").replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+        
+        const detail = inv.description 
+          ? (inv.description.length > 65 ? inv.description.slice(0, 62) + "..." : inv.description)
+          : (inv.hqLocation ? `${inv.hqLocation.city}, ${inv.hqLocation.country}` : "Global Investor");
+
+        return {
+          name: inv.name,
+          slug: inv.slug,
+          focus,
+          detail,
+          gradient: GRADIENTS[idx % GRADIENTS.length],
+        };
+      })
+    : investorCards;
+
+  const filteredInvestors = mappedInvestors.filter((inv) =>
+    inv.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    inv.focus.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    inv.detail.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="min-h-screen bg-[#fffefe] font-['Plus_Jakarta_Sans'] text-[#11182a]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />
@@ -304,6 +376,8 @@ export default function InvestorsPage() {
               <input
                  className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
                  placeholder="Search investors, funds, firms..."
+                 value={searchQuery}
+                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <button className="grid h-12 w-12 place-items-center rounded-full bg-[#ff2f65] text-white shadow-[0_12px_28px_rgba(255,47,101,0.28)]">
                 <Search className="h-5 w-5" />
@@ -313,7 +387,11 @@ export default function InvestorsPage() {
               <span className="text-xs font-black text-slate-800">Popular searches</span>
               <div className="mt-4 flex flex-wrap gap-2">
                 {searchTags.map((tag) => (
-                  <button key={tag} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 transition hover:border-[#ff2f65] hover:text-[#ff2f65]">
+                  <button 
+                    key={tag} 
+                    onClick={() => setSearchQuery(tag)}
+                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 transition hover:border-[#ff2f65] hover:text-[#ff2f65]"
+                  >
                     {tag}
                   </button>
                 ))}
@@ -343,31 +421,32 @@ export default function InvestorsPage() {
         <section>
           <SectionTitle number="01" title="Trending Investors" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-            {investorCards.map((card) => {
-              const isSequoia = card.name.toUpperCase() === "SEQUOIA";
-              const CardContent = (
-                <article className={`flex min-h-52 h-full flex-col justify-between rounded-xl bg-gradient-to-br ${card.gradient} p-6 text-white shadow-[0_18px_42px_rgba(15,23,42,0.12)] transition duration-200 hover:scale-[1.02]`}>
-                  <div>
-                    <h3 className="text-2xl font-black tracking-tight">{card.name}</h3>
-                    <p className="mt-7 text-sm font-extrabold leading-6">{card.focus}<br />{card.detail}</p>
-                  </div>
-                  <div className="mt-8 flex items-center gap-2 text-sm font-black">
-                    View portfolio
-                    <ArrowRight className="h-4 w-4" />
-                  </div>
-                </article>
-              );
+            {filteredInvestors.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-slate-400 font-semibold text-sm">
+                No investors found matching "{searchQuery}"
+              </div>
+            ) : (
+              filteredInvestors.map((card) => {
+                const CardContent = (
+                  <article className={`flex min-h-52 h-full flex-col justify-between rounded-xl bg-gradient-to-br ${card.gradient} p-6 text-white shadow-[0_18px_42px_rgba(15,23,42,0.12)] transition duration-200 hover:scale-[1.02]`}>
+                    <div>
+                      <h3 className="text-2xl font-black tracking-tight">{card.name}</h3>
+                      <p className="mt-7 text-sm font-extrabold leading-6">{card.focus}<br />{card.detail}</p>
+                    </div>
+                    <div className="mt-8 flex items-center gap-2 text-sm font-black">
+                      View portfolio
+                      <ArrowRight className="h-4 w-4" />
+                    </div>
+                  </article>
+                );
 
-              return isSequoia ? (
-                <Link key={card.name} href="/investors/sequoia-capital" className="block h-full">
-                  {CardContent}
-                </Link>
-              ) : (
-                <div key={card.name} className="block h-full">
-                  {CardContent}
-                </div>
-              );
-            })}
+                return (
+                  <Link key={card.name} href={`/investors/${card.slug || "sequoia-capital"}`} className="block h-full">
+                    {CardContent}
+                  </Link>
+                );
+              })
+            )}
           </div>
         </section>
 
@@ -402,9 +481,9 @@ export default function InvestorsPage() {
             </div>
             <div className="divide-y divide-slate-100">
               {aiMatches.map((match) => {
-                const isSequoia = match.investor.toUpperCase() === "SEQUOIA";
+                const targetSlug = getInvestorSlug(match.investor);
                 const RowContent = (
-                  <article className={`grid grid-cols-1 gap-4 px-5 py-5 lg:grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] lg:items-center transition ${isSequoia ? "hover:bg-[#fff5f7] cursor-pointer" : ""}`}>
+                  <article className="grid grid-cols-1 gap-4 px-5 py-5 lg:grid-cols-[0.8fr_0.7fr_1.45fr_0.7fr_0.7fr] lg:items-center transition hover:bg-[#fff5f7] cursor-pointer">
                     <div>
                       <h3 className="text-lg font-black tracking-tight text-[#11182a]">{match.investor}</h3>
                       <p className="mt-1 text-xs font-bold text-slate-400">{match.stage}</p>
@@ -421,14 +500,10 @@ export default function InvestorsPage() {
                   </article>
                 );
 
-                return isSequoia ? (
-                  <Link key={match.investor} href="/investors/sequoia-capital" className="block">
+                return (
+                  <Link key={match.investor} href={`/investors/${targetSlug}`} className="block">
                     {RowContent}
                   </Link>
-                ) : (
-                  <div key={match.investor} className="block">
-                    {RowContent}
-                  </div>
                 );
               })}
             </div>
@@ -480,7 +555,7 @@ export default function InvestorsPage() {
           <SectionTitle number="06" title="Most Active Investors" />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
             {activeInvestors.map((investor) => {
-              const isSequoia = investor.name.toUpperCase() === "SEQUOIA";
+              const targetSlug = getInvestorSlug(investor.name);
               const CardContent = (
                 <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_16px_42px_rgba(15,23,42,0.04)] h-full flex flex-col justify-between transition hover:border-[#ff2f65]">
                   <div>
@@ -501,14 +576,10 @@ export default function InvestorsPage() {
                 </article>
               );
 
-              return isSequoia ? (
-                <Link key={investor.name} href="/investors/sequoia-capital" className="block h-full">
+              return (
+                <Link key={investor.name} href={`/investors/${targetSlug}`} className="block h-full">
                   {CardContent}
                 </Link>
-              ) : (
-                <div key={investor.name} className="block h-full">
-                  {CardContent}
-                </div>
               );
             })}
           </div>

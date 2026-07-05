@@ -19,7 +19,7 @@ const NAV_COLS = [
       { label: "Top Startups", href: "/startups/all?sort=Trending" },
       { label: "Recently Funded", href: "/startups/all?sort=Most+Funded" },
       { label: "Startup Directory", href: "/startups/all" },
-      { label: "Submit Startup", href: "/submit/startup" },
+      { label: "Submit Startup", href: "/submit" },
     ],
   },
 
@@ -41,7 +41,7 @@ const NAV_COLS = [
       { label: "New Launches", href: "/products?sort=new" },
       { label: "Top Rated Tools", href: "/products?sort=rating" },
       { label: "Product Directory", href: "/products/all" },
-      { label: "Submit Product", href: "/submit/product" },
+      { label: "Submit Product", href: "/submit" },
     ],
   },
 

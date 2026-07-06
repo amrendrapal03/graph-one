@@ -6,8 +6,6 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import { fetchApiProductBySlug, mapApiToDetail } from "@/data/fetchProducts";
 
-export const runtime = "edge";
-
 const ALL_PRODUCTS: Record<string, any> = {
   cursor: {
     name: "Cursor", tagline: "The AI-first code editor built for speed and productivity.", maker: "Anysphere",

@@ -4,6 +4,10 @@ import type { ResearchPaper } from "@/data/companyProfile";
 
 type Props = { papers: ResearchPaper[] };
 
+// Unified scroll height across all three sibling sections (News/Jobs/Research)
+const SCROLL_H = 392;
+const GAP = 8;
+
 function PaperIcon({ variant, color }: { variant: 0 | 1 | 2; color: string }) {
   if (variant === 0) return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -44,17 +48,35 @@ export default function ResearchPapersSection({ papers }: Props) {
       fontFamily: "'Inter', 'Helvetica Neue', sans-serif",
       display: "flex",
       flexDirection: "column",
-      height: "100%",
       boxSizing: "border-box",
     }}>
-      <style>{`._rp::-webkit-scrollbar{display:none}`}</style>
+      <style>{`._rp::-webkit-scrollbar { display: none; }`}</style>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexShrink: 0 }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 16,
+        flexShrink: 0,
+      }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, color: "#111", margin: 0 }}>Research Papers</h2>
-        <a href="#" style={{ fontSize: 12, color: "#FF5A5F", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>View all →</a>
+        <a href="#" style={{ fontSize: 12, color: "#FF5A5F", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>
+          View all →
+        </a>
       </div>
 
-      <div className="_rp" style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" as const, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div
+        className="_rp"
+        style={{
+          overflowY: "auto",
+          scrollbarWidth: "none",
+          height: SCROLL_H,
+          flexShrink: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: GAP,
+        }}
+      >
         {papers.map((paper, i) => {
           const accent = ACCENTS[i % ACCENTS.length];
           const { r, g, b } = accent;
@@ -80,7 +102,6 @@ export default function ResearchPapersSection({ papers }: Props) {
               onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 2px 12px rgba(0,0,0,0.07)"; }}
               onMouseLeave={e => { e.currentTarget.style.boxShadow = "none"; }}
             >
-              {/* Left accent panel */}
               <div style={{
                 width: 64, flexShrink: 0, alignSelf: "stretch",
                 background: `rgba(${r},${g},${b},0.07)`,
@@ -97,13 +118,13 @@ export default function ResearchPapersSection({ papers }: Props) {
                   width: 34, height: 34, borderRadius: 9,
                   background: `rgba(${r},${g},${b},0.10)`,
                   border: `1px solid rgba(${r},${g},${b},0.18)`,
-                  display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  zIndex: 1,
                 }}>
                   <PaperIcon variant={variant} color={accent.hex} />
                 </div>
               </div>
 
-              {/* Right content */}
               <div style={{
                 flex: 1, minWidth: 0, display: "flex",
                 flexDirection: "column", justifyContent: "center", padding: "0 14px",

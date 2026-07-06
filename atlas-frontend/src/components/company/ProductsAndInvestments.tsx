@@ -33,8 +33,19 @@ function pill(map: Record<string, { bg: string; text: string }>, key: string) {
 }
 
 // ─── LOGO BOX ─────────────────────────────────────────────────────────────────
-function LogoBox({ url, name }: { url: string; name: string }) {
+const BG_PALETTE = [
+  "#FFF1EE", "#EEF9F1", "#F2F0FE", "#F6F0FF",
+  "#FFF7E6", "#E9F6FF", "#FFF0F5", "#F0FBF6",
+];
+const TEXT_PALETTE = [
+  "#FF5A5F", "#10B981", "#8B5CF6", "#6366F1",
+  "#F59E0B", "#3B82F6", "#EC4899", "#14B8A6",
+];
+
+function LogoBox({ url, name, index = 0 }: { url?: string; name: string; index?: number }) {
   const [failed, setFailed] = React.useState(false);
+  const bg = BG_PALETTE[index % BG_PALETTE.length];
+  const color = TEXT_PALETTE[index % TEXT_PALETTE.length];
 
   return (
     <div
@@ -47,7 +58,7 @@ function LogoBox({ url, name }: { url: string; name: string }) {
         overflow: "hidden",
         flexShrink: 0,
         marginBottom: 12,
-        background: failed ? "#F9FAFB" : "#fff",
+        background: (!url || failed) ? bg : "#fff",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -57,23 +68,18 @@ function LogoBox({ url, name }: { url: string; name: string }) {
         <img
           src={url}
           alt={name}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
           onError={() => setFailed(true)}
         />
       ) : (
-        <span
-          style={{
-            fontSize: 22,
-            fontWeight: 800,
-            color: "#9CA3AF",
-            fontFamily: "Inter, sans-serif",
-          }}
-        >
-          {name[0]}
+        <span style={{
+          fontSize: 22,
+          fontWeight: 800,
+          color,
+          fontFamily: "Inter, sans-serif",
+          lineHeight: 1,
+        }}>
+          {name[0].toUpperCase()}
         </span>
       )}
     </div>
@@ -223,21 +229,28 @@ export function CompanyProducts({ data }: { data: Product[] }) {
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  width: 88,
+                  width: 96,
                   flexShrink: 0,
                   cursor: "pointer",
                 }}
               >
-                <LogoBox url={p.logoUrl} name={p.name} />
+                <LogoBox url={p.logoUrl} name={p.name} index={i} />
                 <p
                   className="pi-item-name"
                   style={{
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: 600,
                     color: "#0D1117",
                     marginBottom: 5,
                     textAlign: "center",
-                    whiteSpace: "nowrap",
+                    lineHeight: 1.35,
+                    width: "100%",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: "vertical" as const,
+                    overflow: "hidden",
+                    wordBreak: "break-word",
+                    minHeight: 32,
                   }}
                 >
                   {p.name}
@@ -286,7 +299,7 @@ export function InvestmentsPortfolio({ data }: { data: Investment[] }) {
                   cursor: "pointer",
                 }}
               >
-                <LogoBox url={inv.logoUrl} name={inv.companyName} />
+                <LogoBox url={inv.logoUrl} name={inv.companyName} index={i} />
                 <p
                   className="pi-item-name"
                   style={{
@@ -336,24 +349,22 @@ export default function ProductsAndInvestments({
   products: Product[];
   investments: Investment[];
 }) {
+  if (!products?.length && !investments?.length) return null;
   return (
     <div className="pi-grid" style={{ marginTop: 16 }}>
       <style>{`
         .pi-grid {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: ${products?.length && investments?.length ? "1fr 1fr" : "1fr"};
           gap: 16px;
           align-items: stretch;
         }
-
-        /* ── Stack below tablet: side-by-side horizontal-scroll cards
-           get too narrow to be useful once each column drops under ~380px ── */
         @media (max-width: 900px) {
           .pi-grid { grid-template-columns: 1fr !important; }
         }
       `}</style>
-      <CompanyProducts data={products} />
-      <InvestmentsPortfolio data={investments} />
+      {products?.length > 0 && <CompanyProducts data={products} />}
+      {investments?.length > 0 && <InvestmentsPortfolio data={investments} />}
     </div>
   );
 }

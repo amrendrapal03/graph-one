@@ -368,6 +368,9 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
   const VISIBLE_ROWS = isMobile ? 4 : 3;
   const scrollAreaHeight = VISIBLE_ROWS * CARD_HEIGHT + (VISIBLE_ROWS - 1) * GAP;
 
+
+  const hasPatentData = patentStats && patentStats.totalPatents > 0;
+if (!flatInvestors.length && !hasPatentData) return null;
   return (
     <>
       <style>{`
@@ -427,7 +430,8 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
 
       <div className="ips-outer">
         {/* ── LEFT: INVESTORS ─────────────────── */}
-        <div className="ips-panel">
+        {flatInvestors.length > 0 && (
+          <div className="ips-panel">
           {/* Header */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexShrink: 0 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0D1117", margin: 0 }}>Investors</h2>
@@ -439,6 +443,7 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
               View all investors →
             </span>
           </div>
+          
 
           {/* Filter pills */}
           <div
@@ -493,9 +498,11 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
             </div>
           </div>
         </div>
+        )}
 
         {/* ── RIGHT: PATENT INTELLIGENCE ──────── */}
-        <div className="ips-panel">
+        {hasPatentData && (
+  <div className="ips-panel">
           <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0D1117", margin: "0 0 14px 0", flexShrink: 0 }}>
             Patent Intelligence
           </h2>
@@ -514,6 +521,7 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
             </div>
           </div>
         </div>
+        )}
       </div>
     </>
   );

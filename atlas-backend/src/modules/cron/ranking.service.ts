@@ -41,7 +41,7 @@ type FounderWithStartupRank = {
   id: string
   dataQualityScore: number | null
   startupLinks: {
-    startup: { trendRank: number | null } | null
+    startup: { id: string; trendRank: number | null } | null
   }[]
 }
 
@@ -62,6 +62,28 @@ type InvestorRankPayload = {
       announcedAt: Date | null
     }
   }[]
+}
+
+export const computeFounderScores = (
+  founders: FounderWithStartupRank[],
+  startupRankMap: Map<string, number>,
+): Array<{ id: string; score: number }> => {
+  return founders.map((founder) => {
+    const bestTrendRank = founder.startupLinks.reduce((bestRank, link) => {
+      const startupId = link.startup?.id
+      const startupRank = startupId ? startupRankMap.get(startupId) ?? null : null
+      return startupRank === null || startupRank === undefined ? bestRank : Math.min(bestRank, startupRank)
+    }, Number.POSITIVE_INFINITY)
+
+    const trendScore = Number.isFinite(bestTrendRank) && bestTrendRank > 0 ? 1 / bestTrendRank : 0
+    const qualityScore = founder.dataQualityScore ?? 0
+    const score = dampenScore(trendScore * 100) + dampenScore(qualityScore)
+
+    return {
+      id: founder.id,
+      score,
+    }
+  })
 }
 
 export class RankingCronService {
@@ -140,7 +162,7 @@ export class RankingCronService {
           startupLinks: {
             select: {
               startup: {
-                select: { trendRank: true },
+                select: { id: true, trendRank: true },
               },
             },
           },
@@ -254,21 +276,8 @@ export class RankingCronService {
       score: item.normalizedScore,
     }))
 
-    const founderScores = founders.map((founder) => {
-      const bestTrendRank = founder.startupLinks.reduce((max, link) => {
-        const startupRank = link.startup?.trendRank ?? 0
-        return Math.max(max, startupRank)
-      }, 0)
-
-      const trendScore = bestTrendRank > 0 ? 1 / bestTrendRank : 0
-      const qualityScore = founder.dataQualityScore ?? 0
-      const score = dampenScore(trendScore * 100) + dampenScore(qualityScore)
-
-      return {
-        id: founder.id,
-        score,
-      }
-    })
+    const startupRankMap = new Map(startupUpdates.map((item) => [item.id, item.trendRank]))
+    const founderScores = computeFounderScores(founders, startupRankMap)
 
     const normalizedFounderScores = normalizeScores(founderScores)
     const sortedFounderScores = normalizedFounderScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
@@ -458,9 +467,17 @@ export class RankingCronService {
 
     const runDuration = Date.now() - runStart
     const totalSnapshots = startupSnapshots.length + founderSnapshots.length + productSnapshots.length + investorSnapshots.length
+    const completedGroups = Object.entries(planned).filter(([, count]) => count > 0).length
+    const successfulGroups = Object.entries(planned).filter(([entity, count]) => count > 0 && !failures.some((failure) => failure.entity === entity)).length
+
     console.info('[Cron][Ranking] Completed run in', runDuration, 'ms; planned updates:', planned, 'total snapshots planned:', totalSnapshots, 'failures:', failures.length)
     if (failures.length > 0) {
-      console.error('[Cron][Ranking] Failures detail:', failures)
+      console.error('[Cron][Ranking] Partial failure summary', {
+        completedGroups,
+        successfulGroups,
+        failures,
+        note: 'Entity groups are updated independently; a failure in one group can leave other groups fresh while this group remains stale.',
+      })
     }
   }
 }

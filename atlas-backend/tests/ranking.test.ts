@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { computeFounderScores } from '../src/modules/cron/ranking.service.js'
 
 // Local copies of the helper functions under test to avoid module-resolution
 // complications when running the type-checker in this environment.
@@ -44,5 +45,21 @@ describe('Ranking algorithms', () => {
     const normalized = normalizeScores(items)
     const sorted = normalized.sort((a: any, b: any) => b.normalizedScore - a.normalizedScore)
     expect(sorted.map((s: any) => s.id)).toEqual(['two', 'three', 'one'])
+  })
+
+  it('computeFounderScores uses the freshly computed startup rank map', () => {
+    const founders = [
+      {
+        id: 'founder-1',
+        dataQualityScore: 10,
+        startupLinks: [{ startup: { id: 'startup-1', trendRank: 999 } }],
+      },
+    ]
+
+    const startupRankMap = new Map([['startup-1', 2]])
+    const scores = computeFounderScores(founders as any, startupRankMap)
+
+    expect(scores).toHaveLength(1)
+    expect(scores[0]!.score).toBeCloseTo(dampenScore(50) + dampenScore(10))
   })
 })

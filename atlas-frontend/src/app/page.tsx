@@ -1,3 +1,5 @@
+export const revalidate = 300;
+
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
@@ -9,8 +11,7 @@ import FounderSpotlight from "@/components/home/FounderSpotlight";
 import HottestProducts from "@/components/home/HottestProducts";
 import TopInvestors from "@/components/home/TopInvestors";
 import NewsSection from "@/components/home/NewsSection";
-import JobsAndResearch from "@/components/home/LatestJobsSection";
-import FooterCTA from "@/components/home/FooterCTA";
+import LatestJobsSection from "@/components/home/LatestJobsSection";
 
 export default function HomePage() {
   return (
@@ -27,8 +28,7 @@ export default function HomePage() {
           <HottestProducts />
           <TopInvestors />
           <NewsSection />
-          <JobsAndResearch />
-          <FooterCTA />
+          <LatestJobsSection />
         </div>
       </div>
       <Footer />

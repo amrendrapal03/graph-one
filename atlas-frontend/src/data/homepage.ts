@@ -235,65 +235,176 @@ export const TRENDING_INVESTORS: TrendingInvestor[] = [
 
 // ── News ──────────────────────────────────────────────────────
 export type NewsItem = {
-  id: string; tag: string; tagColor: string;
-  title: string; date: string; source: string;
-  sourceInitial: string; sourceBg: string;
-  sourceLogo: string; featured?: boolean;
-  featuredImage?: string;
+  id: string;
+  tag: string;
+  tagColor: string;           // "green" | "coral" | "blue" | "purple" | "orange"
+  title: string;
+  description?: string;       // shown only on featured card
+  date: string;               // display string  e.g. "May 28, 2026"
+  timeAgo: string;            // e.g. "2h ago"
+  source: string;             // publisher name
+  sourceInitial: string;
+  sourceBg: string;
+  sourceLogo: string;         // domain for Google favicon API
+  featured?: boolean;         // the big left-column hero card
+  featuredImage?: string;     // hero image URL
+  sourceUrl?: string;
+  editorsPick?: boolean;      // right-column curated items
+  editorsPickImage?: string;  // thumbnail for editor's picks
 };
 
 export const NEWS_ITEMS: NewsItem[] = [
+  // ── Featured (left hero) ────────────────────────────────────
   {
-    id: "anthropic-h",  tag: "FUNDING",   tagColor: "green",
-    title: "Anthropic Raises $65B Series H at $965B Valuation — Most Valuable Private AI Company",
-    date: "May 28, 2026", source: "Anthropic", sourceInitial: "A", sourceBg: "#CC785C",
-    sourceLogo: "anthropic.com", featured: true,
-    featuredImage: "https://img.magnific.com/premium-photo/brain-with-word-all-written-it_1281602-20959.jpg?w=996",
+    id: "openai-65b",
+    tag: "TOP STORY",
+    tagColor: "coral",
+    title: "OpenAI in talks to raise $6.5B at $150B valuation",
+    description:
+      "The new funding round, led by Thrive Capital, would further accelerate OpenAI's research and product roadmap.",
+    date: "May 28, 2026",
+    timeAgo: "2h ago",
+    source: "TechCrunch",
+    sourceInitial: "T",
+    sourceBg: "#1DA462",
+    sourceLogo: "techcrunch.com",
+    sourceUrl: "https://techcrunch.com/2024/09/27/openai-is-raising-a-6-5-billion-funding-round/",
+    featured: true,
+    featuredImage:
+      "https://the-decoder.com/wp-content/uploads/2023/10/openai_AI_chip-1200x800.png",
+  },
+ 
+  // ── Middle feed (5 items) ────────────────────────────────────
+  {
+    id: "anthropic-claude35",
+    tag: "PRODUCT LAUNCH",
+    tagColor: "coral",
+    title: "Anthropic launches Claude 3.5 Sonnet with major reasoning upgrades",
+    date: "May 27, 2026",
+    timeAgo: "4h ago",
+    source: "Anthropic",
+    sourceInitial: "A",
+    sourceBg: "#CC785C",
+    sourceLogo: "anthropic.com",
+    sourceUrl: "https://www.anthropic.com/news/claude-3-5-sonnet",
   },
   {
-    id: "openai-122b",  tag: "FUNDING",   tagColor: "green",
-    title: "OpenAI Closes $122B Round at $852B Valuation Led by SoftBank",
-    date: "Apr 2, 2026",  source: "OpenAI",    sourceInitial: "O", sourceBg: "#000000", sourceLogo: "openai.com",
+    id: "xai-6b",
+    tag: "FUNDING",
+    tagColor: "green",
+    title: "xAI reportedly raising $6B in new funding round",
+    date: "May 27, 2026",
+    timeAgo: "6h ago",
+    source: "Bloomberg",
+    sourceInitial: "B",
+    sourceBg: "#000000",
+    sourceLogo: "bloomberg.com",
+    sourceUrl: "https://www.bloomberg.com/news/articles/2024-11-19/elon-musk-s-xai-raises-5-billion-in-new-funding-round",
   },
   {
-    id: "xai-20b",      tag: "FUNDING",   tagColor: "green",
-    title: "xAI Raises $20B Series E — Total Funding Now $42.7B",
-    date: "Jan 6, 2026",  source: "xAI",       sourceInitial: "X", sourceBg: "#111111", sourceLogo: "x.ai",
+    id: "msft-phi3",
+    tag: "PARTNERSHIP",
+    tagColor: "blue",
+    title: "Microsoft integrates Phi-3 models across Azure AI services",
+    date: "May 26, 2026",
+    timeAgo: "8h ago",
+    source: "Microsoft Blog",
+    sourceInitial: "M",
+    sourceBg: "#0078D4",
+    sourceLogo: "microsoft.com",
+    sourceUrl: "https://azure.microsoft.com/en-us/blog/introducing-phi-3-redefining-whats-possible-with-slms/",
   },
   {
-    id: "claude-opus48",tag: "PRODUCT",   tagColor: "coral",
-    title: "Anthropic Launches Claude Opus 4.8 — Now #1 AI Model on Intelligence Index",
-    date: "May 14, 2026", source: "Anthropic", sourceInitial: "A", sourceBg: "#CC785C", sourceLogo: "anthropic.com",
+    id: "deepmind-gemma",
+    tag: "RESEARCH",
+    tagColor: "purple",
+    title: "Google DeepMind unveils new model that rivals GPT-4o",
+    date: "May 26, 2026",
+    timeAgo: "12h ago",
+    source: "DeepMind",
+    sourceInitial: "D",
+    sourceBg: "#4285F4",
+    sourceLogo: "deepmind.com",
+    sourceUrl: "https://deepmind.google/technologies/gemini/",
   },
   {
-    id: "gpt55",        tag: "PRODUCT",   tagColor: "coral",
-    title: "OpenAI Releases GPT-5.5 with Enhanced Reasoning and Creative Writing",
-    date: "Apr 10, 2026", source: "OpenAI",    sourceInitial: "O", sourceBg: "#000000", sourceLogo: "openai.com",
+    id: "nvidia-nemotron",
+    tag: "PRODUCT LAUNCH",
+    tagColor: "coral",
+    title: "NVIDIA launches Nemotron-4 340B for enterprise AI",
+    date: "May 25, 2026",
+    timeAgo: "16h ago",
+    source: "NVIDIA Blog",
+    sourceInitial: "N",
+    sourceBg: "#76B900",
+    sourceLogo: "nvidia.com",
+    sourceUrl: "https://blogs.nvidia.com/blog/nemotron-4-synthetic-data-generation-llm-training/",
+  },
+ 
+  // ── Editor's picks (right column, 4 items) ───────────────────
+  {
+    id: "ep-autonomous",
+    tag: "TRENDING",
+    tagColor: "coral",
+    title: "The rise of autonomous AI agents in enterprise",
+    date: "May 26, 2026",
+    timeAgo: "1d ago",
+    source: "Forbes",
+    sourceInitial: "F",
+    sourceBg: "#1A1A1A",
+    sourceLogo: "forbes.com",
+    sourceUrl: "https://www.forbes.com/sites/forbestechcouncil/2024/03/12/the-rise-of-ai-agents/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=300&q=80&fit=crop",
   },
   {
-    id: "gemini31",     tag: "PRODUCT",   tagColor: "blue",
-    title: "Google DeepMind Ships Gemini 3.1 Pro — Leads GPQA Diamond at 94.3%",
-    date: "Feb 18, 2026", source: "DeepMind",  sourceInitial: "D", sourceBg: "#4285F4", sourceLogo: "deepmind.com",
+    id: "ep-compute",
+    tag: "INSIGHTS",
+    tagColor: "blue",
+    title: "Why AI compute demand is accelerating in 2024",
+    date: "May 25, 2026",
+    timeAgo: "1d ago",
+    source: "Sequoia",
+    sourceInitial: "S",
+    sourceBg: "#111111",
+    sourceLogo: "sequoiacap.com",
+    sourceUrl: "https://www.sequoiacap.com/article/ais-600b-question/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1518770660439-4636190af475?w=300&q=80&fit=crop",
   },
   {
-    id: "deepseek-r1",  tag: "RESEARCH",  tagColor: "purple",
-    title: "DeepSeek-R1 Open Model Breakthrough — RL-Based Reasoning Rivals Proprietary Models",
-    date: "Jan 22, 2025", source: "DeepSeek",  sourceInitial: "D", sourceBg: "#0A6EBD", sourceLogo: "deepseek.com",
+    id: "ep-cohere",
+    tag: "FUNDING",
+    tagColor: "green",
+    title: "Cohere closes $500M at a $5.5B valuation",
+    date: "May 24, 2026",
+    timeAgo: "2d ago",
+    source: "The Verge",
+    sourceInitial: "V",
+    sourceBg: "#FA4533",
+    sourceLogo: "theverge.com",
+    sourceUrl: "https://www.theverge.com/2024/7/22/24203560/cohere-series-d-funding-500-million",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=300&q=80&fit=crop",
   },
   {
-    id: "harvey-d",     tag: "FUNDING",   tagColor: "green",
-    title: "Harvey Raises $300M Series D at $3B Valuation Led by Sequoia",
-    date: "Feb 12, 2025", source: "Harvey",    sourceInitial: "H", sourceBg: "#1C1C1E", sourceLogo: "harvey.ai",
-  },
-  {
-    id: "cognition-1b", tag: "FUNDING",   tagColor: "green",
-    title: "Cognition AI Raises $1B+ Series D for Devin AI Software Engineer",
-    date: "Mar 5, 2026",  source: "Cognition", sourceInitial: "C", sourceBg: "#5F27CD", sourceLogo: "cognition.ai",
-  },
-  {
-    id: "cursor-s",     tag: "PRODUCT",   tagColor: "coral",
-    title: "Cursor Surpasses 1M Paying Developers After Series C at $9B Valuation",
-    date: "Jan 15, 2026", source: "Cursor",    sourceInitial: "C", sourceBg: "#181818", sourceLogo: "cursor.com",
+    id: "ep-state-ai",
+    tag: "ANALYSIS",
+    tagColor: "purple",
+    title: "State of AI startups: Q2 2024 report",
+    date: "May 23, 2026",
+    timeAgo: "2d ago",
+    source: "CB Insights",
+    sourceInitial: "C",
+    sourceBg: "#FF6B35",
+    sourceLogo: "cbinsights.com",
+    sourceUrl: "https://www.cbinsights.com/research/report/state-of-ai/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=300&q=80&fit=crop",
   },
 ];
 
@@ -318,25 +429,182 @@ export const RESEARCH_PAPERS: Paper[] = [
   { id: "phi4",        tag: "EFFICIENT AI",     title: "Phi-4: Small Language Models with Large Capabilities via Synthetic Data Training",               date: "Dec 12, 2024", org: "Microsoft",       orgLogo: "microsoft.com",  orgInitial: "M", orgBg: "#0078D4", likes: 1760, bookmarks: 134 },
 ];
 
-// ── Jobs ──────────────────────────────────────────────────────
+// ── Jobs 
 export type Job = {
   id: string; title: string; company: string;
   companySlug: string; website: string;
   logoBg: string; logoColor: string; logoInitial: string;
-  location: string; type: string; salary: string; isNew: boolean;
+  location: string; type: string; salary: string;
+  isNew: boolean;
+  // NEW fields for LatestJobsSection design:
+  postedAgo: string;        // e.g. "2h ago"
+  activelyHiring: boolean;  // shows green dot badge
+  featured?: boolean;       // shows "Featured" badge
+  tags: string[];           // skill tags shown as pills
 };
 
-export const LATEST_JOBS: Job[] = [
-  { id: "j1",  title: "ML Research Engineer",      company: "OpenAI",       companySlug: "openai",       website: "openai.com",      logoBg: "#000000", logoColor: "#fff", logoInitial: "O", location: "San Francisco, USA", type: "Full-time", salary: "$300K–$500K", isNew: true  },
-  { id: "j2",  title: "AI Safety Researcher",       company: "Anthropic",    companySlug: "anthropic",    website: "anthropic.com",   logoBg: "#CC785C", logoColor: "#fff", logoInitial: "A", location: "San Francisco, USA", type: "Full-time", salary: "$280K–$420K", isNew: true  },
-  { id: "j3",  title: "Software Engineer, AI",      company: "Cursor",       companySlug: "cursor",       website: "cursor.com",      logoBg: "#181818", logoColor: "#fff", logoInitial: "C", location: "Remote",             type: "Full-time", salary: "$180K–$260K", isNew: true  },
-  { id: "j4",  title: "Data Scientist",             company: "Scale AI",     companySlug: "scale-ai",     website: "scale.com",       logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "S", location: "San Francisco, USA", type: "Full-time", salary: "$160K–$220K", isNew: false },
-  { id: "j5",  title: "AI Product Manager",         company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",   logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P", location: "San Francisco, USA", type: "Full-time", salary: "$180K–$260K", isNew: true  },
-  { id: "j6",  title: "Research Scientist — LLM",   company: "Mistral AI",   companySlug: "mistral",      website: "mistral.ai",      logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M", location: "Paris, France",      type: "Full-time", salary: "€150K–€220K", isNew: true  },
-  { id: "j7",  title: "Backend Engineer, Infra",    company: "Databricks",   companySlug: "databricks",   website: "databricks.com",  logoBg: "#E8360C", logoColor: "#fff", logoInitial: "D", location: "Remote",             type: "Full-time", salary: "$170K–$240K", isNew: false },
-  { id: "j8",  title: "AI Engineer",                company: "Hugging Face", companySlug: "hugging-face", website: "huggingface.co",  logoBg: "#FFD21E", logoColor: "#111", logoInitial: "H", location: "New York, USA",      type: "Full-time", salary: "$160K–$230K", isNew: true  },
-  { id: "j9",  title: "ML Platform Engineer",       company: "Together AI",  companySlug: "together-ai",  website: "together.ai",     logoBg: "#6C5CE7", logoColor: "#fff", logoInitial: "T", location: "Remote",             type: "Full-time", salary: "$150K–$210K", isNew: true  },
-  { id: "j10", title: "Computer Vision Researcher", company: "Runway",       companySlug: "runway",       website: "runwayml.com",    logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R", location: "New York, USA",      type: "Full-time", salary: "$200K–$300K", isNew: false },
+export const LATEST_JOBS_EXTENDED: Job[] = [
+  {
+    id: "j1",
+    title: "Staff Software Engineer, ML Infrastructure",
+    company: "OpenAI",
+    companySlug: "openai",
+    website: "openai.com",
+    logoBg: "#000000", logoColor: "#fff", logoInitial: "O",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$180K–$250K",
+    isNew: true,
+    postedAgo: "2h ago",
+    activelyHiring: true,
+    featured: true,
+    tags: ["Python", "C++", "Kubernetes", "PyTorch", "Distributed Systems"],
+  },
+  {
+    id: "j2",
+    title: "ML Engineer, Claude Training",
+    company: "Anthropic",
+    companySlug: "anthropic",
+    website: "anthropic.com",
+    logoBg: "#CC785C", logoColor: "#fff", logoInitial: "A",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$160K–$220K",
+    isNew: true,
+    postedAgo: "3h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Machine Learning", "NLP", "PyTorch", "AWS"],
+  },
+  {
+    id: "j3",
+    title: "Backend Engineer (AI Features)",
+    company: "Cursor",
+    companySlug: "cursor",
+    website: "cursor.com",
+    logoBg: "#181818", logoColor: "#fff", logoInitial: "C",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$140K–$190K",
+    isNew: true,
+    postedAgo: "5h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["TypeScript", "Rust", "PostgreSQL", "gRPC", "Docker"],
+  },
+  {
+    id: "j4",
+    title: "Senior Data Engineer (AI Platform)",
+    company: "Databricks",
+    companySlug: "databricks",
+    website: "databricks.com",
+    logoBg: "#E8360C", logoColor: "#fff", logoInitial: "D",
+    location: "Seattle, WA, USA",
+    type: "Full-time",
+    salary: "$150K–$210K",
+    isNew: false,
+    postedAgo: "6h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Spark", "SQL", "Delta Lake", "AWS"],
+  },
+  {
+    id: "j5",
+    title: "Research Scientist, Pretraining",
+    company: "Mistral AI",
+    companySlug: "mistral",
+    website: "mistral.ai",
+    logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M",
+    location: "Paris, France",
+    type: "Full-time",
+    salary: "€120K–€180K",
+    isNew: true,
+    postedAgo: "8h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Deep Learning", "Hugging Face", "PyTorch", "Linux"],
+  },
+  {
+    id: "j6",
+    title: "AI Product Manager",
+    company: "Perplexity",
+    companySlug: "perplexity",
+    website: "perplexity.ai",
+    logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$180K–$240K",
+    isNew: true,
+    postedAgo: "10h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Product Strategy", "LLMs", "Search", "Analytics"],
+  },
+  // extra rows (shown on scroll / "show more")
+  {
+    id: "j7",
+    title: "Research Scientist — LLM",
+    company: "Mistral AI",
+    companySlug: "mistral",
+    website: "mistral.ai",
+    logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M",
+    location: "Paris, France",
+    type: "Full-time",
+    salary: "€150K–€220K",
+    isNew: true,
+    postedAgo: "12h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["LLMs", "PyTorch", "RLHF", "Research"],
+  },
+  {
+    id: "j8",
+    title: "AI Engineer",
+    company: "Hugging Face",
+    companySlug: "hugging-face",
+    website: "huggingface.co",
+    logoBg: "#FFD21E", logoColor: "#111", logoInitial: "H",
+    location: "New York, USA",
+    type: "Full-time",
+    salary: "$160K–$230K",
+    isNew: true,
+    postedAgo: "14h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Transformers", "Python", "Open Source", "NLP"],
+  },
+  {
+    id: "j9",
+    title: "ML Platform Engineer",
+    company: "Together AI",
+    companySlug: "together-ai",
+    website: "together.ai",
+    logoBg: "#6C5CE7", logoColor: "#fff", logoInitial: "T",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$150K–$210K",
+    isNew: true,
+    postedAgo: "1d ago",
+    activelyHiring: false,
+    featured: false,
+    tags: ["Inference", "CUDA", "Python", "Kubernetes"],
+  },
+  {
+    id: "j10",
+    title: "Computer Vision Researcher",
+    company: "Runway",
+    companySlug: "runway",
+    website: "runwayml.com",
+    logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R",
+    location: "New York, USA",
+    type: "Full-time",
+    salary: "$200K–$300K",
+    isNew: false,
+    postedAgo: "2d ago",
+    activelyHiring: false,
+    featured: false,
+    tags: ["Computer Vision", "PyTorch", "Video AI", "C++"],
+  },
 ];
 
 // ── Funding rounds (homepage dark cards) ─────────────────────

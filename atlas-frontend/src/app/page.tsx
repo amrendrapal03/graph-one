@@ -9,7 +9,7 @@ import FounderSpotlight from "@/components/home/FounderSpotlight";
 import HottestProducts from "@/components/home/HottestProducts";
 import TopInvestors from "@/components/home/TopInvestors";
 import NewsSection from "@/components/home/NewsSection";
-import JobsAndResearch from "@/components/home/JobsAndResearch";
+import JobsAndResearch from "@/components/home/LatestJobsSection";
 import FooterCTA from "@/components/home/FooterCTA";
 
 export default function HomePage() {

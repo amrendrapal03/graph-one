@@ -173,7 +173,11 @@ export default function CompanyOverview({ data }: Props) {
               overflow: "hidden", flexShrink: 0,
             }}
           >
-            <img src={data.logoUrl} alt={data.name} style={{ width: 90, height: 90, objectFit: "contain" }} />
+            <img
+  src={data.logoUrl || `https://www.google.com/s2/favicons?domain=${data.website?.replace(/https?:\/\//, "")}&sz=128`}
+  alt={data.name}
+  style={{ width: 90, height: 90, objectFit: "contain" }}
+/>
           </div>
 
           {/* Info */}

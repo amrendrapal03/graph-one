@@ -19,7 +19,9 @@ import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
 
-
+// ISR: revalidate every 5 minutes so the page auto-updates as backend data
+// is populated — no redeploy needed. Pairs with the revalidate: 300 in
+// fetchCompanyProfile.ts so both the page and the fetch cache stay in sync.
 export const revalidate = 300;
 export const runtime = "edge";
 
@@ -73,63 +75,90 @@ export default async function CompanyPage({ params }: PageProps) {
           `}</style>
 
           <CompanyOverview data={profile.overview} />
-          <CompanyTimeline data={profile.timeline} />
 
-          <div className="funding-acq-grid">
-            <FundingOwnershipSection
-              fundingRounds={profile.fundingRounds}
-              fundingStats={profile.fundingStats}
-              ownership={profile.ownership}
-              companyLogoUrl={profile.overview.logoUrl}
-              companyName={profile.overview.name}
-            />
-            <AcquisitionsSection data={profile.acquisitions} />
-          </div>
+{profile.timeline?.length > 0 && (
+  <CompanyTimeline data={profile.timeline} />
+)}
 
-          <LeadershipSection
-            data={profile.leadership.map((p) => ({
-              name: p.name,
-              role: p.role,
-              image: p.photoUrl,
-            }))}
-          />
+{(profile.fundingRounds?.length > 0 || profile.ownership?.length > 0) && (
+  <div
+    className={profile.acquisitions?.length > 0 ? "funding-acq-grid" : ""}
+    style={!profile.acquisitions?.length ? { marginTop: 24 } : {}}
+  >
+    <FundingOwnershipSection
+      fundingRounds={profile.fundingRounds ?? []}
+      fundingStats={profile.fundingStats}
+      ownership={profile.ownership ?? []}
+      companyLogoUrl={profile.overview.logoUrl}
+      companyName={profile.overview.name}
+    />
+    {profile.acquisitions?.length > 0 && (
+      <AcquisitionsSection data={profile.acquisitions} />
+    )}
+  </div>
+)}
 
-          <InvestorsAndPatentSection
-            investors={profile.investors}
-            patentStats={profile.patentStats}
-            patentTrend={profile.patentTrend}
-            patentStatus={profile.patentStatus}
-          />
+{profile.leadership?.length > 0 && (
+  <LeadershipSection
+    data={profile.leadership.map((p) => ({
+      name: p.name,
+      role: p.role,
+      image: p.photoUrl,
+    }))}
+  />
+)}
 
-          <ProductsAndInvestments
-            products={profile.products}
-            investments={profile.investments}
-          />
+{(profile.investors?.length > 0 || (profile.patentStats && profile.patentStats.totalPatents > 0)) && (
+  <InvestorsAndPatentSection
+    investors={profile.investors ?? []}
+    patentStats={profile.patentStats}
+    patentTrend={profile.patentTrend ?? []}
+    patentStatus={profile.patentStatus ?? []}
+  />
+)}
 
-          <EcosystemGraph
-            nodes={profile.ecosystemNodes}
-            companyName={profile.overview.name}
-            companyLogoUrl={profile.overview.logoUrl}
-          />
+{(profile.products?.length > 0 || profile.investments?.length > 0) && (
+  <ProductsAndInvestments
+    products={profile.products ?? []}
+    investments={profile.investments ?? []}
+  />
+)}
 
-          <div className="news-jobs-research-grid">
-            <LatestNewsSection news={profile.news} />
-            <OpenJobsSection jobs={profile.jobs} />
-            <ResearchPapersSection papers={profile.researchPapers} />
-          </div>
+{profile.ecosystemNodes?.length > 0 && (
+  <EcosystemGraph
+  nodes={profile.ecosystemNodes}
+  companyName={profile.overview.name}
+  companyLogoUrl={
+    profile.overview.logoUrl ||
+    `https://www.google.com/s2/favicons?domain=${profile.overview.website?.replace(/https?:\/\//, "").replace(/\/$/, "")}&sz=128`
+  }
+/>
+)}
 
-          <div style={{ marginTop: 24 }}>
-            <CompetitorAndCollectionSection
-              competitors={profile.competitors}
-              collections={profile.collections}
-              companyName={profile.overview.name}
-            />
-          </div>
+{(profile.news?.length > 0 || profile.jobs?.length > 0 || profile.researchPapers?.length > 0) && (
+  <div className="news-jobs-research-grid">
+    {profile.news?.length > 0 && <LatestNewsSection news={profile.news} />}
+    {profile.jobs?.length > 0 && <OpenJobsSection jobs={profile.jobs} />}
+    {profile.researchPapers?.length > 0 && <ResearchPapersSection papers={profile.researchPapers} />}
+  </div>
+)}
 
-          <AlumniAndSimilarSection
-            alumniCompanies={profile.alumniCompanies}
-            similarCompanies={profile.similarCompanies}
-          />
+{(profile.competitors?.length > 0 || profile.collections?.length > 0) && (
+  <div style={{ marginTop: 24 }}>
+    <CompetitorAndCollectionSection
+      competitors={profile.competitors ?? []}
+      collections={profile.collections ?? []}
+      companyName={profile.overview.name}
+    />
+  </div>
+)}
+
+{(profile.alumniCompanies?.length > 0 || profile.similarCompanies?.length > 0) && (
+  <AlumniAndSimilarSection
+    alumniCompanies={profile.alumniCompanies ?? []}
+    similarCompanies={profile.similarCompanies ?? []}
+  />
+)}
         </main>
       </div>
 

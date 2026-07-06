@@ -87,7 +87,7 @@ export const computeFounderScores = (
 }
 
 export class RankingCronService {
-  static async run(prisma: PrismaClient | any): Promise<void> {
+  static async run(prisma: PrismaClient): Promise<void> {
     const now = new Date()
     const thirtyDaysAgo = new Date(now.getTime() - 30 * MS_PER_DAY)
     const ninetyDaysAgo = new Date(now.getTime() - 90 * MS_PER_DAY)
@@ -142,7 +142,7 @@ export class RankingCronService {
 
       const batch = await prisma.startup.findMany(q)
       if (batch.length === 0) break
-      startups.push(...(batch as StartupWithRoundsJobs[]))
+      startups.push(...(batch as unknown as StartupWithRoundsJobs[]))
       lastStartupId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
@@ -176,7 +176,7 @@ export class RankingCronService {
 
       const batch = await prisma.founder.findMany(q)
       if (batch.length === 0) break
-      founders.push(...(batch as FounderWithStartupRank[]))
+      founders.push(...(batch as unknown as FounderWithStartupRank[]))
       lastFounderId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
@@ -233,7 +233,7 @@ export class RankingCronService {
 
       const batch = await prisma.investor.findMany(q)
       if (batch.length === 0) break
-      investors.push(...(batch as InvestorRankPayload[]))
+      investors.push(...(batch as unknown as InvestorRankPayload[]))
       lastInvestorId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }

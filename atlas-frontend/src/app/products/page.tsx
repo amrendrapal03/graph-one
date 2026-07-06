@@ -97,7 +97,7 @@ function getCategoryFilterKey(label: string): string {
   return label;
 }
 
-const fallbackProducts: ProductCard[] = [
+export const fallbackProducts: ProductCard[] = [
   { id: 1, slug: "cursor", name: "Cursor", tagline: "The AI-first code editor built for speed and vibe coding.", categories: ["Code", "Developer Tools"], badge: "🔥 Trending in Coding", likes: "8.3K", comments: "173", domain: "cursor.sh" },
   { id: 2, slug: "claude", name: "Claude", tagline: "AI assistant for thoughtful work and collaboration.", categories: ["Chat", "Productivity"], badge: "❤️ Most used this week", likes: "6.7K", comments: "89", domain: "claude.ai" },
   { id: 3, slug: "midjourney", name: "Midjourney", tagline: "AI image generator for creators and designers.", categories: ["Image", "Design"], badge: "⭐ Top rated in Image", likes: "5.5K", comments: "386", domain: "midjourney.com" },

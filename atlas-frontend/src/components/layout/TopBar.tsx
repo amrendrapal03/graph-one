@@ -4,10 +4,29 @@ import { useSignals } from "@/context/SignalContext";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ALL_STARTUPS } from "@/data/startups";
-import { fallbackProducts } from "@/app/products/page";
-import { TOP_INVESTORS } from "@/data/homepage";
-import { TRENDING_JOBS, ENGINEERING_JOBS, PRODUCT_JOBS, DESIGN_JOBS } from "@/app/jobs/page";
+import { TOP_INVESTORS, TOP_PRODUCTS } from "@/data/homepage";
 import { newsItems } from "@/data/news";
+
+// Static jobs dataset for search indexing to avoid changing/importing from the jobs page component
+const SEARCH_JOBS = [
+  { id: "t1", title: "Principal Backend Engineer (Distributed Systems & Control Planes)", company: "SmartVerify.ai", location: "United States" },
+  { id: "t2", title: "Founding Software Engineer", company: "Lexi", location: "Boston" },
+  { id: "t3", title: "Frontend Engineer (Boston)", company: "General Medicine", location: "Boston" },
+  { id: "t4", title: "Associate, BizOps & Analytics", company: "Jerry.ai", location: "New York" },
+  { id: "t5", title: "Senior Account Manager", company: "VidMob", location: "New York" },
+  { id: "e1", title: "Full-Stack Engineer (Boston)", company: "General Medicine", location: "Boston" },
+  { id: "e2", title: "Staff Frontend Engineer", company: "Crosby", location: "New York City" },
+  { id: "e3", title: "Senior Software Engineer (AI Agents)", company: "Traba", location: "San Francisco" },
+  { id: "e4", title: "Forward Deployed Engineer", company: "PermitFlow", location: "New York City" },
+  { id: "e5", title: "Senior Software Engineer", company: "Sardine", location: "United States" },
+  { id: "p1", title: "Associate, Business Operations - Product Management", company: "Jerry.ai", location: "Toronto" },
+  { id: "p2", title: "Senior Product Manager (AI Agents)", company: "Traba", location: "San Francisco" },
+  { id: "p3", title: "Product Manager", company: "Skylight", location: "Remote" },
+  { id: "p4", title: "Product Manager", company: "Corvee", location: "San Francisco" },
+  { id: "p5", title: "Founding Head of Product", company: "Workshop Ventures", location: "United States" },
+  { id: "d1", title: "Founding Designer — AI-Native Consumer Experience", company: "Product.ai", location: "Los Angeles" },
+  { id: "d2", title: "Founding Designer", company: "kolo", location: "Canada" }
+];
 
 const SIDEBAR_W = 200;
 const TRENDING_SEARCHES = ["Cursor", "Claude", "Vibe Coding", "Lovable", "Perplexity", "Midjourney", "Runway"];
@@ -39,11 +58,8 @@ export default function TopBar() {
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Combine job datasets
-  const allJobs = useMemo(() => {
-    const list = [...TRENDING_JOBS, ...ENGINEERING_JOBS, ...PRODUCT_JOBS, ...DESIGN_JOBS];
-    return Array.from(new Map(list.map((j) => [j.id, j])).values());
-  }, []);
+  // Use static search jobs
+  const allJobs = SEARCH_JOBS;
 
   // Filter items based on searchTerm
   const searchResults = useMemo(() => {
@@ -58,12 +74,11 @@ export default function TopBar() {
         s.tags.some((t) => t.toLowerCase().includes(query))
     ).slice(0, 3);
 
-    const products = fallbackProducts.filter(
+    const products = TOP_PRODUCTS.filter(
       (p) =>
         p.name.toLowerCase().includes(query) ||
         p.description.toLowerCase().includes(query) ||
-        (p.categories && p.categories.some((c) => c.toLowerCase().includes(query))) ||
-        p.domain.toLowerCase().includes(query)
+        p.category.toLowerCase().includes(query)
     ).slice(0, 3);
 
     const investors = TOP_INVESTORS.filter(
@@ -98,7 +113,7 @@ export default function TopBar() {
     
     return [
       ...startups.map((item: any) => ({ ...item, type: "Startup", title: item.name, subtitle: item.category, url: `/startups/${item.slug}`, badge: "🚀 Startup" })),
-      ...products.map((item: any) => ({ ...item, type: "Product", title: item.name, subtitle: item.description, url: `/products/${item.slug}`, badge: "📦 Product" })),
+      ...products.map((item: any) => ({ ...item, type: "Product", title: item.name, subtitle: item.description, url: `/products/${item.id}`, badge: "📦 Product" })),
       ...investors.map((item: any) => ({ ...item, type: "Investor", title: item.name, subtitle: item.type, url: `/investors/${item.id}`, badge: "💰 Investor" })),
       ...jobs.map((item: any) => ({ ...item, type: "Job", title: item.title, subtitle: item.company, url: `/jobs/${getJobSlug(item.title, item.company, item.id)}`, badge: "💼 Job" })),
       ...news.map((item: any) => ({ ...item, type: "News", title: item.title, subtitle: item.category, url: `/comments/${item.comments_slug}`, badge: "📰 News" }))

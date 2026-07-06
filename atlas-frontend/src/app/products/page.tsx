@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Footer from "@/components/layout/Footer";
-import TopBar from "@/components/layout/TopBar";
-import { useSignals } from "@/context/SignalContext";
 import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
 // Brand icon backgrounds
@@ -117,7 +115,57 @@ function BrandIcon({ name, size = 46, radius = 13 }: { name: string; size?: numb
   }
 }
 
+// ── Custom TopBar matching reference design ──
+function GPTopBar({
+  searchQuery,
+  setSearchQuery,
+  onSearchSubmit,
+}: {
+  searchQuery: string;
+  setSearchQuery: (v: string) => void;
+  onSearchSubmit: () => void;
+}) {
+  return (
+    <header className="fixed top-0 right-0 left-0 lg:left-[250px] h-[60px] bg-white border-b border-[#EBEBEB] z-30 flex items-center gap-2 sm:gap-4 px-2 sm:px-5">
+      <button className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-[#F3F4F6] flex-shrink-0" aria-label="Menu">
+        <svg width="20" height="20" fill="none" stroke="#4B5563" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      {/* Center search */}
+      <div className="flex-1 max-w-[200px] sm:max-w-[560px] mx-auto relative min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 h-11 px-3 sm:px-4 rounded-full border border-[#EBEBEB] bg-[#FAFAFA] overflow-hidden">
+          <svg width="16" height="16" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input
+            className="flex-1 bg-transparent outline-none text-[13px] text-[#1F2430] placeholder:text-[#9CA3AF] truncate min-w-0"
+            placeholder="Search startups, products, investors, jobs and news"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") onSearchSubmit(); }}
+          />
+          <kbd className="hidden sm:inline-flex items-center justify-center w-5 h-5 rounded border border-[#E5E7EB] bg-white text-[11px] text-[#9CA3AF]">/</kbd>
+          <button
+            onClick={onSearchSubmit}
+            className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
+            style={{ background: "#EF3050" }}
+          >
+            <svg width="13" height="13" fill="none" stroke="white" strokeWidth="2.2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
 
+      {/* Right actions */}
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <button className="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center hover:bg-[#F3F4F6] transition-colors">
+          <svg width="18" height="18" fill="none" stroke="#4B5563" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span className="absolute top-1.5 right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#EF3050] text-white text-[9px] font-bold flex items-center justify-center">12</span>
+        </button>
+        <button className="flex items-center gap-1.5">
+          <img src="https://i.pravatar.cc/64?img=12" alt="Profile" className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover" />
+          <svg className="hidden sm:block" width="14" height="14" fill="none" stroke="#9CA3AF" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+    </header>
+  );
+}
 
 
 // Domains that are placeholders in the source data — skip favicon, use letter avatar.
@@ -157,7 +205,7 @@ function ProductLogo({
   );
 }
 
-export const fallbackProducts: ProductCard[] = [
+const fallbackProducts: ProductCard[] = [
   { id: 1,  slug: "cursor",           name: "Cursor",           description: "The AI-first code editor built for speed and productivity.",              category: "Code",         badge: "🔥 Trending",          likesCount: 8300,  commentsCount: 173, likes: "8.3K",  comments: "173", domain: "cursor.sh",          launchDate: "2023-03-01" },
   { id: 2,  slug: "claude",           name: "Claude",           description: "AI assistant for thoughtful work and collaboration.",                     category: "Chat",         badge: "❤️ Most used this week", likesCount: 6700, commentsCount: 89,  likes: "6.7K",  comments: "89",  domain: "claude.ai",          launchDate: "2023-07-11" },
   { id: 3,  slug: "midjourney",       name: "Midjourney",       description: "AI image generator for creators and designers.",                          category: "Image",        badge: "⭐ Top rated",          likesCount: 5500,  commentsCount: 386, likes: "5.5K",  comments: "386", domain: "midjourney.com",     launchDate: "2022-07-12" },
@@ -233,7 +281,7 @@ export default function ProductsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [activeSort, setActiveSort] = useState<"popular" | "newest">("popular");
   const [email, setEmail] = useState("");
-  const { searchTerm, setSearchTerm } = useSignals();
+  const [searchQuery, setSearchQuery] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [products, setProducts] = useState<ProductCard[]>(fallbackProducts);
   const [visibleCount, setVisibleCount] = useState(20);
@@ -247,16 +295,17 @@ export default function ProductsPage() {
     let active = true;
     (async () => {
       const apiProducts = await fetchApiProducts();
-      if (!active) return;
-      if (apiProducts && apiProducts.length > 0) {
-        const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
-        const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
-        // Set live API products without mixing placeholder dummy products
-        setProducts(mapped);
-      } else {
-        // Fall back only when API is offline
-        setProducts(fallbackProducts);
-      }
+      if (!active || !apiProducts) return;
+
+      // Overlay API data on matching dummy records (keeps curated likes/comments).
+      const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
+      const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
+
+      // Keep dummy-only products that the API doesn't have yet, so the page stays full.
+      const apiSlugs = new Set(apiProducts.map((a) => a.slug));
+      const dummyOnly = fallbackProducts.filter((p) => !apiSlugs.has(p.slug));
+
+      setProducts([...mapped, ...dummyOnly]);
     })();
     return () => {
       active = false;
@@ -267,7 +316,7 @@ export default function ProductsPage() {
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
 
-    const q = searchTerm.trim();
+    const q = searchQuery.trim();
     if (q.length < 2) {
       setSearchResults(null);
       setSearchLoading(false);
@@ -291,7 +340,7 @@ export default function ProductsPage() {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
-  }, [searchTerm, products]);
+  }, [searchQuery, products]);
 
   // Live vote counts — seeded from product.likesCount so +1/-1 works from real numbers
   const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
@@ -343,11 +392,11 @@ export default function ProductsPage() {
   // Reset pagination when filters change
   useEffect(() => {
     setVisibleCount(20);
-  }, [activeCategory, searchTerm, activeSort]);
+  }, [activeCategory, searchQuery, activeSort]);
 
   const filteredProducts = (() => {
     // If backend search returned results, use those (already ranked by relevance).
-    if (searchTerm.trim().length >= 2 && searchResults) {
+    if (searchQuery.trim().length >= 2 && searchResults) {
       let list: ProductCard[] = searchResults;
       if (activeCategory !== "All") {
         list = list.filter((p) => p.category.toLowerCase() === activeCategory.toLowerCase());
@@ -360,8 +409,8 @@ export default function ProductsPage() {
       ? products
       : products.filter((p) => p.category.toLowerCase() === activeCategory.toLowerCase());
 
-    if (searchTerm.trim()) {
-      const q = searchTerm.toLowerCase();
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
       list = list.filter((p) =>
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
@@ -467,7 +516,11 @@ export default function ProductsPage() {
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
       <Sidebar />
-      <TopBar />
+      <GPTopBar
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        onSearchSubmit={() => { /* search already filters live via searchQuery state */ }}
+      />
 
       <main className="lg:pl-[250px] pt-[60px]">
         <div className="flex">
@@ -608,7 +661,7 @@ export default function ProductsPage() {
             </section>
 
             {/* Popular Right Now — hide when searching */}
-            {!searchTerm.trim() && (
+            {!searchQuery.trim() && (
             <section className="px-6 lg:px-8 py-5 relative">
               <div className="flex items-center gap-2 mb-3.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#EF3050"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
@@ -639,13 +692,13 @@ export default function ProductsPage() {
             {/* Sort Bar */}
             <section className="px-4 sm:px-6 lg:px-8 pt-4 pb-2">
               {/* Heading above product feed */}
-              {!searchTerm.trim() && (
+              {!searchQuery.trim() && (
                 <h2 className="text-[20px] font-bold text-[#111827] mb-4" style={{ letterSpacing: "-0.4px" }}>
                   Top AI Products Today
                 </h2>
               )}
               {/* Search results indicator */}
-              {searchTerm.trim() && (
+              {searchQuery.trim() && (
                 <div className="flex items-center justify-between py-3 mb-2">
                   <div className="flex items-center gap-2">
                     {searchLoading ? (
@@ -654,10 +707,10 @@ export default function ProductsPage() {
                       </span>
                     ) : (
                       <span className="text-[14px] font-semibold text-[#1F2430]">
-                        {filteredProducts.length} result{filteredProducts.length !== 1 ? "s" : ""} for &ldquo;{searchTerm}&rdquo;
+                        {filteredProducts.length} result{filteredProducts.length !== 1 ? "s" : ""} for &ldquo;{searchQuery}&rdquo;
                       </span>
                     )}
-                    <button onClick={() => setSearchTerm("")} className="text-[12px] text-[#EF3050] font-medium hover:underline">
+                    <button onClick={() => setSearchQuery("")} className="text-[12px] text-[#EF3050] font-medium hover:underline">
                       Clear search
                     </button>
                   </div>
@@ -927,7 +980,7 @@ export default function ProductsPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {trendingSearches.map((term) => (
-                  <span key={term} onClick={() => setSearchTerm(term)} className="px-3 py-1.5 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors" style={{ background: "#F4EFFE", color: "#5B5E68" }}>
+                  <span key={term} onClick={() => setSearchQuery(term)} className="px-3 py-1.5 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors" style={{ background: "#F4EFFE", color: "#5B5E68" }}>
                     {term}
                   </span>
                 ))}

@@ -62,17 +62,15 @@ const PILL_WIDTHS: Record<string, number> = {
   "Patents":                80,
 };
 
+const PILL_FIXED_W = 100;
+
 function pillWidth(label: string, hasLogo?: boolean): number {
-  if (PILL_WIDTHS[label]) return PILL_WIDTHS[label];
-  const charWidth = 7.2;
-  const padding = 28;
-  const logoSpace = hasLogo ? 18 : 0;
-  return Math.max(52, Math.ceil(label.length * charWidth + padding + logoSpace));
+  return hasLogo ? PILL_FIXED_W + 18 : PILL_FIXED_W;
 }
 
 const POSITIONS: Record<string, [number, number][]> = {
   products: [
-    [148, 46], [260, 46], [360, 46], [454, 46], [536, 46], [640, 46],
+    [100, 46], [200, 46], [310, 46], [454, 46], [600, 46], [720, 46],
   ],
   investors: [
     [82, 138], [58, 184], [30, 230], [66, 276], [64, 320], [62, 364],
@@ -270,7 +268,7 @@ export default function EcosystemGraph({ nodes, companyName, companyLogoUrl }: P
                 const logoOffset = node.logoUrl ? 18 : 0;
                 const textX = px + logoOffset + (pw - logoOffset) / 2;
                 const truncated =
-                  node.label.length > 22 ? node.label.slice(0, 20) + "…" : node.label;
+  node.label.length > 14 ? node.label.slice(0, 13) + "…" : node.label;
 
                 return (
                   <g key={node.id}>

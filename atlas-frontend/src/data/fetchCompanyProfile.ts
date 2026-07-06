@@ -1,11 +1,4 @@
 // src/data/fetchCompanyProfile.ts
-// Fetch chain:
-//   1. GET /api/v1/companies/:slug   ← live API (preferred)
-//   2. COMPANY_PROFILES[slug]        ← local dummy data (fallback)
-//   3. null                          ← triggers notFound() in page.tsx
-//
-// The page uses ISR (revalidate: 300) so it re-checks the API every 5 minutes
-// automatically — no manual redeploy needed as the backend populates data.
 
 import { COMPANY_PROFILES, type CompanyProfile } from "@/data/companyProfile";
 
@@ -40,21 +33,8 @@ async function fetchApiCompanyProfile(slug: string): Promise<CompanyProfile | nu
       return null;
     }
 
-    const isComplete =
-      data.fundingRounds?.length > 0 &&
-      data.leadership?.length > 0 &&
-      data.investors?.length > 0 &&
-      data.products?.length > 0 &&
-      data.timeline?.length > 0;
-
-    if (!isComplete) {
-      console.info(
-        `[fetchCompanyProfile] Incomplete profile for "${slug}" — falling back to dummy data`
-      );
-      return null;
-    }
     console.info(`[fetchCompanyProfile] Serving LIVE API data for "${slug}"`);
-    return data;
+return data;
   } catch (err) {
     console.warn(
       `[fetchCompanyProfile] Network error for slug "${slug}" — falling back to dummy data`,

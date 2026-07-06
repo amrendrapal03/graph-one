@@ -89,6 +89,9 @@ export default function FundingOwnershipSection({
 }: Props) {
   const isMobile = useIsMobile();
 
+  // Guard: if both sides are empty, render nothing
+if (!fundingRounds?.length && !ownership?.length) return null;
+
   return (
     <div style={{
       height: "100%",
@@ -128,40 +131,52 @@ export default function FundingOwnershipSection({
         <>
           {/* Headers row */}
           <div style={{ display: "flex", gap: 0, marginBottom: 16, flexShrink: 0 }}>
-            <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Funding Timeline
-              </span>
-              <button style={{
-                display: "flex", alignItems: "center", gap: 4,
-                background: "none", border: "none", padding: 0,
-                cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
-              }}>
-                View funding history →
-              </button>
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Ownership Structure
-              </span>
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Funding Timeline
+    </span>
+    <button style={{
+      display: "flex", alignItems: "center", gap: 4,
+      background: "none", border: "none", padding: 0,
+      cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
+    }}>
+      View funding history →
+    </button>
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Ownership Structure
+    </span>
+  </div>
+)}
           </div>
 
           {/* Content row */}
           <div style={{ flex: 1, minHeight: 0, display: "flex", gap: 0 }}>
-            <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <OwnershipView
-                data={ownership}
-                companyLogoUrl={companyLogoUrl}
-                companyName={companyName}
-                isMobile={isMobile}
-              />
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <OwnershipView
+      data={ownership}
+      companyLogoUrl={companyLogoUrl}
+      companyName={companyName}
+      isMobile={isMobile}
+    />
+  </div>
+)}
           </div>
         </>
       )}

@@ -61,8 +61,8 @@ export default function TopBar() {
     const products = fallbackProducts.filter(
       (p) =>
         p.name.toLowerCase().includes(query) ||
-        p.tagline.toLowerCase().includes(query) ||
-        p.categories.some((c) => c.toLowerCase().includes(query)) ||
+        p.description.toLowerCase().includes(query) ||
+        (p.categories && p.categories.some((c) => c.toLowerCase().includes(query))) ||
         p.domain.toLowerCase().includes(query)
     ).slice(0, 3);
 
@@ -98,7 +98,7 @@ export default function TopBar() {
     
     return [
       ...startups.map((item: any) => ({ ...item, type: "Startup", title: item.name, subtitle: item.category, url: `/startups/${item.slug}`, badge: "🚀 Startup" })),
-      ...products.map((item: any) => ({ ...item, type: "Product", title: item.name, subtitle: item.tagline, url: `/products/${item.slug}`, badge: "📦 Product" })),
+      ...products.map((item: any) => ({ ...item, type: "Product", title: item.name, subtitle: item.description, url: `/products/${item.slug}`, badge: "📦 Product" })),
       ...investors.map((item: any) => ({ ...item, type: "Investor", title: item.name, subtitle: item.type, url: `/investors/${item.id}`, badge: "💰 Investor" })),
       ...jobs.map((item: any) => ({ ...item, type: "Job", title: item.title, subtitle: item.company, url: `/jobs/${getJobSlug(item.title, item.company, item.id)}`, badge: "💼 Job" })),
       ...news.map((item: any) => ({ ...item, type: "News", title: item.title, subtitle: item.category, url: `/comments/${item.comments_slug}`, badge: "📰 News" }))

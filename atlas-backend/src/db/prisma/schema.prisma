@@ -8,47 +8,76 @@ generator client {
 }
 
 model Startup {
-  id                  String     @id @default(cuid())
-  slug                String     @unique
-  name                String
-  legalName           String?
-  websiteUrl          String?    @unique
-  logoUrl             String?
-  shortDescription    String?
-  longDescription     String?
-  foundedYear         Int?
-  companyStage        String?
-  employeeRange       String?
-  totalFundingUsd     Float?
-  latestValuationUsd  Float?
-  hqLocationId        String?
-  primaryCategoryId   String?
-  status              String?
-  description         String?
-  tagline             String?
-  employeeCount       Int?
-  stage               String?
-  topInvestors        Json?
-  isActivelyHiring    Boolean   @default(false)
+  id                    String    @id @default(cuid())
+  slug                  String    @unique
+  name                  String
+  legalName             String?
+  websiteUrl            String?   @unique
+  logoUrl               String?
+  shortDescription      String?
+  longDescription       String?
+  foundedYear           Int?
+  companyStage          String?
+  employeeRange         String?
+  totalFundingUsd       Float?
+  latestValuationUsd    Float?
+  hqLocationId          String?
+  primaryCategoryId     String?
+  status                String?
+  description           String?
+  tagline               String?
+  employeeCount         Int?
+  stage                 String?
+  topInvestors          Json?
+  isActivelyHiring      Boolean   @default(false)
   recruiterLastActiveAt DateTime?
-  dataQualityScore    Float?
-  profileCompleteness Float?
-  lastVerifiedAt      DateTime?
-  publishedAt         DateTime?
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
-  primaryCategory     Category? @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
-  categories          Category[] @relation("StartupCategories")
-  jobs                Job[]
-  products            Product[]
+  lastRankedAt          DateTime?
+  trendRank             Int?
+  dataQualityScore      Float?
+  profileCompleteness   Float?
+  lastVerifiedAt        DateTime?
+  publishedAt           DateTime?
+
+  // Company profile additions
+  verified        Boolean                @default(false)
+  socialX         String?
+  socialLinkedin  String?
+  socialYoutube   String?
+  socialGithub    String?
+  lifecycleStatus StartupLifecycleStatus @default(PRIVATE)
+
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  primaryCategory Category?  @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  categories      Category[] @relation("StartupCategories")
+  jobs            Job[]
+  products        Product[]
 
   hqLocation       Location?           @relation(fields: [hqLocationId], references: [id])
   portfolioEntries InvestorPortfolio[]
   fundingRounds    FundingRound[]
   founderLinks     StartupFounder[]
 
+  // Company profile relations
+  timelineMilestones TimelineMilestone[]
+  ownershipEntries   OwnershipEntry[]
+  leadership         StartupLeadership[]
+  acquisitions       Acquisition[]
+  investments        Investment[]
+  competitors        Competitor[]
+  newsItems          NewsItem[]
+  researchPapers     ResearchPaper[]
+  patents            Patent[]
+  alumniCompanies    AlumniCompany[]
+  collectionLinks    CollectionStartup[]
+  metricsSnapshots   StartupMetricsSnapshot[]
+
+  search_vector Unsupported("tsvector")?
+
   @@index([primaryCategoryId])
   @@index([hqLocationId])
+  @@index([trendRank])
+  @@index([search_vector], type: Gin)
 }
 
 enum NewsArticleStatus {
@@ -78,6 +107,19 @@ enum EntityType {
   FUNDING_ROUND
   JOB
   RESEARCH_REPORT
+}
+
+model RankSnapshot {
+  id         String     @id @default(cuid())
+  entityType EntityType
+  entityId   String
+  score      Float
+  rank       Int
+  snapshotAt DateTime   @default(now())
+
+  @@index([entityType, entityId, snapshotAt])
+  @@index([entityType, rank])
+  @@map("rank_snapshots")
 }
 
 enum PricingModel {
@@ -144,6 +186,11 @@ enum UserPlan {
   ENTERPRISE
 }
 
+enum NewsletterStatus {
+  ACTIVE
+  UNSUBSCRIBED
+}
+
 enum InvestorType {
   VENTURE_CAPITAL
   ANGEL
@@ -186,6 +233,13 @@ enum JobStatus {
   PENDING_REVIEW
 }
 
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
 enum FundingStage {
   BOOTSTRAPPED
   PRE_SEED
@@ -194,6 +248,52 @@ enum FundingStage {
   SERIES_B
   SERIES_C_PLUS
   PUBLIC
+}
+
+enum StartupLifecycleStatus {
+  PRIVATE
+  PUBLIC
+  ACQUIRED
+  DEFUNCT
+}
+
+enum InvestmentLabel {
+  LEAD
+  STRATEGIC
+  PARTICIPATED
+}
+
+enum CompetitorType {
+  DIRECT
+  ADJACENT
+}
+
+enum CompetitorRole {
+  MARKET_LEADER
+  CHALLENGER
+  EMERGING_PLAYER
+  NICHE_PLAYER
+}
+
+enum NewsCategory {
+  PRODUCT
+  FUNDING
+  PARTNERSHIP
+  STRATEGY
+  RESEARCH
+}
+
+enum PaperType {
+  TECHNICAL_REPORT
+  RESEARCH_PAPER
+  SYSTEM_CARD
+}
+
+enum PatentStatus {
+  GRANTED
+  PENDING
+  EXPIRED
+  OTHER
 }
 
 model User {
@@ -206,14 +306,31 @@ model User {
   role UserRole @default(USER)
   plan UserPlan @default(FREE)
 
-  sessions    Session[]
-  apiKeys     ApiKey[]
-  comments    NewsComment[]
-  newsVotes   NewsArticleVote[]
-  savedJobs   SavedJob[]
+  sessions            Session[]
+  apiKeys             ApiKey[]
+  passwordResetTokens PasswordResetToken[]
+  comments            NewsComment[]
+  newsVotes           NewsArticleVote[]
+  savedJobs           SavedJob[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model SavedJob {
@@ -223,66 +340,11 @@ model SavedJob {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  job  Job  @relation(fields: [jobId],  references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
   @@index([userId])
   @@map("saved_jobs")
-}
-
-enum NewsletterStatus {
-  ACTIVE
-  UNSUBSCRIBED
-}
-
-model NewsComment {
-  id        String   @id @default(cuid())
-  articleId String
-  parentId  String?
-  userId    String
-  userName  String
-  text      String
-  points    Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  article NewsArticle   @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  parent  NewsComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies NewsComment[] @relation("CommentReplies")
-  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([articleId, createdAt])
-  @@index([parentId])
-  @@index([userId])
-  @@map("news_comments")
-}
-
-model NewsArticleVote {
-  id        String   @id @default(cuid())
-  articleId String
-  userId    String
-  createdAt DateTime @default(now())
-
-  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([articleId, userId])
-  @@index([articleId])
-  @@index([userId])
-  @@map("news_article_votes")
-}
-
-model NewsletterSubscription {
-  id                String           @id @default(cuid())
-  email             String           @unique
-  status            NewsletterStatus @default(ACTIVE)
-  unsubscribeToken  String           @unique
-  unsubscribedAt    DateTime?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-
-  @@index([status])
-  @@map("newsletter_subscriptions")
 }
 
 model Session {
@@ -328,9 +390,9 @@ model Category {
   metaTitle       String?
   metaDescription String?
 
-  jobs     Job[]
-  primaryForStartups  Startup[] @relation("PrimaryCategory")
-  startups            Startup[] @relation("StartupCategories")
+  jobs               Job[]
+  primaryForStartups Startup[] @relation("PrimaryCategory")
+  startups           Startup[] @relation("StartupCategories")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -339,19 +401,21 @@ model Category {
 }
 
 model Job {
-  id         String    @id @default(uuid())
-  slug       String    @unique
-  title      String
-  roleFamily String?
-  seniority  String?
-  status     JobStatus @default(ACTIVE)
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  roleFamily  String?
+  seniority   String?
+  department  String?
+  jobType     JobType?
+  status      JobStatus @default(ACTIVE)
   description String?
 
   salaryMinUsd Int?
   salaryMaxUsd Int?
 
-  isRemote  Boolean @default(false)
-  sourceUrl String
+  isRemote              Boolean @default(false)
+  sourceUrl             String
   hiringContactName     String?
   hiringContactRole     String?
   hiringContactEmail    String?
@@ -369,7 +433,7 @@ model Job {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  savedJobs   SavedJob[]
+  savedJobs SavedJob[]
 
   // HOT badge / trending signal (B11)
   isTrending      Boolean @default(false)
@@ -380,6 +444,8 @@ model Job {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  search_vector Unsupported("tsvector")?
+
   @@index([startupId])
   @@index([roleFamily])
   @@index([isRemote])
@@ -387,6 +453,7 @@ model Job {
   @@index([postedAt])
   @@index([isTrending])
   @@index([trendingScore])
+  @@index([search_vector], type: Gin)
 }
 
 model DuplicateCandidate {
@@ -432,9 +499,12 @@ model NewsArticle {
   comments    NewsComment[]
   votes       NewsArticleVote[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([status])
   @@index([publishedAt])
   @@index([contentHash])
+  @@index([search_vector], type: Gin)
   @@map("news_articles")
 }
 
@@ -451,6 +521,56 @@ model NewsEntityLink {
   @@unique([articleId, entityType, entityId])
   @@index([entityType, entityId])
   @@map("news_entity_links")
+}
+
+model NewsComment {
+  id        String   @id @default(cuid())
+  articleId String
+  parentId  String?
+  userId    String
+  userName  String
+  text      String
+  points    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  article NewsArticle   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  parent  NewsComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies NewsComment[] @relation("CommentReplies")
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, createdAt])
+  @@index([parentId])
+  @@index([userId])
+  @@map("news_comments")
+}
+
+model NewsArticleVote {
+  id        String   @id @default(cuid())
+  articleId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@map("news_article_votes")
+}
+
+model NewsletterSubscription {
+  id               String           @id @default(cuid())
+  email            String           @unique
+  status           NewsletterStatus @default(ACTIVE)
+  unsubscribeToken String           @unique
+  unsubscribedAt   DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([status])
+  @@map("newsletter_subscriptions")
 }
 
 model SearchDocument {
@@ -624,11 +744,14 @@ model Investor {
   name                String
   investorType        InvestorType
   websiteUrl          String?
+  logoUrl             String?
   description         String?
   hqLocationId        String?
   focusStagesJson     Json?
   focusCategoriesJson Json?
   portfolioCount      Int          @default(0)
+  topInvestorRank     Int?
+  lastRankedAt        DateTime?
   dataQualityScore    Float        @default(0)
   lastVerifiedAt      DateTime?
   status              String?
@@ -640,40 +763,52 @@ model Investor {
   portfolioEntries      InvestorPortfolio[]
   fundingParticipations FundingParticipant[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([investorType])
   @@index([hqLocationId])
+  @@index([topInvestorRank])
   @@index([dataQualityScore])
+  @@index([search_vector], type: Gin)
   @@map("investors")
 }
 
 model InvestorPortfolio {
-  id              String    @id @default(cuid())
-  investorId      String
-  startupId       String
-  firstInvestedAt DateTime?
-  isActive        Boolean   @default(true)
-  createdAt       DateTime  @default(now())
+  id                  String           @id @default(cuid())
+  investorId          String
+  startupId           String
+  firstInvestedAt     DateTime?
+  isActive            Boolean          @default(true)
+  investmentAmountUsd Decimal?         @db.Decimal(18, 2)
+  investmentLabel     InvestmentLabel?
+  fundingRoundId      String?
+  createdAt           DateTime         @default(now())
 
-  investor Investor @relation(fields: [investorId], references: [id], onDelete: Cascade)
-  startup  Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  investor     Investor      @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  startup      Startup       @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  fundingRound FundingRound? @relation(fields: [fundingRoundId], references: [id], onDelete: SetNull)
 
   @@unique([investorId, startupId])
   @@index([investorId])
   @@index([startupId])
+  @@index([fundingRoundId])
   @@map("investor_portfolio")
 }
 
 model FundingRound {
-  id          String           @id @default(cuid())
-  startupId   String
-  roundType   FundingRoundType
-  amountUsd   BigInt?
-  announcedAt DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id                    String           @id @default(cuid())
+  startupId             String
+  roundType             FundingRoundType
+  amountUsd             BigInt?
+  announcedAt           DateTime?
+  leadInvestor          String?
+  postMoneyValuationUsd Decimal?         @db.Decimal(18, 2)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
-  startup      Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
-  participants FundingParticipant[]
+  startup          Startup              @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  participants     FundingParticipant[]
+  portfolioEntries InvestorPortfolio[]
 
   @@index([startupId])
   @@index([announcedAt])
@@ -709,6 +844,8 @@ model Founder {
   educationJson     Json?
   careerHistoryJson Json?
   dataQualityScore  Float     @default(0)
+  spotlightRank     Int?
+  lastRankedAt      DateTime?
   lastVerifiedAt    DateTime?
   status            String?
   publishedAt       DateTime?
@@ -718,9 +855,13 @@ model Founder {
   location     Location?        @relation(fields: [locationId], references: [id])
   startupLinks StartupFounder[]
 
+  search_vector Unsupported("tsvector")?
+
   @@index([locationId])
   @@index([dataQualityScore])
+  @@index([spotlightRank])
   @@index([fullName])
+  @@index([search_vector], type: Gin)
   @@map("founders")
 }
 
@@ -768,6 +909,8 @@ model Product {
   likesCount       Int           @default(0)
   commentsCount    Int           @default(0)
   trendingRank     Int?
+  heatRank         Int?
+  lastRankedAt     DateTime?
   collectionsCount Int           @default(0)
   twitterUrl       String?
   linkedinUrl      String?
@@ -783,13 +926,17 @@ model Product {
   alternativesFrom ProductAlternative[] @relation("ProductFrom")
   alternativesTo   ProductAlternative[] @relation("ProductTo")
 
+  search_vector Unsupported("tsvector")?
+
   @@index([startupId])
   @@index([sourceId])
   @@index([category])
   @@index([displayCategory])
   @@index([pricingModel])
   @@index([trendingRank])
+  @@index([heatRank])
   @@index([deletedAt])
+  @@index([search_vector], type: Gin)
   @@map("products")
 }
 
@@ -802,4 +949,196 @@ model ProductAlternative {
 
   @@id([productFromId, productToId])
   @@map("product_alternatives")
+}
+
+// ─── Company Profile Models ──────────────────────────────────────────────────
+
+model TimelineMilestone {
+  id        String   @id @default(cuid())
+  startupId String
+  startup   Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  year      Int
+  label     String
+  createdAt DateTime @default(now())
+
+  @@unique([startupId, year, label])
+  @@index([startupId])
+  @@map("timeline_milestones")
+}
+
+model OwnershipEntry {
+  id         String  @id @default(cuid())
+  startupId  String
+  startup    Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  label      String
+  percentage Int
+  color      String?
+
+  @@index([startupId])
+  @@map("ownership_entries")
+}
+
+model StartupLeadership {
+  id          String   @id @default(cuid())
+  startupId   String
+  startup     Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  name        String
+  role        String
+  photoUrl    String?
+  linkedinUrl String?
+  twitterUrl  String?
+  isFounder   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([startupId, name, role])
+  @@index([startupId])
+  @@map("startup_leadership")
+}
+
+model Acquisition {
+  id                 String   @id @default(cuid())
+  acquirerStartupId  String
+  acquirer           Startup  @relation(fields: [acquirerStartupId], references: [id], onDelete: Cascade)
+  companyName        String
+  logoUrl            String?
+  year               Int
+  category           String
+  strategicRationale String
+  createdAt          DateTime @default(now())
+
+  @@unique([acquirerStartupId, companyName, year])
+  @@index([acquirerStartupId])
+  @@map("acquisitions")
+}
+
+model Investment {
+  id          String   @id @default(cuid())
+  investorId  String
+  investor    Startup  @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  companyName String
+  logoUrl     String?
+  stage       String
+  sector      String
+  year        Int
+  createdAt   DateTime @default(now())
+
+  @@unique([investorId, companyName, year])
+  @@index([investorId])
+  @@map("investments")
+}
+
+model Competitor {
+  id        String          @id @default(cuid())
+  startupId String
+  startup   Startup         @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  name      String
+  logoUrl   String?
+  type      CompetitorType
+  role      CompetitorRole?
+  createdAt DateTime        @default(now())
+
+  @@unique([startupId, name])
+  @@index([startupId])
+  @@map("competitors")
+}
+
+model NewsItem {
+  id            String       @id @default(cuid())
+  startupId     String
+  startup       Startup      @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  source        String
+  sourceLogoUrl String?
+  headline      String
+  category      NewsCategory
+  url           String       @unique
+  publishedAt   DateTime
+  createdAt     DateTime     @default(now())
+
+  @@index([startupId, publishedAt])
+  @@map("news_items")
+}
+
+model ResearchPaper {
+  id          String    @id @default(cuid())
+  startupId   String
+  startup     Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  publishedAt DateTime
+  type        PaperType
+  url         String    @unique
+  iconColor   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([startupId])
+  @@map("research_papers")
+}
+
+model Patent {
+  id          String       @id @default(cuid())
+  startupId   String
+  startup     Startup      @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  familyId    String?
+  filedYear   Int
+  grantedYear Int?
+  status      PatentStatus
+  createdAt   DateTime     @default(now())
+
+  @@unique([startupId, familyId])
+  @@index([startupId])
+  @@map("patents")
+}
+
+model AlumniCompany {
+  id              String   @id @default(cuid())
+  formerStartupId String
+  formerStartup   Startup  @relation(fields: [formerStartupId], references: [id], onDelete: Cascade)
+  companyName     String
+  logoUrl         String?
+  categoryPill    String
+  alumniName      String
+  formerRole      String
+  year            Int
+  createdAt       DateTime @default(now())
+
+  @@unique([formerStartupId, alumniName, companyName])
+  @@index([formerStartupId])
+  @@map("alumni_companies")
+}
+
+model Collection {
+  id          String              @id @default(cuid())
+  name        String              @unique
+  description String
+  iconEmoji   String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  startups    CollectionStartup[]
+
+  @@map("collections")
+}
+
+model CollectionStartup {
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  startupId    String
+  startup      Startup    @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, startupId])
+  @@index([startupId])
+  @@map("collection_startups")
+}
+
+model StartupMetricsSnapshot {
+  id         String   @id @default(cuid())
+  startupId  String
+  startup    Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  capturedAt DateTime @default(now())
+  metric     String
+  value      Float
+
+  @@index([startupId, metric, capturedAt])
+  @@map("startup_metrics_snapshots")
 }

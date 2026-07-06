@@ -73,10 +73,20 @@ savedJobsApp.get('/', async (c) => {
   return c.json({ success: true, data: { savedJobIds } }, 200)
 })
 
-savedJobsApp.get('/details', async (c) => {
+const listSavedJobsSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+savedJobsApp.get('/details', zValidator('query', listSavedJobsSchema), async (c) => {
   const user = c.get('user')
   const prisma = c.var.prisma
+  const { page, limit } = c.req.valid('query')
 
-  const savedJobs = await SavedJobsService.getSavedJobs(prisma, user.id)
-  return c.json({ success: true, data: savedJobs }, 200)
+  const { items, total } = await SavedJobsService.getSavedJobs(prisma, user.id, { page, limit })
+  return c.json({
+    success: true,
+    data: items,
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  }, 200)
 })

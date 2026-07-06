@@ -26,6 +26,18 @@ import { AdminReviewService, PrismaAdminReviewRepository } from '../admin-review
 import { upsertProductFromIngestion } from '../products/product.service.js';
 import { upsertInvestorFromIngestion } from '../investor/investor.service.js';
 import { investorIngestionInputSchema } from '../investor/investor.schema.js';
+import {
+  handleTimelineMilestone, upsertTimelineMilestone,
+  handleOwnershipEntry, upsertOwnershipEntries,
+  handleLeadership, upsertLeadership,
+  handleAcquisition, upsertAcquisition,
+  handleInvestment, upsertInvestment,
+  handleCompetitor, upsertCompetitor,
+  handleNewsItem, upsertNewsItem,
+  handleResearchPaper, upsertResearchPaper,
+  handlePatent, upsertPatent,
+  handleAlumni, upsertAlumni,
+} from './company-profile.handlers.js';
 
 type HonoContext = Context<{
   Bindings: Env;
@@ -641,16 +653,40 @@ export async function submitCrawlerRecordHandler(
         console.log(`[Ingestion] Auto-created stub startup: ${content.company}`)
       }
 
-      // Dedup by sourceUrl
+      // Check for existing job by sourceUrl
       const existingJob = await prisma.job.findFirst({
         where: { sourceUrl: content.source_url }
       })
 
       if (existingJob) {
-        return c.json({ success: true, action: 'skipped_duplicate', job_id: existingJob.id })
+        // Update the existing job with fresh data
+        const updatedJob = await prisma.job.update({
+          where: { id: existingJob.id },
+          data: {
+            title: content.title,
+            roleFamily: content.role_family ?? null,
+            seniority: content.seniority ?? null,
+            isRemote: content.is_remote ?? false,
+            salaryMinUsd: content.salary_min_usd ?? null,
+            salaryMaxUsd: content.salary_max_usd ?? null,
+            startupId: startup.id,
+            postedAt: content.date ? new Date(content.date) : existingJob.postedAt,
+            status: 'ACTIVE',
+            description: content.description ?? existingJob.description,
+          }
+        })
+
+        return c.json({
+          success: true,
+          record_type: 'JOB',
+          action: 'job_updated',
+          job_id: updatedJob.id,
+          source_id: dbSource.id,
+          claims_count: 0,
+        })
       }
 
-      // Generate slug
+      // Generate slug for new job
       const jobSlug = `${content.title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -659,7 +695,7 @@ export async function submitCrawlerRecordHandler(
           .replace(/[^a-z0-9]+/g, '-')
           .slice(0, 20)}-${Date.now()}`
 
-      // Store job
+      // Store new job
       const job = await prisma.job.create({
         data: {
           slug: jobSlug,
@@ -674,8 +710,7 @@ export async function submitCrawlerRecordHandler(
           postedAt: content.date ? new Date(content.date) : new Date(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
           status: 'ACTIVE',
-          // TODO D4: scraper must populate description field with full HTML/markdown from source job posting URL
-          description: (content as any).description ?? null,
+          description: content.description ?? null,
         }
       })
 
@@ -825,6 +860,354 @@ export async function submitCrawlerRecordHandler(
       }, 200);
     }
 
+    if (recordType === 'STARTUP_FULL') {
+      const { content } = envelope;
+
+      // 1. Upsert Startup (same core logic as STARTUP)
+      const existing = await prisma.startup.findFirst({
+        where: { name: { equals: content.name, mode: 'insensitive' } }
+      });
+
+      const slug = (content.slug ?? content.name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      const startupData: Record<string, any> = { name: content.name, status: 'ACTIVE' };
+      if (content.hqLocation) {
+        const locationId = await resolveOrCreateLocation(prisma, content.hqLocation);
+        if (locationId) startupData.hqLocationId = locationId;
+      } else if (content.hqLocationId !== undefined) {
+        startupData.hqLocationId = content.hqLocationId;
+      }
+      let categoryConnect: { id: string }[] = [];
+      if (content.categories && Array.isArray(content.categories)) {
+        for (const catName of content.categories) {
+          const catId = await resolveOrCreateCategory(prisma, catName);
+          if (catId) categoryConnect.push({ id: catId });
+        }
+      }
+      if (content.primaryCategory) {
+        const primaryCatId = await resolveOrCreateCategory(prisma, content.primaryCategory);
+        if (primaryCatId) startupData.primaryCategoryId = primaryCatId;
+      } else if (content.primaryCategoryId !== undefined) {
+        startupData.primaryCategoryId = content.primaryCategoryId;
+      }
+      if (content.legalName !== undefined) startupData.legalName = content.legalName;
+      if (content.websiteUrl !== undefined) startupData.websiteUrl = content.websiteUrl;
+      if (content.logoUrl !== undefined) startupData.logoUrl = content.logoUrl;
+      if (content.shortDescription !== undefined) startupData.shortDescription = content.shortDescription;
+      if (content.longDescription !== undefined) startupData.longDescription = content.longDescription;
+      if (content.foundedYear !== undefined) startupData.foundedYear = content.foundedYear;
+      if (content.companyStage !== undefined) startupData.companyStage = content.companyStage;
+      if (content.employeeRange !== undefined) startupData.employeeRange = content.employeeRange;
+      if (content.totalFundingUsd !== undefined) startupData.totalFundingUsd = content.totalFundingUsd;
+      if (content.latestValuationUsd !== undefined) startupData.latestValuationUsd = content.latestValuationUsd;
+      
+      // Extended fields
+      if (content.verified !== undefined) startupData.verified = content.verified;
+      if (content.socialX !== undefined) startupData.socialX = content.socialX;
+      if (content.socialLinkedin !== undefined) startupData.socialLinkedin = content.socialLinkedin;
+      if (content.socialYoutube !== undefined) startupData.socialYoutube = content.socialYoutube;
+      if (content.socialGithub !== undefined) startupData.socialGithub = content.socialGithub;
+      if (content.lifecycleStatus !== undefined) startupData.lifecycleStatus = content.lifecycleStatus;
+
+      startupData.lastVerifiedAt = new Date();
+
+      let startup;
+      let action: string;
+
+      if (existing) {
+        if (existing.status === 'STUB') {
+          startup = await prisma.startup.update({
+            where: { id: existing.id },
+            data: { ...startupData, ...(categoryConnect.length > 0 && { categories: { connect: categoryConnect } }) },
+          });
+          action = 'promotedFromStub';
+        } else {
+          const { status, ...updateData } = startupData;
+          startup = await prisma.startup.update({
+            where: { id: existing.id },
+            data: { ...updateData, ...(categoryConnect.length > 0 && { categories: { connect: categoryConnect } }) },
+          });
+          action = 'updated';
+        }
+      } else {
+        startup = await prisma.startup.create({
+          data: {
+            name: content.name, slug, publishedAt: new Date(), ...startupData,
+            ...(categoryConnect.length > 0 && { categories: { connect: categoryConnect } }),
+          },
+        });
+        action = 'created';
+      }
+
+      // 2. Process all optional sub-entity arrays in a transaction
+      // We will do best-effort processing: wrap each array item in a try-catch, but wait, Prisma transactions
+      // fail entirely if one operation fails. To make it truly best-effort per item without failing the whole txn,
+      // we can do the ops outside a transaction, or just do the arrays outside the main transaction, one by one.
+      // Wait, the plan said: "Wrap the rest in a single prisma.$transaction... catch it, record the error, and continue processing... The startup-level fields and any well-formed items should still commit."
+      // In Prisma, an interactive transaction ($transaction(async tx => ...)) WILL rollback if an error is thrown inside and not caught.
+      // If we CATCH the error inside the $transaction and don't rethrow, the transaction WILL commit the successful parts!
+
+      const report: Record<string, { created: number; updated: number; failed: any[] }> = {};
+
+      const runBatch = async (
+        tx: any, 
+        sectionName: string, 
+        items: any[] | undefined, 
+        upsertFn: (tx: any, sId: string, item: any) => Promise<any>
+      ) => {
+        if (!items) return;
+        report[sectionName] = { created: 0, updated: 0, failed: [] };
+        // For ownership, it's a full replace
+        if (sectionName === 'ownership') {
+          try {
+            const allEntries = items.flatMap(i => i.entries || []);
+            await upsertFn(tx, startup.id, allEntries);
+            report[sectionName].created = allEntries.length;
+          } catch (e: any) {
+            report[sectionName].failed.push({ item: 'batch', error: e.message });
+          }
+          return;
+        }
+
+        for (const item of items) {
+          try {
+            const res = await upsertFn(tx, startup.id, item);
+            if (res && res.action === 'updated') {
+              report[sectionName].updated++;
+            } else {
+              report[sectionName].created++;
+            }
+          } catch (e: any) {
+            report[sectionName].failed.push({ item, error: e.message });
+          }
+        }
+      };
+
+      await prisma.$transaction(async (tx) => {
+        // We also need product, fundingRound, investor, job. We'll implement inline for those since they require specific ports/logic
+        // or just use Prisma directly.
+
+        await runBatch(tx, 'timeline', (content as any).timeline, upsertTimelineMilestone);
+        await runBatch(tx, 'ownership', (content as any).ownership, upsertOwnershipEntries);
+        await runBatch(tx, 'leadership', (content as any).leadership, upsertLeadership);
+        await runBatch(tx, 'acquisitions', (content as any).acquisitions, upsertAcquisition);
+        await runBatch(tx, 'investments', (content as any).investments, upsertInvestment);
+        await runBatch(tx, 'competitors', (content as any).competitors, upsertCompetitor);
+        await runBatch(tx, 'news', (content as any).news, upsertNewsItem);
+        await runBatch(tx, 'researchPapers', (content as any).researchPapers, upsertResearchPaper);
+        await runBatch(tx, 'patents', (content as any).patents, upsertPatent);
+        await runBatch(tx, 'alumni', (content as any).alumni, upsertAlumni);
+
+        // Inline products
+        if ((content as any).products) {
+          const section = 'products';
+          report[section] = { created: 0, updated: 0, failed: [] };
+          for (const item of (content as any).products) {
+            try {
+              // For bulk, use direct Prisma upsert for simplicity since we're inside the transaction
+              const pSlug = item.slug ?? generateSlug(item.name, item.website || '');
+              await tx.product.upsert({
+                where: { slug: pSlug },
+                update: {
+                  name: item.name,
+                  description: item.description,
+                  about: item.about,
+                  website: item.website,
+                  logoUrl: item.logoUrl,
+                  category: item.category,
+                  pricingModel: item.pricingModel,
+                  launchDate: item.launchDate ? new Date(item.launchDate) : null,
+                  screenshotUrls: item.screenshotUrls || [],
+                  features: item.features || [],
+                  sourceUrl: item.sourceUrl,
+                  confidenceScore: item.confidenceScore,
+                },
+                create: {
+                  startupId: startup.id,
+                  sourceId: dbSource.id,
+                  name: item.name,
+                  slug: pSlug,
+                  description: item.description,
+                  about: item.about,
+                  website: item.website,
+                  logoUrl: item.logoUrl,
+                  category: item.category,
+                  pricingModel: item.pricingModel,
+                  launchDate: item.launchDate ? new Date(item.launchDate) : null,
+                  screenshotUrls: item.screenshotUrls || [],
+                  features: item.features || [],
+                  sourceUrl: item.sourceUrl,
+                  confidenceScore: item.confidenceScore,
+                }
+              });
+              report[section].created++;
+            } catch (e: any) {
+              report[section].failed.push({ item, error: e.message });
+            }
+          }
+        }
+
+        // Inline jobs
+        if ((content as any).jobs) {
+          const section = 'jobs';
+          report[section] = { created: 0, updated: 0, failed: [] };
+          for (const item of (content as any).jobs) {
+            try {
+              // Dedupe by startup + title + date (approximate) or just create
+              const jSlug = generateSlug(item.title, item.source_url || '');
+              const jobData = {
+                  startupId: startup.id,
+                  slug: jSlug,
+                  title: item.title,
+                  sourceUrl: item.source_url,
+                  roleFamily: item.role_family,
+                  seniority: item.seniority,
+                  department: item.department,
+                  jobType: item.job_type,
+                  isRemote: item.is_remote ?? false,
+                  salaryMinUsd: item.salary_min_usd,
+                  salaryMaxUsd: item.salary_max_usd,
+                  postedAt: item.date ? new Date(item.date) : new Date(),
+                  description: item.description,
+              };
+              const existingJob = await tx.job.findUnique({ where: { slug: jSlug } });
+              if (existingJob) {
+                await tx.job.update({ where: { id: existingJob.id }, data: jobData });
+                report[section].updated++;
+              } else {
+                await tx.job.create({ data: jobData });
+                report[section].created++;
+              }
+            } catch (e: any) {
+              report[section].failed.push({ item, error: e.message });
+            }
+          }
+        }
+
+        // Inline fundingRounds
+        if ((content as any).fundingRounds) {
+          const section = 'fundingRounds';
+          report[section] = { created: 0, updated: 0, failed: [] };
+          for (const item of (content as any).fundingRounds) {
+            try {
+              const amount = item.amountUsd ? BigInt(item.amountUsd) : null;
+              const announcedAt = item.announcedAt ? new Date(item.announcedAt) : new Date();
+              let round = await tx.fundingRound.findFirst({
+                where: { startupId: startup.id, roundType: item.roundType, announcedAt }
+              });
+              
+              if (!round) {
+                round = await tx.fundingRound.create({
+                  data: {
+                    startupId: startup.id,
+                    roundType: item.roundType,
+                    amountUsd: amount,
+                    announcedAt,
+                    postMoneyValuationUsd: item.postMoneyValuationUsd ?? null,
+                  }
+                });
+                report[section].created++;
+              } else {
+                round = await tx.fundingRound.update({
+                  where: { id: round.id },
+                  data: {
+                    amountUsd: amount,
+                    postMoneyValuationUsd: item.postMoneyValuationUsd ?? round.postMoneyValuationUsd,
+                  }
+                });
+                report[section].updated++;
+              }
+              
+              if (item.investors && Array.isArray(item.investors)) {
+                for (const inv of item.investors) {
+                  let investor = await tx.investor.findFirst({
+                    where: { name: { equals: inv.name, mode: 'insensitive' } }
+                  });
+                  if (!investor) {
+                    const iSlug = inv.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                    investor = await tx.investor.create({
+                      data: { name: inv.name, slug: iSlug, investorType: 'OTHER' }
+                    });
+                  }
+                  const existingParticipant = await tx.fundingParticipant.findFirst({
+                    where: { fundingRoundId: round.id, investorId: investor.id }
+                  });
+                  if (!existingParticipant) {
+                    await tx.fundingParticipant.create({
+                      data: {
+                        fundingRoundId: round.id,
+                        investorId: investor.id,
+                        role: inv.role ?? 'PARTICIPANT'
+                      }
+                    });
+                  } else if (inv.role) {
+                    await tx.fundingParticipant.update({
+                      where: { id: existingParticipant.id },
+                      data: { role: inv.role }
+                    });
+                  }
+                }
+              }
+              report[section].created++;
+            } catch (e: any) {
+              report[section].failed.push({ item, error: e.message });
+            }
+          }
+        }
+
+        // Inline investors
+        if ((content as any).investors) {
+          const section = 'investors';
+          report[section] = { created: 0, updated: 0, failed: [] };
+          for (const item of (content as any).investors) {
+            try {
+              let investor = await tx.investor.findFirst({
+                where: { name: { equals: item.name, mode: 'insensitive' } }
+              });
+              if (!investor) {
+                const iSlug = item.slug ?? item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                investor = await tx.investor.create({
+                  data: {
+                    name: item.name,
+                    slug: iSlug,
+                    investorType: item.investorType ?? 'OTHER',
+                    websiteUrl: item.websiteUrl,
+                    logoUrl: item.logoUrl,
+                    description: item.description,
+                  }
+                });
+                report[section].created++;
+              } else {
+                await tx.investor.update({
+                  where: { id: investor.id },
+                  data: {
+                    investorType: item.investorType ?? investor.investorType,
+                    websiteUrl: item.websiteUrl,
+                    logoUrl: item.logoUrl,
+                    description: item.description,
+                  }
+                });
+                report[section].updated++;
+              }
+            } catch (e: any) {
+              report[section].failed.push({ item, error: e.message });
+            }
+          }
+        }
+
+      }, { timeout: 30000 });
+
+      return c.json({
+        success: true,
+        record_type: 'STARTUP_FULL',
+        startup: { id: startup.id, slug: startup.slug, action },
+        sections: report
+      }, 200);
+    }
+
     if (recordType === 'PRODUCT') {
       const { content } = envelope;
       const startup = await resolveProductStartup(prisma, content);
@@ -917,6 +1300,58 @@ export async function submitCrawlerRecordHandler(
         funding_round_id: fundingResult.id,
         startup_id: startup.id,
       }, 200);
+    }
+
+    // ─── Company Profile Sub-entity Routes (Milestone 3) ───────────────────
+
+    if (recordType === 'TIMELINE_MILESTONE') {
+      const result = await handleTimelineMilestone(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'OWNERSHIP_ENTRY') {
+      const result = await handleOwnershipEntry(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'LEADERSHIP') {
+      const result = await handleLeadership(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'ACQUISITION') {
+      const result = await handleAcquisition(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'INVESTMENT') {
+      const result = await handleInvestment(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'COMPETITOR') {
+      const result = await handleCompetitor(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'NEWS') {
+      const result = await handleNewsItem(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'RESEARCH_PAPER') {
+      const result = await handleResearchPaper(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'PATENT') {
+      const result = await handlePatent(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
+    }
+
+    if (recordType === 'ALUMNI') {
+      const result = await handleAlumni(prisma, envelope.content as any, dbSource.id);
+      return c.json({ success: true, record_type: recordType, ...result }, 200);
     }
 
     // 4. Resolve and route extracted claims

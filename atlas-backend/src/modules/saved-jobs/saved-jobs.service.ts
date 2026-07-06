@@ -48,22 +48,35 @@ export class SavedJobsService {
     return savedJobs.map(sj => sj.jobId)
   }
 
-  static async getSavedJobs(prisma: PrismaClient, userId: string) {
-    return prisma.savedJob.findMany({
-      where: { userId },
-      include: {
-        job: {
-          include: {
-            startup: {
-              select: {
-                name: true,
-                slug: true
+  static async getSavedJobs(
+    prisma: PrismaClient,
+    userId: string,
+    { page, limit }: { page: number; limit: number }
+  ) {
+    const skip = (page - 1) * limit
+
+    const [items, total] = await Promise.all([
+      prisma.savedJob.findMany({
+        where: { userId },
+        include: {
+          job: {
+            include: {
+              startup: {
+                select: {
+                  name: true,
+                  slug: true
+                }
               }
             }
           }
-        }
-      },
-      orderBy: { createdAt: 'desc' }
-    })
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.savedJob.count({ where: { userId } }),
+    ])
+
+    return { items, total, page, limit }
   }
 }

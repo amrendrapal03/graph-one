@@ -21,6 +21,26 @@ type Variables = {
 export const investorRoutes = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 investorRoutes.get('/', listInvestorsHandler)
+investorRoutes.get('/search', async (c) => {
+  const prisma = c.var.prisma;
+  const q = c.req.query('q') || '';
+
+  if (q.trim().length < 2) {
+    return c.json([]);
+  }
+
+  const results = await prisma.$queryRaw`
+    SELECT id, name, slug, description, "investorType"
+    FROM "investors"
+    WHERE search_vector @@ plainto_tsquery('english', ${q})
+      AND "publishedAt" IS NOT NULL
+    ORDER BY ts_rank(search_vector, plainto_tsquery('english', ${q})) DESC
+    LIMIT 10;
+  `;
+
+  return c.json(results);
+});
+
 investorRoutes.get('/:slug/portfolio', getInvestorPortfolioHandler)
 investorRoutes.get('/:slug/funding-rounds', getInvestorFundingRoundsHandler)
 investorRoutes.get('/:slug', getInvestorHandler)

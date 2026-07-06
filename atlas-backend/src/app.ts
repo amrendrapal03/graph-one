@@ -19,7 +19,11 @@ import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp, adminJobsApp } from './modules/jobs/jobs.routes.js'
 import { adminProductApp, productApp } from './modules/products/product.routes.js'
 import { savedJobsApp } from './modules/saved-jobs/saved-jobs.routes.js'
-import { fundingRouter } from "./modules/funding-events/funding.routes.js";
+import { fundingRouter } from './modules/funding-events/funding.routes.js'
+import { companyProfileRoutes } from './modules/company-profile/company-profile.routes.js'
+import { trendingStartupsRoute } from './routes/homepage/trending-startups.route.js'
+import { fundingRoundsRoute } from './routes/homepage/funding-rounds.route.js'
+import { foundersRoute } from './routes/homepage/founders.route.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -108,11 +112,15 @@ app.route('/api', buildAdminReviewModule())
 app.route('/api/v1/ingestion', ingestionRoutes)
 app.route('/api/v1/categories', categoriesApp)
 app.route('/api/v1/jobs', jobsApp)
- app.route('/api/v1/admin/jobs', adminJobsApp)
+app.route('/api/v1/admin/jobs', adminJobsApp)
 app.route('/api/v1/products', productApp)
 app.route('/api/v1/admin/products', adminProductApp)
 app.route('/api/v1/saved-jobs', savedJobsApp)
-app.route("/api/v1/funding", fundingRouter);
+app.route('/api/v1/funding', fundingRouter)
+app.route('/api/v1/companies', companyProfileRoutes)
+app.route('/api/v1/homepage/trending-startups', trendingStartupsRoute)
+app.route('/api/v1/homepage/funding-rounds', fundingRoundsRoute)
+app.route('/api/v1/homepage/founders', foundersRoute)
 
 
 export { app }

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 const NAV_LINKS = [
   { href: "/news", label: "AI News" },
@@ -16,7 +17,36 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const path = usePathname();
+  const router = useRouter();
+  const { user, authenticated, loading, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const getInitials = (name: string | null, email: string) => {
+    if (name) {
+      return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    }
+    return email.charAt(0).toUpperCase();
+  };
+
+  const handleLogout = useCallback(() => {
+    setDropdownOpen(false);
+    setMobileOpen(false);
+    logout();
+    router.push("/auth/signin");
+  }, [logout, router]);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [dropdownOpen]);
 
   const isActive = (href: string) => {
     if (href === "/startups/all") return path?.startsWith("/startups");
@@ -89,10 +119,46 @@ export default function Navbar() {
               Upgrade
             </Link>
 
-            {/* Avatar */}
-            <button suppressHydrationWarning  className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0" style={{ background: "#FF5A5F" }} aria-label="Account">
-              AM
-            </button>
+            {/* Auth section */}
+            {loading ? (
+              <button suppressHydrationWarning className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0" style={{ background: "#FF5A5F" }} aria-label="Loading">
+                ...
+              </button>
+            ) : !authenticated ? (
+              <>
+                <Link href="/auth/signin" className="hidden sm:flex items-center px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#484848] hover:bg-[#F7F7F7] transition-colors">
+                  Sign In
+                </Link>
+                <Link href="/auth/signup" className="hidden sm:flex items-center px-3 py-1.5 rounded-lg text-[13px] font-semibold text-white transition-colors hover:opacity-90" style={{ background: "#FF5A5F" }}>
+                  Sign Up
+                </Link>
+              </>
+            ) : (
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  suppressHydrationWarning
+                  onClick={() => setDropdownOpen(v => !v)}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                  style={{ background: "#FF5A5F" }}
+                  aria-label="Account"
+                >
+                  {getInitials(user?.name ?? null, user?.email ?? "")}
+                </button>
+                {dropdownOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl border border-[#EBEBEB] shadow-lg py-2 z-50">
+                    <div className="px-4 py-2 border-b border-[#EBEBEB]">
+                      <p className="text-[13px] font-medium text-[#484848] truncate">{user?.email}</p>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2.5 text-[13px] font-medium text-[#484848] hover:bg-[#F7F7F7] transition-colors"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Mobile hamburger */}
             <button
@@ -121,9 +187,29 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <div className="mt-3 pt-3 border-t border-[#EBEBEB] flex gap-2">
-              <Link href="/auth/signin" className="flex-1 text-center py-2 rounded-lg text-[13px] font-medium border border-[#EBEBEB] text-[#484848]">Sign in</Link>
-              <Link href="/pricing" className="flex-1 text-center py-2 rounded-lg text-[13px] font-semibold text-white" style={{ background: "#FF5A5F" }}>Upgrade</Link>
+            <div className="mt-3 pt-3 border-t border-[#EBEBEB] flex flex-col gap-2">
+              {loading ? (
+                <div className="flex gap-2">
+                  <div className="flex-1 text-center py-2 rounded-lg text-[13px] font-medium border border-[#EBEBEB] text-[#717171]">...</div>
+                </div>
+              ) : !authenticated ? (
+                <div className="flex gap-2">
+                  <Link href="/auth/signin" className="flex-1 text-center py-2 rounded-lg text-[13px] font-medium border border-[#EBEBEB] text-[#484848]">Sign In</Link>
+                  <Link href="/auth/signup" className="flex-1 text-center py-2 rounded-lg text-[13px] font-semibold text-white" style={{ background: "#FF5A5F" }}>Sign Up</Link>
+                </div>
+              ) : (
+                <>
+                  <div className="px-3 py-1.5">
+                    <p className="text-[13px] font-medium text-[#484848] truncate">{user?.email}</p>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-center py-2 rounded-lg text-[13px] font-medium border border-[#EBEBEB] text-[#484848] hover:bg-[#F7F7F7] transition-colors"
+                  >
+                    Logout
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}

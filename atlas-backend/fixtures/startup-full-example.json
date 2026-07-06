@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "1.0",
+  "source": {
+    "name": "GraphOne Internal Scraper",
+    "url": "https://graphone.io",
+    "isOfficial": true,
+    "credibilityScore": 0.99
+  },
+  "collectedAt": "2026-07-02T12:00:00Z",
+  "recordType": "STARTUP_FULL",
+  "content": {
+    "name": "OpenAI",
+    "slug": "openai",
+    "legalName": "OpenAI OpCo, LLC",
+    "websiteUrl": "https://openai.com",
+    "logoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4d/OpenAI_Logo.svg",
+    "shortDescription": "Creating safe AGI that benefits all of humanity.",
+    "longDescription": "OpenAI is an AI research and deployment company dedicated to ensuring that artificial general intelligence benefits all of humanity.",
+    "foundedYear": 2015,
+    "companyStage": "GROWTH",
+    "employeeRange": "1000-5000",
+    "totalFundingUsd": 11300000000,
+    "latestValuationUsd": 86000000000,
+    "hqLocation": {
+      "city": "San Francisco",
+      "country": "United States",
+      "countryCode": "US"
+    },
+    "categories": ["Artificial Intelligence", "Machine Learning", "Software"],
+    "primaryCategory": "Artificial Intelligence",
+    "verified": true,
+    "socialX": "https://x.com/OpenAI",
+    "socialLinkedin": "https://linkedin.com/company/openai",
+    "socialYoutube": "https://youtube.com/openai",
+    "socialGithub": "https://github.com/openai",
+    "lifecycleStatus": "PRIVATE",
+    "timeline": [
+      {
+        "year": 2015,
+        "label": "OpenAI Founded"
+      },
+      {
+        "year": 2022,
+        "label": "ChatGPT Released"
+      }
+    ],
+    "fundingRounds": [
+      {
+        "roundType": "SEED",
+        "amountUsd": 1000000000,
+        "announcedAt": "2015-12-11T00:00:00Z",
+        "leadInvestor": "Sam Altman, Elon Musk",
+        "investors": [
+          {
+            "name": "Elon Musk",
+            "role": "LEAD"
+          }
+        ]
+      },
+      {
+        "roundType": "GROWTH",
+        "amountUsd": 10000000000,
+        "announcedAt": "2023-01-23T00:00:00Z",
+        "leadInvestor": "Microsoft",
+        "postMoneyValuationUsd": 29000000000,
+        "investors": [
+          {
+            "name": "Microsoft",
+            "role": "LEAD"
+          }
+        ]
+      }
+    ],
+    "ownership": [
+      {
+        "entries": [
+          {
+            "label": "Microsoft",
+            "percentage": 49,
+            "color": "#00a4ef"
+          },
+          {
+            "label": "Founders & Employees",
+            "percentage": 49,
+            "color": "#10b981"
+          },
+          {
+            "label": "OpenAI Non-profit",
+            "percentage": 2,
+            "color": "#9ca3af"
+          }
+        ]
+      }
+    ],
+    "leadership": [
+      {
+        "name": "Sam Altman",
+        "role": "CEO",
+        "photoUrl": "https://example.com/sam.jpg",
+        "twitterUrl": "https://x.com/sama",
+        "isFounder": true,
+        "sortOrder": 1
+      },
+      {
+        "name": "Greg Brockman",
+        "role": "President",
+        "photoUrl": "https://example.com/greg.jpg",
+        "twitterUrl": "https://x.com/gdb",
+        "isFounder": true,
+        "sortOrder": 2
+      }
+    ],
+    "products": [
+      {
+        "name": "ChatGPT",
+        "slug": "chatgpt",
+        "description": "Conversational AI model that answers questions and writes code.",
+        "about": "ChatGPT is an artificial intelligence chatbot developed by OpenAI and launched in November 2022.",
+        "website": "https://chat.openai.com",
+        "logoUrl": "https://example.com/chatgpt.png",
+        "category": "Conversational AI",
+        "pricingModel": "FREEMIUM",
+        "launchDate": "2022-11-30T00:00:00Z",
+        "screenshotUrls": ["https://example.com/chatgpt-screenshot.jpg"],
+        "features": ["Code generation", "Creative writing", "Language translation"],
+        "sourceUrl": "https://openai.com/chatgpt",
+        "confidenceScore": 0.99
+      },
+      {
+        "name": "DALL-E 3",
+        "slug": "dall-e-3",
+        "description": "AI system that can create realistic images and art from a description in natural language.",
+        "category": "Image Generation",
+        "pricingModel": "PAID",
+        "launchDate": "2023-09-20T00:00:00Z",
+        "screenshotUrls": [],
+        "features": []
+      }
+    ],
+    "acquisitions": [
+      {
+        "companyName": "Global Illumination",
+        "logoUrl": "https://example.com/global-illumination.png",
+        "year": 2023,
+        "category": "Gaming / AI",
+        "strategicRationale": "To build AI-powered games and creative tools."
+      }
+    ],
+    "investments": [
+      {
+        "companyName": "Descript",
+        "logoUrl": "https://example.com/descript.png",
+        "stage": "SERIES_C",
+        "sector": "Video Editing",
+        "year": 2022
+      },
+      {
+        "companyName": "Harvey",
+        "logoUrl": "https://example.com/harvey.png",
+        "stage": "SEED",
+        "sector": "Legal Tech",
+        "year": 2022
+      }
+    ],
+    "competitors": [
+      {
+        "name": "Anthropic",
+        "logoUrl": "https://example.com/anthropic.png",
+        "type": "DIRECT",
+        "role": "CHALLENGER"
+      },
+      {
+        "name": "Google DeepMind",
+        "logoUrl": "https://example.com/deepmind.png",
+        "type": "DIRECT",
+        "role": "MARKET_LEADER"
+      },
+      {
+        "name": "Midjourney",
+        "logoUrl": "https://example.com/midjourney.png",
+        "type": "ADJACENT",
+        "role": "NICHE_PLAYER"
+      }
+    ],
+    "news": [
+      {
+        "source": "The Verge",
+        "sourceLogoUrl": "https://example.com/verge.png",
+        "headline": "OpenAI launches GPT-4o, its newest and fastest model",
+        "category": "PRODUCT",
+        "url": "https://theverge.com/gpt4o",
+        "publishedAt": "2024-05-13T00:00:00Z"
+      }
+    ],
+    "researchPapers": [
+      {
+        "title": "GPT-4 Technical Report",
+        "description": "We report the development of GPT-4, a large-scale, multimodal model.",
+        "publishedAt": "2023-03-15T00:00:00Z",
+        "type": "TECHNICAL_REPORT",
+        "url": "https://arxiv.org/abs/2303.08774",
+        "iconColor": "#10b981"
+      }
+    ],
+    "patents": [
+      {
+        "familyId": "US-2023-12345",
+        "filedYear": 2023,
+        "status": "PENDING"
+      },
+      {
+        "familyId": "US-2022-67890",
+        "filedYear": 2022,
+        "grantedYear": 2024,
+        "status": "GRANTED"
+      }
+    ],
+    "alumni": [
+      {
+        "companyName": "Anthropic",
+        "logoUrl": "https://example.com/anthropic.png",
+        "categoryPill": "Foundation Models",
+        "alumniName": "Dario Amodei",
+        "formerRole": "VP of Research",
+        "year": 2021
+      }
+    ],
+    "investors": [
+      {
+        "name": "Microsoft",
+        "slug": "microsoft",
+        "investorType": "CORPORATE_VC",
+        "websiteUrl": "https://microsoft.com",
+        "logoUrl": "https://example.com/microsoft.png",
+        "description": "Multinational technology corporation.",
+        "hqLocation": {
+          "city": "Redmond",
+          "country": "United States",
+          "countryCode": "US"
+        },
+        "focusStages": ["LATE_STAGE", "GROWTH"],
+        "focusCategories": ["Enterprise", "AI"],
+        "dataQualityScore": 0.9,
+        "status": "ACTIVE",
+        "publishedAt": "2026-01-01T00:00:00Z",
+        "portfolioCompanies": [],
+        "fundingParticipations": []
+      }
+    ],
+    "jobs": [
+      {
+        "title": "Research Scientist",
+        "source_url": "https://openai.com/careers/research-scientist",
+        "role_family": "Research",
+        "seniority": "Senior",
+        "department": "Algorithms",
+        "job_type": "FULL_TIME",
+        "is_remote": false,
+        "salary_min_usd": 200000,
+        "salary_max_usd": 350000,
+        "date": "2026-07-01T00:00:00Z",
+        "description": "We are seeking a Research Scientist to join our Algorithms team."
+      }
+    ]
+  }
+}

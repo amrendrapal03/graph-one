@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent } from "react";
 
 function HexagonLogo() {
   return (
@@ -105,165 +105,176 @@ export default function SignInPage() {
     <div className="min-h-screen bg-white flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       
       {/* ── LEFT PANEL: BRANDING & DIAGRAM (Hidden on Mobile/Tablet) ── */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] bg-[#FAFAFA] border-r border-[#EBEBEB] p-8 xl:p-10 flex-col justify-between h-full overflow-hidden select-none">
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] bg-[#FAFAFA] border-r border-[#EBEBEB] p-8 xl:p-10 flex-col justify-center h-full relative overflow-hidden select-none">
         
-        {/* Logo Header */}
-        <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity self-start">
+        {/* Logo Header (Absolute) */}
+        <Link href="/" className="absolute top-6 left-8 flex items-center gap-2.5 hover:opacity-90 transition-opacity">
           <HexagonLogo />
           <span className="text-[17px] font-bold text-[#111] tracking-tight">GraphOne</span>
         </Link>
 
-        {/* Copy Block */}
-        <div className="my-auto max-w-[440px] py-4">
-          <span className="text-[10px] font-extrabold tracking-wider text-[#FF5A5F] uppercase block mb-1.5">
-            AI Market Intelligence Platform
-          </span>
-          <h2 className="text-[28px] xl:text-[34px] font-bold leading-[1.2] tracking-tight text-[#111] mb-3">
-            The Intelligence Layer <br />
-            for <span className="text-[#FF5A5F]">AI Economy</span>
-          </h2>
-          <p className="text-[13.5px] text-[#717171] leading-relaxed mb-6">
-            Discover companies, jobs, products, news, funding and more — all in one connected intelligence platform.
-          </p>
+        {/* Content Flow */}
+        <div className="flex flex-col gap-5 items-center w-full max-w-[400px] mx-auto mt-6">
+          {/* Branding Copy */}
+          <div className="text-left w-full">
+            <span className="text-[10px] font-extrabold tracking-wider text-[#FF5A5F] uppercase block mb-1">
+              AI Market Intelligence Platform
+            </span>
+            <h2 className="text-[26px] xl:text-[30px] font-bold leading-[1.25] tracking-tight text-[#111] mb-2.5">
+              The Intelligence Layer <br />
+              for <span className="text-[#FF5A5F]">AI Economy</span>
+            </h2>
+            <p className="text-[13px] text-[#717171] leading-relaxed mb-4">
+              Discover startups, investors, products, news, and jobs in one connected platform.
+            </p>
 
-          {/* Bullet points */}
-          <div className="space-y-2.5">
-            {[
-              "Company & investor intelligence",
-              "Real-time news & market signals",
-              "Jobs, products & research discovery",
-              "Save, track & get personalized alerts"
-            ].map((text, idx) => (
-              <div key={idx} className="flex items-center gap-2.5">
-                <span className="flex-shrink-0 w-4.5 h-4.5 rounded-full bg-[#FEF0F0] flex items-center justify-center">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" strokeWidth="3" strokeLinecap="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                </span>
-                <span className="text-[13px] font-bold text-[#484848]">{text}</span>
+            {/* Bullet points */}
+            <div className="space-y-2">
+              {[
+                "Company & investor intelligence",
+                "Real-time news & market signals",
+                "Jobs, products & research discovery",
+                "Save, track & get personalized alerts"
+              ].map((text, idx) => (
+                <div key={idx} className="flex items-center gap-2.5">
+                  <span className="flex-shrink-0 w-4 h-4 rounded-full bg-[#FEF0F0] flex items-center justify-center">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" strokeWidth="3.5" strokeLinecap="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                  <span className="text-[12.5px] font-bold text-[#484848]">{text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Compact Diagram */}
+          <div className="relative w-full max-w-[210px] xl:max-w-[230px] aspect-square mx-auto flex-shrink-0">
+            {/* SVG Connection Lines */}
+            <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none">
+              <line x1="50" y1="50" x2="18" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="82" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="88" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="82" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="50" y2="88" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="18" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="12" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+            </svg>
+
+            {/* Central Logo Circle */}
+            <div className="w-[44px] h-[44px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_6px_16px_rgba(0,0,0,0.05)] flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+              <div style={{ width: 28, height: 28 }} className="flex items-center justify-center">
+                <svg width="28" height="28" viewBox="0 0 38 38" fill="none">
+                  <polygon points="19,2 35,10.5 35,27.5 19,36 3,27.5 3,10.5" fill="#FF5A5F" />
+                  <path d="M19 11.5L12 15.5L19 19.5L26 15.5L19 11.5z" fill="white" />
+                  <path d="M12 19.5L19 23.5L26 19.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                  <path d="M12 23.5L19 27.5L26 23.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                </svg>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Compact Diagram Area */}
-        <div className="relative w-full max-w-[250px] xl:max-w-[270px] aspect-square mx-auto my-4 flex-shrink-0">
-          {/* SVG Connection Lines */}
-          <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none">
-            <line x1="50" y1="50" x2="18" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="82" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="88" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="82" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="50" y2="88" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="18" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-            <line x1="50" y1="50" x2="12" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-          </svg>
-
-          {/* Central Logo Circle */}
-          <div className="w-[50px] h-[50px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_8px_24px_rgba(0,0,0,0.06)] flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 hover:scale-105 transition-transform">
-            <HexagonLogo />
-          </div>
-
-          {/* Node 1: Investors (Top-Left) */}
-          <div className="absolute top-[18%] left-[18%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
             </div>
-            <span className="absolute bottom-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Investors
-            </span>
-          </div>
 
-          {/* Node 2: Products (Top-Right) */}
-          <div className="absolute top-[18%] right-[18%] translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
+            {/* Nodes */}
+            {/* Investors (Top-Left) */}
+            <div className="absolute top-[18%] left-[18%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.5">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <span className="absolute bottom-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Investors
+              </span>
             </div>
-            <span className="absolute bottom-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Products
-            </span>
-          </div>
 
-          {/* Node 3: News (Middle-Right) */}
-          <div className="absolute top-[50%] right-[12%] translate-x-1/2 -translate-y-1/2 flex items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-                <path d="M18 14h-8M18 18h-8M16 6H10v4h6V6Z" />
-              </svg>
+            {/* Products (Top-Right) */}
+            <div className="absolute top-[18%] right-[18%] translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
+              <span className="absolute bottom-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Products
+              </span>
             </div>
-            <span className="absolute left-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              News
-            </span>
-          </div>
 
-          {/* Node 4: Jobs (Bottom-Right) */}
-          <div className="absolute bottom-[18%] right-[18%] translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-              </svg>
+            {/* News (Middle-Right) */}
+            <div className="absolute top-[50%] right-[12%] translate-x-1/2 -translate-y-1/2 flex items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2.5">
+                  <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+                  <path d="M18 14h-8M18 18h-8M16 6H10v4h6V6Z" />
+                </svg>
+              </div>
+              <span className="absolute left-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                News
+              </span>
             </div>
-            <span className="absolute top-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Jobs
-            </span>
-          </div>
 
-          {/* Node 5: Research (Bottom-Middle) */}
-          <div className="absolute bottom-[12%] left-[50%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-              </svg>
+            {/* Jobs (Bottom-Right) */}
+            <div className="absolute bottom-[18%] right-[18%] translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" strokeWidth="2.5">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                </svg>
+              </div>
+              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Jobs
+              </span>
             </div>
-            <span className="absolute top-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Research
-            </span>
-          </div>
 
-          {/* Node 6: Funding (Bottom-Left) */}
-          <div className="absolute bottom-[18%] left-[18%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="16" />
-                <line x1="8" y1="12" x2="16" y2="12" />
-              </svg>
+            {/* Research (Bottom-Middle) */}
+            <div className="absolute bottom-[12%] left-[50%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2.5">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                </svg>
+              </div>
+              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Research
+              </span>
             </div>
-            <span className="absolute top-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Funding
-            </span>
-          </div>
 
-          {/* Node 7: Companies (Middle-Left) */}
-          <div className="absolute top-[50%] left-[12%] -translate-x-1/2 -translate-y-1/2 flex items-center group">
-            <span className="absolute right-10 text-[9px] font-bold text-[#717171] group-hover:text-[#FF5A5F] transition-colors whitespace-nowrap bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
-              Companies
-            </span>
-            <div className="w-[32px] h-[32px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_10px_rgba(0,0,0,0.02)] flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-                <path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
-                <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
-                <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
-              </svg>
+            {/* Funding (Bottom-Left) */}
+            <div className="absolute bottom-[18%] left-[18%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2.5">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+              </div>
+              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Funding
+              </span>
+            </div>
+
+            {/* Companies (Middle-Left) */}
+            <div className="absolute top-[50%] left-[12%] -translate-x-1/2 -translate-y-1/2 flex items-center group">
+              <span className="absolute right-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+                Companies
+              </span>
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2.5">
+                  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+                  <path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+                  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+                  <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Footer Meta */}
-        <div className="flex items-center gap-6 text-[11px] font-bold text-[#717171] self-start mt-2">
+        {/* Footer Meta (Absolute) */}
+        <div className="absolute bottom-4 left-8 flex items-center gap-6 text-[11px] font-bold text-[#717171]">
           <span className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#00A862] animate-pulse" />
             Live Intelligence
@@ -272,8 +283,8 @@ export default function SignInPage() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL: AUTH FORM (Responsive & Full-Width on mobile) ── */}
-      <div className="flex-1 flex flex-col justify-between bg-white relative p-6 sm:p-10 xl:p-12 h-full overflow-y-auto lg:overflow-hidden select-none">
+      {/* ── RIGHT PANEL: AUTH FORM ── */}
+      <div className="flex-1 flex flex-col justify-center bg-white relative p-6 sm:p-10 xl:p-12 h-full overflow-y-auto lg:overflow-hidden select-none">
         
         {/* Mobile Header (Hidden on Desktop) */}
         <div className="flex items-center justify-between lg:hidden w-full mb-6">
@@ -286,27 +297,27 @@ export default function SignInPage() {
           </Link>
         </div>
 
-        {/* Desktop Header Top-Right Link */}
-        <div className="hidden lg:block text-right self-end text-[13px] text-[#717171] mb-2">
+        {/* Desktop Header Top-Right Link (Absolute) */}
+        <div className="hidden lg:block absolute top-6 right-8 text-[13px] text-[#717171]">
           Don't have an account?{" "}
           <Link href="/auth/signup" className="font-bold text-[#FF5A5F] hover:underline ml-1">
             Sign up
           </Link>
         </div>
 
-        {/* Form Container */}
-        <div className="w-full max-w-[390px] mx-auto my-auto py-4">
-          <div className="mb-6">
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#111]">
+        {/* Form Container (Centered Vertically) */}
+        <div className="w-full max-w-[370px] mx-auto py-2">
+          <div className="mb-5">
+            <h1 className="text-[25px] font-bold leading-tight tracking-tight text-[#111]">
               Welcome back
             </h1>
-            <p className="text-[13.5px] mt-1 font-medium text-[#717171]">
+            <p className="text-[13px] mt-0.5 font-medium text-[#717171]">
               Sign in to continue exploring GraphOne.
             </p>
           </div>
 
           {error && (
-            <div className="mb-5 px-3.5 py-2.5 rounded-xl text-[12.5px] font-bold bg-[#FFF0F0] text-[#D94348] border border-[#FFD0D0] flex items-center gap-2">
+            <div className="mb-4.5 px-3.5 py-2.5 rounded-xl text-[12px] font-bold bg-[#FFF0F0] text-[#D94348] border border-[#FFD0D0] flex items-center gap-2">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
@@ -316,16 +327,16 @@ export default function SignInPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
             
             {/* Email Input */}
             <div>
-              <label htmlFor="email" className="block text-[12px] font-bold text-[#484848] mb-1">
+              <label htmlFor="email" className="block text-[11.5px] font-bold text-[#374151] mb-1">
                 Work email
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                     <polyline points="22,6 12,13 2,6" />
                   </svg>
@@ -340,7 +351,7 @@ export default function SignInPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl text-[13.5px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  className="w-full pl-9 pr-4 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
                   style={inputStyle}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
@@ -358,12 +369,12 @@ export default function SignInPage() {
 
             {/* Password Input */}
             <div>
-              <label htmlFor="password" className="block text-[12px] font-bold text-[#484848] mb-1">
+              <label htmlFor="password" className="block text-[11.5px] font-bold text-[#374151] mb-1">
                 Password
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
@@ -378,7 +389,7 @@ export default function SignInPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl text-[13.5px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  className="w-full pl-9 pr-9 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
                   style={inputStyle}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
@@ -394,15 +405,15 @@ export default function SignInPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#484848] transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#484848] transition-colors"
                 >
                   {showPassword ? (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                       <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
                   ) : (
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
@@ -412,11 +423,11 @@ export default function SignInPage() {
             </div>
 
             {/* Remember Me & Forgot Password */}
-            <div className="flex items-center justify-between text-[12px] font-bold mt-0.5 mb-1.5">
+            <div className="flex items-center justify-between text-[11.5px] font-bold mt-0.5 mb-1">
               <label className="flex items-center gap-2 cursor-pointer text-[#484848]">
                 <input
                   type="checkbox"
-                  className="w-4 h-4 rounded border-[#EBEBEB] text-[#FF5A5F] focus:ring-[#FF5A5F] focus:ring-opacity-25 transition-colors cursor-pointer"
+                  className="w-3.5 h-3.5 rounded border-[#EBEBEB] text-[#FF5A5F] focus:ring-[#FF5A5F] focus:ring-opacity-25 transition-colors cursor-pointer"
                 />
                 <span>Remember me</span>
               </label>
@@ -430,7 +441,7 @@ export default function SignInPage() {
               type="submit"
               disabled={loading}
               suppressHydrationWarning
-              className="w-full py-2.5 rounded-xl text-[13.5px] font-bold text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed bg-[#FF5A5F] hover:bg-[#e04f53] active:scale-[0.99] shadow-sm"
+              className="w-full py-2.5 rounded-xl text-[13px] font-bold text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed bg-[#FF5A5F] hover:bg-[#e04f53] active:scale-[0.99] shadow-sm"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -447,9 +458,9 @@ export default function SignInPage() {
           </form>
 
           {/* OR Divider */}
-          <div className="flex items-center gap-3.5 my-5">
+          <div className="flex items-center gap-3 my-4">
             <div className="flex-1 h-px bg-[#EBEBEB]" />
-            <span className="text-[11px] font-bold text-[#B0B0B0] uppercase tracking-wider">
+            <span className="text-[10px] font-bold text-[#B0B0B0] uppercase tracking-wider">
               or
             </span>
             <div className="flex-1 h-px bg-[#EBEBEB]" />
@@ -459,9 +470,9 @@ export default function SignInPage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-2.5 rounded-xl text-[13.5px] font-bold text-[#484848] border border-[#EBEBEB] hover:bg-[#FAFAFA] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5"
+            className="w-full py-2.5 rounded-xl text-[13px] font-bold text-[#484848] border border-[#EBEBEB] hover:border-[#C8C8C8] hover:bg-slate-50 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24">
+            <svg width="15" height="15" viewBox="0 0 24 24">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                 fill="#4285F4"
@@ -483,7 +494,7 @@ export default function SignInPage() {
           </button>
 
           {/* Mobile Bottom Link (Hidden on Desktop) */}
-          <p className="text-center text-[12.5px] text-[#717171] mt-6 lg:hidden">
+          <p className="text-center text-[12.5px] text-[#717171] mt-5 lg:hidden">
             Don't have an account?{" "}
             <Link href="/auth/signup" className="font-bold text-[#FF5A5F] hover:underline">
               Sign up
@@ -491,8 +502,8 @@ export default function SignInPage() {
           </p>
         </div>
 
-        {/* Footer info (Static mockup footer) */}
-        <div className="text-center text-[11px] text-[#B0B0B0] font-medium mt-auto pt-4">
+        {/* Footer info (Absolute) */}
+        <div className="absolute bottom-4 left-0 right-0 text-center text-[11px] text-[#B0B0B0] font-medium">
           © {new Date().getFullYear()} GraphOne. All rights reserved.
         </div>
       </div>

@@ -140,45 +140,44 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
 
   // Load initial data
   useEffect(() => {
-    const loadFallbackNews = () => {
-      const saved = localStorage.getItem("atlas_signals_news");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const synced = parsed.map((item: any) => {
-            if (!item.comments || item.comments.length === 0) {
-              const initial = initialNewsItems.find(x => x.id === item.id);
-              if (initial && initial.comments && initial.comments.length > 0) {
-                return { ...item, comments: initial.comments };
-              }
-              if (item.comments_count > 0) {
-                return { ...item, comments: getPreseededComments(item) };
-              }
+    // 1. Immediately load news from local cache or seed with fallback so it renders instantly
+    const saved = localStorage.getItem("atlas_signals_news");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        const synced = parsed.map((item: any) => {
+          if (!item.comments || item.comments.length === 0) {
+            const initial = initialNewsItems.find(x => x.id === item.id);
+            if (initial && initial.comments && initial.comments.length > 0) {
+              return { ...item, comments: initial.comments };
             }
-            return item;
-          });
-          setNews(synced);
-          localStorage.setItem("atlas_signals_news", JSON.stringify(synced));
-        } catch (e) {
-          const seeded = initialNewsItems.map(item => ({
-            ...item,
-            comments: item.comments.length > 0 ? item.comments : getPreseededComments(item)
-          }));
-          setNews(seeded);
-        }
-      } else {
+            if (item.comments_count > 0) {
+              return { ...item, comments: getPreseededComments(item) };
+            }
+          }
+          return item;
+        });
+        setNews(synced);
+      } catch (e) {
         const seeded = initialNewsItems.map(item => ({
           ...item,
           comments: item.comments.length > 0 ? item.comments : getPreseededComments(item)
         }));
         setNews(seeded);
-        localStorage.setItem("atlas_signals_news", JSON.stringify(seeded));
       }
-    };
+    } else {
+      const seeded = initialNewsItems.map(item => ({
+        ...item,
+        comments: item.comments.length > 0 ? item.comments : getPreseededComments(item)
+      }));
+      setNews(seeded);
+      localStorage.setItem("atlas_signals_news", JSON.stringify(seeded));
+    }
 
+    // 2. Fetch fresh news from API in the background (Stale-While-Revalidate)
     const fetchNewsFromApi = async () => {
       try {
-        console.log("Fetching news from Cloudflare Worker API...");
+        console.log("Fetching news from Cloudflare Worker API in background...");
         const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/news?limit=100");
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
@@ -186,7 +185,7 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
         const json = await res.json();
         const apiData = json.data || [];
         
-        console.log(`Fetched ${apiData.length} items from News API.`);
+        console.log(`Fetched ${apiData.length} items from News API in background.`);
         
         const mappedNews = apiData.map((apiItem: any) => {
           const id = getNumericId(apiItem.id);
@@ -227,20 +226,21 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
         });
 
         // Merge user-submitted local storage news items (which use Date.now() as id)
-        const saved = localStorage.getItem("atlas_signals_news");
+        const savedNow = localStorage.getItem("atlas_signals_news");
         let localUserItems: NewsItem[] = [];
-        if (saved) {
+        if (savedNow) {
           try {
-            const parsed = JSON.parse(saved);
-            localUserItems = parsed.filter((x: any) => x.id > 1700000000000); // Filter for Date.now() timestamp IDs
+            const parsed = JSON.parse(savedNow);
+            localUserItems = parsed.filter((x: any) => x.id > 1700000000000);
           } catch (_) {}
         }
         
         const combined = [...localUserItems, ...mappedNews];
+        // Cache in localStorage and update state
+        localStorage.setItem("atlas_signals_news", JSON.stringify(combined));
         setNews(combined);
       } catch (err) {
-        console.warn("Failed to fetch news from API, falling back to local preseeded news:", err);
-        loadFallbackNews();
+        console.warn("Background news fetch failed, utilizing existing cache:", err);
       }
     };
 

@@ -38,12 +38,6 @@ export default function SignUpPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const inputStyle = {
-    color: "#222222",
-    border: "1.5px solid #EBEBEB",
-    background: "#FAFAFA",
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
@@ -117,30 +111,33 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden font-sans text-[#222]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       
-      {/* ── LEFT PANEL: BRANDING & DIAGRAM (Hidden on Mobile/Tablet) ── */}
+      {/* ── LEFT PANEL: LIGHT BRANDING & DIAGRAM (Consistent with Homepage Sidebar) ── */}
       <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] bg-[#FAFAFA] border-r border-[#EBEBEB] p-8 xl:p-10 flex-col justify-center h-full relative overflow-hidden select-none">
         
+        {/* Soft Radial Background Wash */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,90,95,0.04),transparent_70%)] pointer-events-none" />
+
         {/* Logo Header (Absolute) */}
-        <Link href="/" className="absolute top-6 left-8 flex items-center gap-2.5 hover:opacity-90 transition-opacity">
+        <Link href="/" className="absolute top-6 left-8 flex items-center gap-2.5 hover:opacity-90 transition-opacity z-20">
           <HexagonLogo />
-          <span className="text-[17px] font-bold text-[#111] tracking-tight">GraphOne</span>
+          <span className="text-[17px] font-bold text-[#222] tracking-tight">GraphOne</span>
         </Link>
 
         {/* Content Flow */}
-        <div className="flex flex-col gap-5 items-center w-full max-w-[400px] mx-auto mt-6">
+        <div className="flex flex-col gap-5 items-center w-full max-w-[400px] mx-auto mt-6 z-10">
           {/* Branding Copy */}
           <div className="text-left w-full">
-            <span className="text-[10px] font-extrabold tracking-wider text-[#FF5A5F] uppercase block mb-1">
+            <span className="text-[10px] font-black tracking-widest text-[#FF5A5F] uppercase block mb-1">
               AI Market Intelligence Platform
             </span>
-            <h2 className="text-[26px] xl:text-[30px] font-bold leading-[1.25] tracking-tight text-[#111] mb-2.5">
+            <h2 className="text-[26px] xl:text-[30px] font-black leading-[1.25] tracking-tight text-[#222] mb-2.5">
               The Intelligence Layer <br />
               for <span className="text-[#FF5A5F]">AI Economy</span>
             </h2>
-            <p className="text-[13px] text-[#717171] leading-relaxed mb-4">
-              Discover startups, investors, products, news, and jobs in one connected platform.
+            <p className="text-[13px] text-[#717171] leading-relaxed mb-4.5">
+              Discover startups, investors, products, news, and jobs in one unified, connected platform.
             </p>
 
             {/* Bullet points */}
@@ -164,22 +161,22 @@ export default function SignUpPage() {
           </div>
 
           {/* Compact Diagram */}
-          <div className="relative w-full max-w-[210px] xl:max-w-[230px] aspect-square mx-auto flex-shrink-0">
+          <div className="relative w-full max-w-[200px] xl:max-w-[220px] aspect-square mx-auto flex-shrink-0">
             {/* SVG Connection Lines */}
             <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none">
-              <line x1="50" y1="50" x2="18" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="82" y2="18" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="88" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="82" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="50" y2="88" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="18" y2="82" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
-              <line x1="50" y1="50" x2="12" y2="50" stroke="#FF5A5F" strokeWidth="0.65" strokeDasharray="2 2" opacity="0.35" />
+              <line x1="50" y1="50" x2="18" y2="18" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="82" y2="18" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="88" y2="50" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="82" y2="82" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="50" y2="88" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="18" y2="82" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
+              <line x1="50" y1="50" x2="12" y2="50" stroke="#FF5A5F" strokeWidth="0.75" strokeDasharray="3 3" opacity="0.35" />
             </svg>
 
-            {/* Central Logo Circle */}
-            <div className="w-[44px] h-[44px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_6px_16px_rgba(0,0,0,0.05)] flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-              <div style={{ width: 28, height: 28 }} className="flex items-center justify-center">
-                <svg width="28" height="28" viewBox="0 0 38 38" fill="none">
+            {/* Central Hexagon Logo (Matching Homepage Hero) */}
+            <div className="w-[42px] h-[42px] rounded-full bg-white border border-[#EBEBEB] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 hover:scale-105 transition-transform">
+              <div style={{ width: 24, height: 24 }} className="flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 38 38" fill="none">
                   <polygon points="19,2 35,10.5 35,27.5 19,36 3,27.5 3,10.5" fill="#FF5A5F" />
                   <path d="M19 11.5L12 15.5L19 19.5L26 15.5L19 11.5z" fill="white" />
                   <path d="M12 19.5L19 23.5L26 19.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" fill="none" />
@@ -189,9 +186,9 @@ export default function SignUpPage() {
             </div>
 
             {/* Nodes */}
-            {/* Investors (Top-Left) */}
+            {/* Investors */}
             <div className="absolute top-[18%] left-[18%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2.5">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="9" cy="7" r="4" />
@@ -199,84 +196,84 @@ export default function SignUpPage() {
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
               </div>
-              <span className="absolute bottom-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute bottom-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Investors
               </span>
             </div>
 
-            {/* Products (Top-Right) */}
+            {/* Products */}
             <div className="absolute top-[18%] right-[18%] translate-x-1/2 -translate-y-1/2 flex flex-col items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                   <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
                   <line x1="12" y1="22.08" x2="12" y2="12" />
                 </svg>
               </div>
-              <span className="absolute bottom-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute bottom-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Products
               </span>
             </div>
 
-            {/* News (Middle-Right) */}
+            {/* News */}
             <div className="absolute top-[50%] right-[12%] translate-x-1/2 -translate-y-1/2 flex items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2.5">
                   <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
                   <path d="M18 14h-8M18 18h-8M16 6H10v4h6V6Z" />
                 </svg>
               </div>
-              <span className="absolute left-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute left-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 News
               </span>
             </div>
 
-            {/* Jobs (Bottom-Right) */}
+            {/* Jobs */}
             <div className="absolute bottom-[18%] right-[18%] translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" strokeWidth="2.5">
                   <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
                   <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
                 </svg>
               </div>
-              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute top-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Jobs
               </span>
             </div>
 
-            {/* Research (Bottom-Middle) */}
+            {/* Research */}
             <div className="absolute bottom-[12%] left-[50%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2.5">
                   <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                   <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                 </svg>
               </div>
-              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute top-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Research
               </span>
             </div>
 
-            {/* Funding (Bottom-Left) */}
+            {/* Funding */}
             <div className="absolute bottom-[18%] left-[18%] -translate-x-1/2 translate-y-1/2 flex flex-col items-center group">
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2.5">
                   <circle cx="12" cy="12" r="10" />
                   <line x1="12" y1="8" x2="12" y2="16" />
                   <line x1="8" y1="12" x2="16" y2="12" />
                 </svg>
               </div>
-              <span className="absolute top-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute top-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Funding
               </span>
             </div>
 
-            {/* Companies (Middle-Left) */}
+            {/* Companies */}
             <div className="absolute top-[50%] left-[12%] -translate-x-1/2 -translate-y-1/2 flex items-center group">
-              <span className="absolute right-8 text-[8.5px] font-bold text-[#717171] bg-white px-1 py-0.5 rounded border border-[#EBEBEB] shadow-sm">
+              <span className="absolute right-8 text-[8px] font-bold text-[#717171] bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] shadow-sm pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 Companies
               </span>
-              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-105 hover:border-[#FF5A5F] transition-all cursor-pointer">
+              <div className="w-[28px] h-[28px] rounded-full bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center hover:scale-110 hover:border-[#FF5A5F] transition-all cursor-pointer">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2.5">
                   <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
                   <path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
@@ -298,14 +295,14 @@ export default function SignUpPage() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL: AUTH FORM ── */}
-      <div className="flex-1 flex flex-col justify-center bg-white relative p-6 sm:p-10 xl:p-12 h-full overflow-y-auto lg:overflow-hidden select-none">
+      {/* ── RIGHT PANEL: AUTH FORM CARD ── */}
+      <div className="flex-1 flex flex-col justify-center bg-[#F8FAFC] relative p-6 sm:p-8 lg:p-12 h-full overflow-y-auto lg:overflow-hidden select-none">
         
         {/* Mobile Header (Hidden on Desktop) */}
         <div className="flex items-center justify-between lg:hidden w-full mb-6">
           <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
             <HexagonLogo />
-            <span className="text-[17px] font-bold text-[#111] tracking-tight">GraphOne</span>
+            <span className="text-[17px] font-bold text-[#222] tracking-tight">GraphOne</span>
           </Link>
           <Link href="/auth/signin" className="text-[13px] font-bold text-[#FF5A5F] hover:underline">
             Sign in
@@ -313,27 +310,28 @@ export default function SignUpPage() {
         </div>
 
         {/* Desktop Header Top-Right Link (Absolute) */}
-        <div className="hidden lg:block absolute top-6 right-8 text-[13px] text-[#717171]">
+        <div className="hidden lg:block absolute top-6 right-8 text-[13px] text-[#717171] font-semibold">
           Already have an account?{" "}
-          <Link href="/auth/signin" className="font-bold text-[#FF5A5F] hover:underline ml-1">
+          <Link href="/auth/signin" className="font-bold text-[#FF5A5F] hover:text-[#e04f53] hover:underline ml-1.5 transition-colors">
             Sign in
           </Link>
         </div>
 
-        {/* Form Container (Centered Vertically) */}
-        <div className="w-full max-w-[370px] mx-auto py-2">
-          <div className="mb-5">
-            <h1 className="text-[25px] font-bold leading-tight tracking-tight text-[#111]">
+        {/* Form Card (Centered Vertically) */}
+        <div className="w-full max-w-[380px] mx-auto bg-white border border-[#EBEBEB] rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.015)] p-6 sm:p-7.5 my-auto">
+          
+          <div className="mb-4">
+            <h1 className="text-[23px] sm:text-[25px] font-black leading-tight tracking-tight text-[#222]">
               Create your account
             </h1>
-            <p className="text-[13px] mt-0.5 font-medium text-[#717171]">
+            <p className="text-[12.5px] mt-0.5 font-bold text-[#717171]">
               Join GraphOne and unlock the intelligence of the AI economy.
             </p>
           </div>
 
           {error && (
-            <div className="mb-4.5 px-3.5 py-2.5 rounded-xl text-[12px] font-bold bg-[#FFF0F0] text-[#D94348] border border-[#FFD0D0] flex items-center gap-2">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <div className="mb-4 px-3 py-2 rounded-xl text-[12px] font-bold bg-[#FFF5F5] text-[#D94348] border border-[#FFD0D0] flex items-center gap-2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -346,7 +344,7 @@ export default function SignUpPage() {
             
             {/* Full Name Input */}
             <div>
-              <label htmlFor="fullName" className="block text-[11.5px] font-bold text-[#374151] mb-1">
+              <label htmlFor="fullName" className="block text-[10.5px] font-bold text-[#484848] uppercase tracking-wider mb-0.5">
                 Full name
               </label>
               <div className="relative">
@@ -360,16 +358,20 @@ export default function SignUpPage() {
                   id="fullName"
                   type="text"
                   required
-                  placeholder="Enter your full name"
+                  placeholder="John Doe"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-9 pr-4 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
-                  style={inputStyle}
+                  className="w-full pl-9 pr-4 py-1.5 rounded-xl text-[13px] font-bold outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  style={{
+                    color: "#222",
+                    border: "1.5px solid #EBEBEB",
+                    background: "#FAFAFA",
+                  }}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
-                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.1)";
+                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.08)";
                     e.currentTarget.style.background = "#FFFFFF";
                   }}
                   onBlur={(e) => {
@@ -383,7 +385,7 @@ export default function SignUpPage() {
 
             {/* Email Input */}
             <div>
-              <label htmlFor="email" className="block text-[11.5px] font-bold text-[#374151] mb-1">
+              <label htmlFor="email" className="block text-[10.5px] font-bold text-[#484848] uppercase tracking-wider mb-0.5">
                 Work email
               </label>
               <div className="relative">
@@ -398,16 +400,20 @@ export default function SignUpPage() {
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="Enter your work email"
+                  placeholder="name@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-9 pr-4 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
-                  style={inputStyle}
+                  className="w-full pl-9 pr-4 py-1.5 rounded-xl text-[13px] font-bold outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  style={{
+                    color: "#222",
+                    border: "1.5px solid #EBEBEB",
+                    background: "#FAFAFA",
+                  }}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
-                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.1)";
+                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.08)";
                     e.currentTarget.style.background = "#FFFFFF";
                   }}
                   onBlur={(e) => {
@@ -421,7 +427,7 @@ export default function SignUpPage() {
 
             {/* Password Input */}
             <div>
-              <label htmlFor="password" className="block text-[11.5px] font-bold text-[#374151] mb-1">
+              <label htmlFor="password" className="block text-[10.5px] font-bold text-[#484848] uppercase tracking-wider mb-0.5">
                 Password
               </label>
               <div className="relative">
@@ -436,16 +442,20 @@ export default function SignUpPage() {
                   type={showPassword ? "text" : "password"}
                   required
                   autoComplete="new-password"
-                  placeholder="Create a password"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-9 pr-9 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
-                  style={inputStyle}
+                  className="w-full pl-9 pr-9 py-1.5 rounded-xl text-[13px] font-bold outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  style={{
+                    color: "#222",
+                    border: "1.5px solid #EBEBEB",
+                    background: "#FAFAFA",
+                  }}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
-                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.1)";
+                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.08)";
                     e.currentTarget.style.background = "#FFFFFF";
                   }}
                   onBlur={(e) => {
@@ -476,7 +486,7 @@ export default function SignUpPage() {
 
             {/* Confirm Password Input */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-[11.5px] font-bold text-[#374151] mb-1">
+              <label htmlFor="confirmPassword" className="block text-[10.5px] font-bold text-[#484848] uppercase tracking-wider mb-0.5">
                 Confirm password
               </label>
               <div className="relative">
@@ -491,16 +501,20 @@ export default function SignUpPage() {
                   type={showConfirmPassword ? "text" : "password"}
                   required
                   autoComplete="new-password"
-                  placeholder="Confirm your password"
+                  placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={loading}
                   suppressHydrationWarning
-                  className="w-full pl-9 pr-9 py-2 rounded-xl text-[13px] font-medium outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
-                  style={inputStyle}
+                  className="w-full pl-9 pr-9 py-1.5 rounded-xl text-[13px] font-bold outline-none transition-all placeholder:text-[#B0B0B0] disabled:opacity-50"
+                  style={{
+                    color: "#222",
+                    border: "1.5px solid #EBEBEB",
+                    background: "#FAFAFA",
+                  }}
                   onFocus={(e) => {
                     e.currentTarget.style.borderColor = "#FF5A5F";
-                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.1)";
+                    e.currentTarget.style.boxShadow = "0 0 0 3px rgba(255, 90, 95, 0.08)";
                     e.currentTarget.style.background = "#FFFFFF";
                   }}
                   onBlur={(e) => {
@@ -538,10 +552,10 @@ export default function SignUpPage() {
                 onChange={(e) => setAgreed(e.target.checked)}
                 className="mt-0.5 w-3.5 h-3.5 rounded border-[#EBEBEB] text-[#FF5A5F] focus:ring-[#FF5A5F] focus:ring-opacity-25 transition-colors cursor-pointer"
               />
-              <label htmlFor="agree" className="text-[11px] font-semibold text-[#717171] leading-snug cursor-pointer select-none">
+              <label htmlFor="agree" className="text-[11px] font-bold text-[#717171] leading-tight cursor-pointer select-none">
                 I agree to the{" "}
                 <Link href="#" className="font-bold text-[#FF5A5F] hover:underline">
-                  Terms of Service
+                  Terms
                 </Link>{" "}
                 and{" "}
                 <Link href="#" className="font-bold text-[#FF5A5F] hover:underline">
@@ -556,7 +570,7 @@ export default function SignUpPage() {
               type="submit"
               disabled={loading}
               suppressHydrationWarning
-              className="w-full py-2.5 rounded-xl text-[13px] font-bold text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed bg-[#FF5A5F] hover:bg-[#e04f53] active:scale-[0.99] shadow-sm"
+              className="w-full py-2 rounded-xl text-[13px] font-extrabold text-white transition-all disabled:opacity-60 disabled:cursor-not-allowed bg-[#FF5A5F] hover:bg-[#e04f53] active:scale-[0.99] border-none shadow-sm"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -573,10 +587,10 @@ export default function SignUpPage() {
           </form>
 
           {/* OR Divider */}
-          <div className="flex items-center gap-3 my-4">
+          <div className="flex items-center gap-3 my-3">
             <div className="flex-1 h-px bg-[#EBEBEB]" />
-            <span className="text-[10px] font-bold text-[#B0B0B0] uppercase tracking-wider">
-              or
+            <span className="text-[9.5px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              or connect with
             </span>
             <div className="flex-1 h-px bg-[#EBEBEB]" />
           </div>
@@ -585,7 +599,7 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-2.5 rounded-xl text-[13px] font-bold text-[#484848] border border-[#EBEBEB] hover:border-[#C8C8C8] hover:bg-slate-50 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5"
+            className="w-full py-2 rounded-xl text-[13px] font-bold text-[#484848] border border-[#EBEBEB] hover:bg-[#FAFAFA] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 shadow-sm"
           >
             <svg width="15" height="15" viewBox="0 0 24 24">
               <path
@@ -605,7 +619,7 @@ export default function SignUpPage() {
                 fill="#EA4335"
               />
             </svg>
-            Continue with Google
+            Google
           </button>
 
           {/* Mobile Bottom Link (Hidden on Desktop) */}
@@ -618,7 +632,7 @@ export default function SignUpPage() {
         </div>
 
         {/* Footer info (Absolute) */}
-        <div className="absolute bottom-4 left-0 right-0 text-center text-[11px] text-[#B0B0B0] font-medium">
+        <div className="absolute bottom-4 left-0 right-0 text-center text-[11px] text-[#94A3B8] font-semibold">
           © {new Date().getFullYear()} GraphOne. All rights reserved.
         </div>
       </div>

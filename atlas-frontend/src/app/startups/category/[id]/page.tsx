@@ -1,5 +1,5 @@
 // src/app/startups/category/[id]/page.tsx
-export const revalidate = 300;
+export const runtime = "edge";
 
 import { notFound } from "next/navigation";
 import { getAllStartups } from "@/data/fetchStartups";

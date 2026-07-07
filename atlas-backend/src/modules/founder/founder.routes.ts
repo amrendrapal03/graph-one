@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { PrismaClient } from '@prisma/client'
 import type { Env } from '../../config/db.js'
+import { requireAdmin } from '../auth/admin.middleware.js'
 import {
   createFounderHandler,
   deleteFounderHandler,
@@ -17,7 +18,7 @@ type Variables = {
 export const founderRoutes = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 founderRoutes.get('/', listFoundersHandler)
-founderRoutes.post('/', createFounderHandler)
+founderRoutes.post('/', requireAdmin, createFounderHandler)
 founderRoutes.get('/search', async (c) => {
   const prisma = c.var.prisma;
   const q = c.req.query('q') || '';
@@ -40,5 +41,5 @@ founderRoutes.get('/search', async (c) => {
 
 founderRoutes.get('/:slug/startups', getFounderStartupsHandler)
 founderRoutes.get('/:slug', getFounderHandler)
-founderRoutes.patch('/:slug', updateFounderHandler)
-founderRoutes.delete('/:slug', deleteFounderHandler)
+founderRoutes.patch('/:slug', requireAdmin, updateFounderHandler)
+founderRoutes.delete('/:slug', requireAdmin, deleteFounderHandler)

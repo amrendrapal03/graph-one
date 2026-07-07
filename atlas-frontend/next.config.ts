@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.brandfetch.io" },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/submit/startup",
+        destination: "/submit",
+        permanent: false,
+      },
+      {
+        source: "/submit/product",
+        destination: "/submit",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

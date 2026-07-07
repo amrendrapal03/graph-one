@@ -117,8 +117,8 @@ const NAV_MAIN = [
 ] as const;
 
 const NAV_CONTRIBUTE = [
-  { href: "/submit/startup", label: "Submit Startup", color: "#FF5A5F", icon: "Rocket"     },
-  { href: "/submit/product", label: "Submit Product", color: "#6366F1", icon: "PlusSquare" },
+  { href: "/submit", label: "Submit Startup", color: "#FF5A5F", icon: "Rocket"     },
+  { href: "/submit", label: "Submit Product", color: "#6366F1", icon: "PlusSquare" },
 ] as const;
 
 type IconName = keyof typeof Icons;

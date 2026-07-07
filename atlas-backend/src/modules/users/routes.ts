@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
 import type { Env } from "../../config/db.js";
 import { requireAuth } from "../auth/auth.middleware.js";
-import { userIdParamsSchema, updateUserSchema } from "./contracts.js";
+import { requireAdmin } from "../auth/admin.middleware.js";
+import { userIdParamsSchema, updateUserSchema, listUsersQuerySchema } from "./contracts.js";
 import { UserNotFoundError } from "./errors.js";
 import type { UsersService } from "./service.js";
 
@@ -25,6 +26,20 @@ function parse<TSchema extends z.ZodTypeAny>(
 
 export function createUsersRoutes(getService: ServiceFactory): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+
+  router.get("/admin", requireAdmin, async (c) => {
+    const query = parse(listUsersQuerySchema, c.req.query());
+    const result = await getService(c).listUsers(query);
+    return c.json({
+      data: result.items,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        pages: Math.ceil(result.total / result.limit),
+      },
+    });
+  });
 
   router.get("/:id", requireAuth, async (c) => {
     const { id } = parse(userIdParamsSchema, { id: c.req.param("id") });

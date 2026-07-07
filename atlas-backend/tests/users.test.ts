@@ -10,6 +10,21 @@ import { createUsersRoutes } from "../src/modules/users/routes.js";
 import { ModuleError } from "../src/modules/admin-review/errors.js";
 import type { Env } from "../src/config/db.js";
 
+type AdminListResponse = {
+  data: UserRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+};
+
+type AdminErrorResponse = {
+  error: string;
+  message: string;
+};
+
 const now = new Date();
 const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
@@ -76,6 +91,12 @@ function mockUsersService(): UserRepository & { service: UsersService } {
   const repo: UserRepository = {
     findById: vi.fn(async () => userRecord()),
     update: vi.fn(async (_id, input) => userRecord(input)),
+    listUsers: vi.fn(async () => ({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+    })),
   };
   return { ...repo, service: new UsersService(repo) };
 }
@@ -203,5 +224,62 @@ describe("users routes", () => {
     expect(response.status).toBe(403);
     const body = (await response.json()) as any;
     expect(body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("valid ADMIN_TOKEN returns 200 with users", async () => {
+    const prisma = mockPrisma();
+    const sampleUser = userRecord();
+    const repo: UserRepository = {
+      findById: vi.fn(async () => userRecord()),
+      update: vi.fn(async (_id, input) => userRecord(input)),
+      listUsers: vi.fn(async () => ({
+        items: [sampleUser],
+        total: 1,
+        page: 1,
+        limit: 20,
+      })),
+    };
+    const service = new UsersService(repo);
+    const app = buildTestApp(prisma, service);
+
+    const response = await request(app, "/api/v1/users/admin", {
+      headers: { Authorization: "Bearer test-admin-token" },
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as AdminListResponse;
+    expect(body.data).toHaveLength(1);
+    expect(body.data[0]!.id).toBe("user-1");
+    expect(body.pagination).toBeDefined();
+    expect(body.pagination.page).toBe(1);
+    expect(body.pagination.limit).toBe(20);
+    expect(body.pagination.total).toBe(1);
+    expect(body.pagination.pages).toBe(1);
+  });
+
+  it("missing Authorization header returns 401", async () => {
+    const prisma = mockPrisma();
+    const { service } = mockUsersService();
+    const app = buildTestApp(prisma, service);
+
+    const response = await request(app, "/api/v1/users/admin");
+
+    expect(response.status).toBe(401);
+    const body = (await response.json()) as AdminErrorResponse;
+    expect(body.error).toBe("UNAUTHORIZED");
+  });
+
+  it("invalid ADMIN_TOKEN returns 403", async () => {
+    const prisma = mockPrisma();
+    const { service } = mockUsersService();
+    const app = buildTestApp(prisma, service);
+
+    const response = await request(app, "/api/v1/users/admin", {
+      headers: { Authorization: "Bearer wrong-token" },
+    });
+
+    expect(response.status).toBe(403);
+    const body = (await response.json()) as AdminErrorResponse;
+    expect(body.error).toBe("FORBIDDEN");
   });
 });

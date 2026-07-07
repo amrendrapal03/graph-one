@@ -149,8 +149,9 @@ async function request(
   app: ReturnType<typeof buildTestApp>,
   path: string,
   init?: RequestInit,
+  env?: Partial<Env>,
 ) {
-  return app.fetch(new Request(`http://localhost${path}`, init))
+  return app.fetch(new Request(`http://localhost${path}`, init), env as Env)
 }
 
 describe('founder.schema', () => {
@@ -254,13 +255,16 @@ describe('founder routes', () => {
     const app = buildTestApp(mockPrisma())
     const response = await request(app, '/api/founders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer test-admin-token',
+      },
       body: JSON.stringify({
         slug: 'new-founder',
         fullName: 'New Founder',
         currentRole: 'CEO',
       }),
-    })
+    }, { ADMIN_TOKEN: 'test-admin-token' })
     expect(response.status).toBe(201)
     const body = (await response.json()) as any
     expect(body.success).toBe(true)

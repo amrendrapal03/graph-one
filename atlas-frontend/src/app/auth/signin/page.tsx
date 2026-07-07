@@ -169,7 +169,7 @@ export default function SignInPage() {
               <label htmlFor="password" className="block text-[11px] font-bold text-[#475569] uppercase tracking-wider">
                 Password
               </label>
-              <Link href="#" className="text-[12px] font-bold text-[#FF5A5F] hover:text-[#e04f53] transition-colors hover:underline">
+              <Link href="/reset-password" className="text-[12px] font-bold text-[#FF5A5F] hover:text-[#e04f53] transition-colors hover:underline">
                 Forgot password?
               </Link>
             </div>

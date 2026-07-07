@@ -1,23 +1,31 @@
 import { app } from './app.js'
 import { getPrisma } from './config/db.js'
 import type { Env } from './config/db.js'
+import { computeStartupRankings } from './jobs/compute-startup-rankings.job.js'
 import { RankingCronService } from './modules/cron/ranking.service.js'
 import { runStartupMetricsSnapshot } from './modules/company-profile/snapshot-job.js'
 
 export default {
   fetch: app.fetch,
-  async scheduled(event, env, ctx) {
+  async scheduled(
+    event: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
     const prisma = getPrisma(env)
 
     ctx.waitUntil(
       (async () => {
         try {
-          // Hourly ranking update
           if (event.cron === '0 * * * *') {
             await RankingCronService.run(prisma)
           }
 
-          // Daily metrics snapshot (midnight UTC)
+          if (event.cron === '0 6 * * *') {
+            const result = await computeStartupRankings(prisma)
+            console.log('[cron] startup discovery rankings completed', result)
+          }
+
           if (event.cron === '0 0 * * *') {
             await runStartupMetricsSnapshot(prisma)
           }

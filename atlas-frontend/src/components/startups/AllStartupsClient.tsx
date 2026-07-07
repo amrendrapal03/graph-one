@@ -140,6 +140,7 @@ export default function AllStartupsClient({ allStartups }: { allStartups: Startu
   const searchParams  = useSearchParams();
   const paramSort     = searchParams.get("sort")   ?? "";
   const paramFilter   = searchParams.get("filter") ?? "";
+  const paramQ        = searchParams.get("q")      ?? "";
 
   const resolveSort = () => {
     if (SORT_OPTIONS.includes(paramSort)) return paramSort;
@@ -148,7 +149,7 @@ export default function AllStartupsClient({ allStartups }: { allStartups: Startu
     return "Trending";
   };
 
-  const [search,   setSearch]   = useState("");
+  const [search,   setSearch]   = useState(paramQ);
   const [category, setCategory] = useState("All Categories");
   const [stage,    setStage]    = useState("All Stages");
   const [country,  setCountry]  = useState("All Locations");
@@ -157,9 +158,13 @@ export default function AllStartupsClient({ allStartups }: { allStartups: Startu
   const [page,     setPage]     = useState(1);
 
   useEffect(() => {
-    if (paramFilter === "new")          setSort("Newest");
-    if (paramFilter === "fast-growing") setSort("Fastest Growing");
-  }, [paramFilter]);
+  if (paramFilter === "new")          setSort("Newest");
+  if (paramFilter === "fast-growing") setSort("Fastest Growing");
+}, [paramFilter]);
+
+useEffect(() => {
+  if (paramQ) { setSearch(paramQ); setPage(1); }
+}, [paramQ]);
 
   const filtered = useMemo(() => {
     let r = [...allStartups];

@@ -238,67 +238,98 @@ function PatentTrendChart({ trend, totalPatents, isMobile }: { trend: PatentTren
         {linePath && <path d={linePath} fill="none" stroke="#FF5A5F" strokeWidth={2} />}
         {pts.map((p, i) => {
   const isHov = hoveredIdx === i;
+
+  const tipW = 60;
+  const tipX = Math.min(
+    Math.max(p.x - tipW / 2, pad.left),
+    chartW - pad.right - tipW
+  );
+
   return (
-    <g key={i} style={{ cursor: "pointer" }}>
-      {/* Hit area */}
-      <rect
-        x={p.x - 18} y={pad.top}
-        width={36} height={innerH}
-        fill="transparent"
-        onMouseEnter={() => setHoveredIdx(i)}
-        onMouseLeave={() => setHoveredIdx(null)}
+    <g key={i}>
+      {/* Glow rings */}
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 16 : 0}
+        fill="#FF5A5F"
+        opacity={isHov ? 0.07 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
       />
-      {/* Vertical guide */}
-      {isHov && (
-        <line
-          x1={p.x} x2={p.x} y1={pad.top} y2={pad.top + innerH}
-          stroke="#FF5A5F" strokeWidth={1} strokeDasharray="3 3"
-          opacity={0.5}
-        />
-      )}
-      {/* Ripple */}
-      {isHov && (
-        <circle cx={p.x} cy={p.y} r={10}
-          fill="none" stroke="#FF5A5F" strokeWidth={1} opacity={0.4}
-        />
-      )}
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 9 : 0}
+        fill="#FF5A5F"
+        opacity={isHov ? 0.12 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
+      />
+
       {/* Dot */}
       <circle
         cx={p.x} cy={p.y}
         r={isHov ? 5 : 3}
-        fill="#fff" stroke="#FF5A5F"
+        fill="#fff"
+        stroke="#FF5A5F"
         strokeWidth={isHov ? 2.2 : 1.8}
-        style={{ transition: "r 0.15s" }}
+        style={{ transition: "r 0.2s ease, stroke-width 0.2s ease" }}
       />
+
       {/* Tooltip */}
-      {isHov && (
-        <g>
-          <rect
-            x={p.x - 24} y={p.y - 36}
-            width={48} height={26}
-            rx={5} fill="#111827"
-          />
-          <text x={p.x} y={p.y - 27}
-            textAnchor="middle" fontSize={9}
-            fontWeight={700} fill="#FF5A5F"
-            fontFamily="Inter, sans-serif"
-          >
-            {p.total}
-          </text>
-          <text x={p.x} y={p.y - 16}
-            textAnchor="middle" fontSize={8}
-            fill="#9CA3AF" fontFamily="Inter, sans-serif"
-          >
-            {p.year}
-          </text>
-        </g>
-      )}
+      <g style={{
+        opacity: isHov ? 1 : 0,
+        transform: isHov ? "translateY(0px)" : "translateY(4px)",
+        transition: "opacity 0.2s ease, transform 0.2s ease",
+        pointerEvents: "none",
+      }}>
+        <rect
+          x={tipX} y={p.y - 50}
+          width={tipW} height={30}
+          rx={7}
+          fill="#0D1117"
+        />
+        <polygon
+          points={`${p.x - 5},${p.y - 21} ${p.x + 5},${p.y - 21} ${p.x},${p.y - 14}`}
+          fill="#0D1117"
+        />
+        <text
+          x={tipX + tipW / 2} y={p.y - 37}
+          textAnchor="middle"
+          fontSize={10} fontWeight={700}
+          fill="#FF5A5F"
+          fontFamily="Inter, sans-serif"
+        >
+          {p.total} patents
+        </text>
+        <text
+          x={tipX + tipW / 2} y={p.y - 25}
+          textAnchor="middle"
+          fontSize={8.5}
+          fill="#9CA3AF"
+          fontFamily="Inter, sans-serif"
+        >
+          {p.year}
+        </text>
+      </g>
+
       {/* Year label */}
-      <text x={p.x} y={chartH - 2} fontSize={9} fill={isHov ? "#FF5A5F" : "#C0C0C0"} textAnchor="middle"
-        style={{ transition: "fill 0.15s" }}
+      <text
+        x={p.x} y={chartH - 2}
+        fontSize={9}
+        fill={isHov ? "#FF5A5F" : "#C0C0C0"}
+        textAnchor="middle"
+        style={{ transition: "fill 0.2s ease" }}
       >
         {p.year}
       </text>
+
+      {/* Hit area */}
+      <rect
+        x={p.x - 18} y={pad.top}
+        width={36} height={innerH + 20}
+        fill="transparent"
+        style={{ cursor: "pointer" }}
+        onMouseEnter={() => setHoveredIdx(i)}
+        onMouseLeave={() => setHoveredIdx(null)}
+      />
     </g>
   );
 })}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSignals } from "@/context/SignalContext";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { ALL_STARTUPS } from "@/data/startups";
 import { TOP_INVESTORS, TOP_PRODUCTS } from "@/data/homepage";
 import { newsItems } from "@/data/news";
@@ -57,6 +58,27 @@ export default function TopBar() {
   const [placeholder, setPlaceholder] = useState("Search...");
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  // Auth State
+  const { user, authenticated, logout, loading } = useAuth();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const profileContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const clickHandler = (e: MouseEvent) => {
+      if (profileContainerRef.current && !profileContainerRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", clickHandler);
+    return () => document.removeEventListener("mousedown", clickHandler);
+  }, [dropdownOpen]);
 
   // Use static search jobs
   const allJobs = SEARCH_JOBS;
@@ -432,27 +454,59 @@ export default function TopBar() {
           </span>
         </button>
 
-        {/* Avatar + chevron */}
-        <button
-          suppressHydrationWarning
-          className="flex items-center gap-1 hover:bg-slate-50 p-0.5 rounded-xl transition-all cursor-pointer"
-          aria-label="User profile"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&h=150&q=80"
-            alt="User Avatar"
-            className="w-7 h-7 rounded-full object-cover border border-slate-100"
-          />
-          <svg
-            className="w-3 h-3 text-slate-400 hidden sm:block"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            viewBox="0 0 24 24"
+        {/* ── Auth State Avatar / Sign In ── */}
+        {!mounted || loading ? (
+          <div className="w-8 h-8 rounded-xl bg-slate-100 animate-pulse" />
+        ) : authenticated ? (
+          <div ref={profileContainerRef} className="relative">
+            <button
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="flex items-center gap-1 hover:bg-slate-50 p-0.5 rounded-xl transition-all cursor-pointer"
+              aria-label="User profile"
+            >
+              <img
+                src={user?.imageUrl || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&h=150&q=80"}
+                alt="User Avatar"
+                className="w-7 h-7 rounded-full object-cover border border-slate-100"
+              />
+              <svg
+                className={`w-3 h-3 text-slate-400 hidden sm:block transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </button>
+
+            {/* Dropdown Menu */}
+            {dropdownOpen && (
+              <div className="absolute right-0 top-[38px] w-56 bg-white border border-[#EBEBEB] rounded-2xl shadow-xl py-3.5 px-4 z-50 flex flex-col gap-2">
+                <div className="border-b border-[#F0F0F0] pb-2 mb-1">
+                  <p className="text-[13px] font-black text-[#222] truncate">{user?.name || "User"}</p>
+                  <p className="text-[11px] text-[#717171] truncate">{user?.email}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    logout();
+                    setDropdownOpen(false);
+                  }}
+                  className="w-full text-left py-2 px-3 hover:bg-[#FFF0F2] text-[#FF5A5F] rounded-xl text-[13px] font-bold transition-all"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <Link
+            href="/auth/signin"
+            className="flex items-center justify-center px-4 py-2 bg-[#FF5A5F] hover:bg-[#e04f53] text-white text-[13px] font-extrabold rounded-xl shadow-sm transition-all active:scale-[0.98]"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-          </svg>
-        </button>
+            Sign in
+          </Link>
+        )}
       </div>
     </div>
   );

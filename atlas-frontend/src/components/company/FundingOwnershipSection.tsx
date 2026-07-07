@@ -278,20 +278,109 @@ function FundingView({
           <path d={fillD} fill="url(#fogFill)" />
           <path d={pathD} fill="none" stroke={CORAL} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           {rounds.map((r, i) => {
-            const x = xScale(i); const y = yScale(values[i]);
-            const isLast = i === rounds.length - 1;
-            return (
-              <g key={i}>
-                <text x={x} y={y - 8} textAnchor="middle" fontSize={isLast ? 10 : 8.5} fontWeight="700" fill="#111827" fontFamily="Inter, sans-serif">
-                  {r.amount}
-                </text>
-                <circle cx={x} cy={y} r={isLast ? 5 : 4} fill="#fff" stroke={CORAL} strokeWidth={2} />
-                <text x={x} y={PAD.top + chartH + 15} textAnchor="middle" fontSize={8.5} fill="#9CA3AF" fontFamily="Inter, sans-serif">
-                  {r.year}
-                </text>
-              </g>
-            );
-          })}
+  const x = xScale(i); const y = yScale(values[i]);
+  const isLast = i === rounds.length - 1;
+  return (
+    <g key={i} style={{ cursor: "pointer" }}>
+      {/* Invisible wide hit area */}
+      <rect
+        x={x - 20} y={PAD.top}
+        width={40} height={chartH}
+        fill="transparent"
+        onMouseEnter={e => {
+          const g = e.currentTarget.parentElement;
+          if (!g) return;
+          (g.querySelector(".dot") as SVGCircleElement)?.setAttribute("r", isLast ? "7" : "6");
+          (g.querySelector(".ripple") as SVGCircleElement)?.setAttribute("opacity", "1");
+          (g.querySelector(".label") as SVGTextElement)?.setAttribute("fill", CORAL);
+          (g.querySelector(".vline") as SVGLineElement)?.setAttribute("opacity", "1");
+          (g.querySelector(".tooltip-bg") as SVGRectElement)?.setAttribute("opacity", "1");
+          (g.querySelector(".tooltip-text") as SVGTextElement)?.setAttribute("opacity", "1");
+          (g.querySelector(".tooltip-sub") as SVGTextElement)?.setAttribute("opacity", "1");
+        }}
+        onMouseLeave={e => {
+          const g = e.currentTarget.parentElement;
+          if (!g) return;
+          (g.querySelector(".dot") as SVGCircleElement)?.setAttribute("r", isLast ? "5" : "4");
+          (g.querySelector(".ripple") as SVGCircleElement)?.setAttribute("opacity", "0");
+          (g.querySelector(".label") as SVGTextElement)?.setAttribute("fill", "#111827");
+          (g.querySelector(".vline") as SVGLineElement)?.setAttribute("opacity", "0");
+          (g.querySelector(".tooltip-bg") as SVGRectElement)?.setAttribute("opacity", "0");
+          (g.querySelector(".tooltip-text") as SVGTextElement)?.setAttribute("opacity", "0");
+          (g.querySelector(".tooltip-sub") as SVGTextElement)?.setAttribute("opacity", "0");
+        }}
+      />
+      {/* Vertical guide line */}
+      <line
+        className="vline"
+        x1={x} x2={x} y1={PAD.top} y2={PAD.top + chartH}
+        stroke={CORAL} strokeWidth={1} strokeDasharray="3 3"
+        opacity={0}
+        style={{ transition: "opacity 0.15s" }}
+      />
+      {/* Ripple ring */}
+      <circle
+        className="ripple"
+        cx={x} cy={y} r={isLast ? 11 : 9}
+        fill="none" stroke={CORAL} strokeWidth={1}
+        opacity={0}
+        style={{ transition: "opacity 0.15s" }}
+      />
+      {/* Dot */}
+      <circle
+        className="dot"
+        cx={x} cy={y} r={isLast ? 5 : 4}
+        fill="#fff" stroke={CORAL} strokeWidth={2}
+        style={{ transition: "r 0.15s" }}
+      />
+      {/* Amount label */}
+      <text
+        className="label"
+        x={x} y={y - 14}
+        textAnchor="middle" fontSize={isLast ? 10 : 8.5}
+        fontWeight="700" fill="#111827"
+        fontFamily="Inter, sans-serif"
+        style={{ transition: "fill 0.15s" }}
+      >
+        {r.amount}
+      </text>
+      {/* Tooltip box */}
+      <rect
+        className="tooltip-bg"
+        x={x - 28} y={PAD.top + 2}
+        width={56} height={28}
+        rx={5} fill="#111827"
+        opacity={0}
+        style={{ transition: "opacity 0.15s" }}
+      />
+      <text
+        className="tooltip-text"
+        x={x} y={PAD.top + 12}
+        textAnchor="middle" fontSize={8.5}
+        fontWeight="700" fill="#fff"
+        fontFamily="Inter, sans-serif"
+        opacity={0}
+        style={{ transition: "opacity 0.15s" }}
+      >
+        {r.round}
+      </text>
+      <text
+        className="tooltip-sub"
+        x={x} y={PAD.top + 23}
+        textAnchor="middle" fontSize={8}
+        fill="#9CA3AF" fontFamily="Inter, sans-serif"
+        opacity={0}
+        style={{ transition: "opacity 0.15s" }}
+      >
+        {r.year}
+      </text>
+      {/* Year label */}
+      <text x={x} y={PAD.top + chartH + 15} textAnchor="middle" fontSize={8.5} fill="#9CA3AF" fontFamily="Inter, sans-serif">
+        {r.year}
+      </text>
+    </g>
+  );
+})}
         </svg>
       </div>
 

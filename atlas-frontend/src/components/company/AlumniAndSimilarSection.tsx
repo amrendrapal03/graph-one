@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import Link from "next/link";
 import type { AlumniCompany, SimilarCompany } from "@/data/companyProfile";
 
 const CORAL        = "#FF5A5F";
@@ -159,19 +160,21 @@ function CompanyCard({ logoUrl, name, pillLabel, index }: {
 }) {
   const color = paletteColor(index);
   return (
-    <div
-      className="alm-card"
-      style={{
-        width: CARD_W,
-        minWidth: CARD_W,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        textAlign: "center",
-        cursor: "pointer",
-        flexShrink: 0,
-      }}
-    >
+    <Link
+  href={`/startups/${name.toLowerCase().replace(/\s+/g, "-")}`}
+  className="alm-card"
+  style={{
+    width: CARD_W,
+    minWidth: CARD_W,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center",
+    cursor: "pointer",
+    flexShrink: 0,
+    textDecoration: "none",
+  }}
+>
       <HexLogo src={logoUrl} name={name} size={90} color={color} />
 
       <span
@@ -195,7 +198,7 @@ function CompanyCard({ logoUrl, name, pillLabel, index }: {
       <div style={{ marginTop: 6 }}>
         <Pill label={pillLabel} color={color} />
       </div>
-    </div>
+    </Link>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import Link from "next/link";
 import type {
   InvestorsByRound,
   Investor,
@@ -183,6 +184,8 @@ function PatentTrendChart({ trend, totalPatents, isMobile }: { trend: PatentTren
   const innerW = chartW - pad.left - pad.right;
   const innerH = chartH - pad.top - pad.bottom;
 
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
   const cumulative = useMemo(() => {
     let running = 0;
     return trend.map((p) => { running += p.applications; return { year: p.year, total: running }; });
@@ -233,13 +236,72 @@ function PatentTrendChart({ trend, totalPatents, isMobile }: { trend: PatentTren
         ))}
         {areaPath && <path d={areaPath} fill="url(#patGrad)" />}
         {linePath && <path d={linePath} fill="none" stroke="#FF5A5F" strokeWidth={2} />}
-        {pts.map((p, i) => (
-          <g key={i}>
-            <circle cx={p.x} cy={p.y} r={3} fill="#fff" stroke="#FF5A5F" strokeWidth={1.8} />
-            <text x={p.x} y={p.y - 8} fontSize={9} fontWeight={600} fill="#0D1117" textAnchor="middle">{p.total}</text>
-            <text x={p.x} y={chartH - 2} fontSize={9} fill="#C0C0C0" textAnchor="middle">{p.year}</text>
-          </g>
-        ))}
+        {pts.map((p, i) => {
+  const isHov = hoveredIdx === i;
+  return (
+    <g key={i} style={{ cursor: "pointer" }}>
+      {/* Hit area */}
+      <rect
+        x={p.x - 18} y={pad.top}
+        width={36} height={innerH}
+        fill="transparent"
+        onMouseEnter={() => setHoveredIdx(i)}
+        onMouseLeave={() => setHoveredIdx(null)}
+      />
+      {/* Vertical guide */}
+      {isHov && (
+        <line
+          x1={p.x} x2={p.x} y1={pad.top} y2={pad.top + innerH}
+          stroke="#FF5A5F" strokeWidth={1} strokeDasharray="3 3"
+          opacity={0.5}
+        />
+      )}
+      {/* Ripple */}
+      {isHov && (
+        <circle cx={p.x} cy={p.y} r={10}
+          fill="none" stroke="#FF5A5F" strokeWidth={1} opacity={0.4}
+        />
+      )}
+      {/* Dot */}
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 5 : 3}
+        fill="#fff" stroke="#FF5A5F"
+        strokeWidth={isHov ? 2.2 : 1.8}
+        style={{ transition: "r 0.15s" }}
+      />
+      {/* Tooltip */}
+      {isHov && (
+        <g>
+          <rect
+            x={p.x - 24} y={p.y - 36}
+            width={48} height={26}
+            rx={5} fill="#111827"
+          />
+          <text x={p.x} y={p.y - 27}
+            textAnchor="middle" fontSize={9}
+            fontWeight={700} fill="#FF5A5F"
+            fontFamily="Inter, sans-serif"
+          >
+            {p.total}
+          </text>
+          <text x={p.x} y={p.y - 16}
+            textAnchor="middle" fontSize={8}
+            fill="#9CA3AF" fontFamily="Inter, sans-serif"
+          >
+            {p.year}
+          </text>
+        </g>
+      )}
+      {/* Year label */}
+      <text x={p.x} y={chartH - 2} fontSize={9} fill={isHov ? "#FF5A5F" : "#C0C0C0"} textAnchor="middle"
+        style={{ transition: "fill 0.15s" }}
+      >
+        {p.year}
+      </text>
+    </g>
+  );
+})}
       </svg>
     </div>
   );
@@ -282,22 +344,24 @@ function InvestorCard({ inv, index }: { inv: FlatInvestor; index: number }) {
   const amount = bestInvestment(inv);
 
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        background: hovered ? "#FFF8F8" : "#fff",
-        border: `1px solid ${hovered ? "#FFCDD0" : "#EBEBEB"}`,
-        borderRadius: 14,
-        padding: "14px 16px",
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        cursor: "default",
-        transition: "all 0.18s ease",
-        minWidth: 0,
-      }}
-    >
+    <Link
+  href={`/investors/${inv.name.toLowerCase().replace(/\s+/g, "-")}`}
+  onMouseEnter={() => setHovered(true)}
+  onMouseLeave={() => setHovered(false)}
+  style={{
+    background: hovered ? "#FFF8F8" : "#fff",
+    border: `1px solid ${hovered ? "#FFCDD0" : "#EBEBEB"}`,
+    borderRadius: 14,
+    padding: "14px 16px",
+    display: "flex",
+    alignItems: "center",
+    gap: 14,
+    cursor: "pointer",
+    transition: "all 0.18s ease",
+    minWidth: 0,
+    textDecoration: "none",
+  }}
+>
       <div
         style={{
           width: 48,
@@ -337,7 +401,7 @@ function InvestorCard({ inv, index }: { inv: FlatInvestor; index: number }) {
           {amount}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

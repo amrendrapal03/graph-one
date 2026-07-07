@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import type { Product, Investment } from "@/data/companyProfile";
 
 // ─── PILL COLOR MAPS ──────────────────────────────────────────────────────────
@@ -223,17 +224,19 @@ export function CompanyProducts({ data }: { data: Product[] }) {
           const c = pill(PILL_COLORS, p.category);
           return (
             <React.Fragment key={i}>
-              <div
-                className="pi-item"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  width: 96,
-                  flexShrink: 0,
-                  cursor: "pointer",
-                }}
-              >
+              <Link
+  className="pi-item"
+  href={`/products/${p.name.toLowerCase().replace(/\s+/g, "-")}`}
+  style={{
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    width: 96,
+    flexShrink: 0,
+    cursor: "pointer",
+    textDecoration: "none",
+  }}
+>
                 <LogoBox url={p.logoUrl} name={p.name} index={i} />
                 <p
                   className="pi-item-name"
@@ -269,7 +272,7 @@ export function CompanyProducts({ data }: { data: Product[] }) {
                 >
                   {p.category}
                 </span>
-              </div>
+              </Link>
               {i < data.length - 1 && <Connector />}
             </React.Fragment>
           );
@@ -288,17 +291,19 @@ export function InvestmentsPortfolio({ data }: { data: Investment[] }) {
           const s = pill(STAGE_COLORS, inv.stage);
           return (
             <React.Fragment key={i}>
-              <div
-                className="pi-item-invest"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  width: 100,
-                  flexShrink: 0,
-                  cursor: "pointer",
-                }}
-              >
+              <Link
+  className="pi-item-invest"
+  href={`/startups/${inv.companyName.toLowerCase().replace(/\s+/g, "-")}`}
+  style={{
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    width: 100,
+    flexShrink: 0,
+    cursor: "pointer",
+    textDecoration: "none",
+  }}
+>
                 <LogoBox url={inv.logoUrl} name={inv.companyName} index={i} />
                 <p
                   className="pi-item-name"
@@ -331,7 +336,7 @@ export function InvestmentsPortfolio({ data }: { data: Investment[] }) {
                 <span style={{ fontSize: 10.5, color: "#9CA3AF", fontWeight: 500 }}>
                   {inv.year}
                 </span>
-              </div>
+              </Link>
               {i < data.length - 1 && <Connector />}
             </React.Fragment>
           );

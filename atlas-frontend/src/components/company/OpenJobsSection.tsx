@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { JobListing } from "@/data/companyProfile";
 
 type Props = { jobs: JobListing[] };
@@ -14,6 +15,17 @@ const JOB_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   "Contract":   { bg: "#ede9fe", text: "#4c1d95" },
   "Internship": { bg: "#d1fae5", text: "#065f46" },
 };
+
+function toJobSlug(title: string, logoUrl: string): string {
+  // extract domain from logoUrl to get company name
+  const domain = logoUrl.match(/domain=([^&]+)/)?.[1] ?? "company";
+  const company = domain.split(".")[0]; // e.g. "openai" from "openai.com"
+  const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const companySlug = company.toLowerCase();
+  // short id: first 2 chars of title + index-based hash
+  const id = "j" + Math.abs(title.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 900 + 100);
+  return `${titleSlug}-${companySlug}-${id}`;
+}
 
 export default function OpenJobsSection({ jobs }: Props) {
   return (
@@ -47,21 +59,23 @@ export default function OpenJobsSection({ jobs }: Props) {
           const typeStyle = JOB_TYPE_COLORS[job.type] ?? { bg: "#f3f4f6", text: "#374151" };
           const isLast = idx === jobs.length - 1;
           return (
-            <div
-              key={idx}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "12px 4px",
-                borderBottom: isLast ? "none" : "1px solid #f3f3f3",
-                cursor: "pointer",
-                borderRadius: 6,
-                transition: "background 0.15s",
-              }}
-              onMouseEnter={e => (e.currentTarget.style.background = "#fafafa")}
-              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-            >
+            <Link
+  key={idx}
+  href={`/jobs/${toJobSlug(job.title, job.logoUrl)}`}
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "12px 4px",
+    borderBottom: isLast ? "none" : "1px solid #f3f3f3",
+    cursor: "pointer",
+    borderRadius: 6,
+    transition: "background 0.15s",
+    textDecoration: "none",
+  }}
+  onMouseEnter={e => (e.currentTarget.style.background = "#fafafa")}
+  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+>
               <div style={{
                 width: 32, height: 32, borderRadius: 7,
                 border: "1px solid #ebebeb", background: "#fafafa",
@@ -96,7 +110,7 @@ export default function OpenJobsSection({ jobs }: Props) {
                 </span>
                 <span style={{ fontSize: 10.5, color: "#b0b8c1", whiteSpace: "nowrap" }}>{job.postedAgo}</span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

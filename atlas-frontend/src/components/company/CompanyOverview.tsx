@@ -236,10 +236,12 @@ export default function CompanyOverview({ data }: Props) {
 
         {/* Category pills */}
         <div className="ovw-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 22, paddingBottom: 24 }}>
-          {data.categoryPills.map((pill) => (
-            <Link
-              key={pill}
-              href={`/startups/all?category=${encodeURIComponent(pill)}`}
+          {data.categoryPills
+  .filter((pill) => !pill.startsWith("{"))
+  .map((pill) => (
+  <Link
+    key={pill}
+    href={`/startups/all?category=${encodeURIComponent(pill)}`}
               className="ovw-pill"
               style={{
                 padding: "4px 13px",

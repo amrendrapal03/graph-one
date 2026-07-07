@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import type { Collection } from "@/data/companyProfile";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
@@ -366,34 +367,37 @@ function CompetitorRow({ competitors }: { competitors: Competitor[] }) {
         }}
       >
         {competitors.map((c) => (
-          <div
-            key={c.name}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 6,
-              width: 58,
-              flexShrink: 0,
-            }}
-          >
-            <LogoAvatar logoUrl={c.logoUrl} name={c.name} size={48} />
-            <span
-              style={{
-                fontSize: 9.5,
-                color: "#4B5563",
-                fontWeight: 500,
-                textAlign: "center",
-                lineHeight: 1.3,
-                width: "100%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {c.name}
-            </span>
-          </div>
+          <Link
+  key={c.name}
+  href={`/startups/${c.name.toLowerCase().replace(/\s+/g, "-")}`}
+  style={{
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 6,
+    width: 58,
+    flexShrink: 0,
+    textDecoration: "none",
+    cursor: "pointer",
+  }}
+>
+  <LogoAvatar logoUrl={c.logoUrl} name={c.name} size={48} />
+  <span
+    style={{
+      fontSize: 9.5,
+      color: "#4B5563",
+      fontWeight: 500,
+      textAlign: "center",
+      lineHeight: 1.3,
+      width: "100%",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    }}
+  >
+    {c.name}
+  </span>
+</Link>
         ))}
       </div>
     </div>

@@ -9,19 +9,20 @@ type Props = {
 export default function AcquisitionsSection({ data }: Props) {
   return (
     <div
-      className="acq-card"
-      style={{
-        background: "#fff",
-        border: "1px solid #F0F0F0",
-        borderRadius: 16,
-        padding: "20px 20px",
-        fontFamily: "'Inter', 'Helvetica Neue', sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        maxHeight: 430,
-        boxSizing: "border-box",
-      }}
-    >
+  className="acq-card"
+  style={{
+    background: "#fff",
+    border: "1px solid #F0F0F0",
+    borderRadius: 16,
+    padding: "20px 20px",
+    fontFamily: "'Inter', 'Helvetica Neue', sans-serif",
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",          // ← stretch to parent
+    maxHeight: 430,          // ← still cap it when content is tall
+    boxSizing: "border-box",
+  }}
+>
       {/* Header */}
       <div
         style={{

@@ -309,43 +309,51 @@ interface Props {
 }
 
 export default function AlumniAndSimilarSection({ alumniCompanies, similarCompanies }: Props) {
+  if (!alumniCompanies?.length && !similarCompanies?.length) return null;
+
   const alumniRef  = useRef<HTMLDivElement>(null);
   const similarRef = useRef<HTMLDivElement>(null);
 
   return (
     <div
       className="alm-grid"
-      style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24, alignItems: "stretch" }}
+      style={{
+        display: "grid",
+        gridTemplateColumns: alumniCompanies?.length && similarCompanies?.length ? "1fr 1fr" : "1fr",
+        gap: 16,
+        marginTop: 24,
+        alignItems: "stretch",
+      }}
     >
-      <style>{`
-        @media (max-width: 900px) {
-          .alm-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
+      <style>{`@media (max-width: 900px) { .alm-grid { grid-template-columns: 1fr !important; } }`}</style>
 
-      <SectionShell
-        title="Alumni Companies"
-        viewAllLabel="View all alumni"
-        scrollRef={alumniRef}
-        onLeft={()  => alumniRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
-        onRight={() => alumniRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
-      >
-        {alumniCompanies.map((item, i) => (
-          <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.categoryPill} />
-        ))}
-      </SectionShell>
+      {alumniCompanies?.length > 0 && (
+        <SectionShell
+          title="Alumni Companies"
+          viewAllLabel="View all alumni"
+          scrollRef={alumniRef}
+          onLeft={()  => alumniRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
+          onRight={() => alumniRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
+        >
+          {alumniCompanies.map((item, i) => (
+            <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.categoryPill} />
+          ))}
+        </SectionShell>
+      )}
 
-      <SectionShell
-        title="Similar Companies"
-        viewAllLabel="View all →"
-        scrollRef={similarRef}
-        onLeft={()  => similarRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
-        onRight={() => similarRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
-      >
-        {similarCompanies.map((item, i) => (
-          <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.category} />
-        ))}
-      </SectionShell>
+      {similarCompanies?.length > 0 && (
+        <SectionShell
+          title="Similar Companies"
+          viewAllLabel="View all →"
+          scrollRef={similarRef}
+          onLeft={()  => similarRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
+          onRight={() => similarRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
+        >
+          {similarCompanies.map((item, i) => (
+            <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.category} />
+          ))}
+        </SectionShell>
+      )}
     </div>
   );
 }

@@ -89,6 +89,9 @@ export default function FundingOwnershipSection({
 }: Props) {
   const isMobile = useIsMobile();
 
+  // Guard: if both sides are empty, render nothing
+if (!fundingRounds?.length && !ownership?.length) return null;
+
   return (
     <div style={{
       height: "100%",
@@ -128,40 +131,52 @@ export default function FundingOwnershipSection({
         <>
           {/* Headers row */}
           <div style={{ display: "flex", gap: 0, marginBottom: 16, flexShrink: 0 }}>
-            <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Funding Timeline
-              </span>
-              <button style={{
-                display: "flex", alignItems: "center", gap: 4,
-                background: "none", border: "none", padding: 0,
-                cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
-              }}>
-                View funding history →
-              </button>
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Ownership Structure
-              </span>
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Funding Timeline
+    </span>
+    <button style={{
+      display: "flex", alignItems: "center", gap: 4,
+      background: "none", border: "none", padding: 0,
+      cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
+    }}>
+      View funding history →
+    </button>
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Ownership Structure
+    </span>
+  </div>
+)}
           </div>
 
           {/* Content row */}
           <div style={{ flex: 1, minHeight: 0, display: "flex", gap: 0 }}>
-            <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <OwnershipView
-                data={ownership}
-                companyLogoUrl={companyLogoUrl}
-                companyName={companyName}
-                isMobile={isMobile}
-              />
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <OwnershipView
+      data={ownership}
+      companyLogoUrl={companyLogoUrl}
+      companyName={companyName}
+      isMobile={isMobile}
+    />
+  </div>
+)}
           </div>
         </>
       )}
@@ -177,7 +192,7 @@ function FundingView({
   isMobile: boolean;
   compact?: boolean;
 }) {
-  const latest = rounds[rounds.length - 1];
+  const latest = rounds[rounds.length - 1] ?? null;
   const values = rounds.map((r) => parseAmountToM(r.amount));
   const rawMax = Math.max(...values, 0);
   const { ticks, niceMax } = getNiceTicks(rawMax, 4);
@@ -228,19 +243,21 @@ function FundingView({
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-evenly", flex: 1, gap: 4, border: "1px solid #EFEFEF", borderRadius: 10, padding: "10px 14px", background: "#FAFAFA" }}>
-          <StatRow label="Latest Round" value={latest.round} />
-          <StatRow label="Latest Amount" value={latest.amount} valueColor={CORAL} />
+          <StatRow label="Latest Round"  value={latest?.round  ?? "—"} />
+<StatRow label="Latest Amount" value={latest?.amount ?? "—"} valueColor={CORAL} />
         </div>
       </div>
 
-      {/* Chart */}
-      <div style={{ width: "100%" }}>
-        <svg
-          viewBox={"0 0 " + W + " " + H}
-          width="100%" height="100%"
-          style={{ display: "block" }}
-          preserveAspectRatio="xMidYMid meet"
-        >
+       {rounds.length > 0 && (
+        <>
+          {/* Chart */}
+          <div style={{ width: "100%" }}>
+            <svg
+              viewBox={"0 0 " + W + " " + H}
+              width="100%" height="100%"
+              style={{ display: "block" }}
+              preserveAspectRatio="xMidYMid meet"
+            >
           <defs>
             <linearGradient id="fogFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={CORAL} stopOpacity="0.20" />
@@ -297,10 +314,12 @@ function FundingView({
               <div style={{ fontSize: 9, color: "#9CA3AF" }}>{r.year}</div>
               <div style={{ fontSize: 11, fontWeight: 800, color: CORAL }}>{r.amount}</div>
             </div>
-          );
-        })}
-      </div>
-    </div>
+              );
+            })}
+          </div>
+        </>  
+      )}     
+    </div>   
   );
 }
 

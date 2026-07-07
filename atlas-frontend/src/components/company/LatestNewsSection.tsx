@@ -4,6 +4,10 @@ import type { NewsItem } from "@/data/companyProfile";
 
 type Props = { news: NewsItem[] };
 
+// Unified scroll height across all three sibling sections (News/Jobs/Research)
+// so the row of cards is always the same height with no blank gaps.
+const SCROLL_H = 392;
+
 const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
   Product:     { bg: "#d1fae5", text: "#065f46" },
   Funding:     { bg: "#dbeafe", text: "#1e40af" },
@@ -23,18 +27,23 @@ export default function LatestNewsSection({ news }: Props) {
       display: "flex",
       flexDirection: "column",
       boxSizing: "border-box",
-      height: "100%",
     }}>
-      <style>{`._ns::-webkit-scrollbar{display:none}`}</style>
+      <style>{`._ns::-webkit-scrollbar { display: none; }`}</style>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexShrink: 0 }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 16,
+        flexShrink: 0,
+      }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, color: "#111", margin: 0 }}>Latest News</h2>
         <a href="#" style={{ fontSize: 12, color: "#FF5A5F", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>
           View all news →
         </a>
       </div>
 
-      <div className="_ns" style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" as const }}>
+      <div className="_ns" style={{ overflowY: "auto", scrollbarWidth: "none", height: SCROLL_H, flexShrink: 0 }}>
         {news.map((item, idx) => {
           const cat = CATEGORY_COLORS[item.category] ?? { bg: "#f3f4f6", text: "#374151" };
           const isLast = idx === news.length - 1;
@@ -57,7 +66,6 @@ export default function LatestNewsSection({ news }: Props) {
               onMouseEnter={e => (e.currentTarget.style.background = "#fafafa")}
               onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
             >
-              {/* Logo */}
               <div style={{
                 width: 32, height: 32, borderRadius: 7,
                 border: "1px solid #ebebeb", background: "#fafafa",
@@ -67,7 +75,6 @@ export default function LatestNewsSection({ news }: Props) {
                 <img src={item.sourceLogoUrl} alt={item.source} width={26} height={26} style={{ objectFit: "contain" }} />
               </div>
 
-              {/* Middle: source+time, then headline */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 2 }}>
                   <span style={{ fontSize: 11, color: "#717171", fontWeight: 500, whiteSpace: "nowrap" }}>{item.source}</span>
@@ -86,17 +93,10 @@ export default function LatestNewsSection({ news }: Props) {
                 </p>
               </div>
 
-              {/* Pill — right side, vertically centered */}
               <div style={{
-                flexShrink: 0,
-                padding: "3px 9px",
-                borderRadius: 20,
-                background: cat.bg,
-                fontSize: 10.5,
-                fontWeight: 600,
-                color: cat.text,
-                whiteSpace: "nowrap",
-                alignSelf: "center",
+                flexShrink: 0, padding: "3px 9px", borderRadius: 20,
+                background: cat.bg, fontSize: 10.5, fontWeight: 600,
+                color: cat.text, whiteSpace: "nowrap", alignSelf: "center",
               }}>
                 {item.category}
               </div>

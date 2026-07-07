@@ -4,6 +4,10 @@ import type { JobListing } from "@/data/companyProfile";
 
 type Props = { jobs: JobListing[] };
 
+// Unified scroll height across all three sibling sections (News/Jobs/Research)
+const SCROLL_H = 392;
+const ROW_PADDING = "14px 4px";
+
 const JOB_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   "Full-time":  { bg: "#fee2e2", text: "#991b1b" },
   "Part-time":  { bg: "#fef9c3", text: "#713f12" },
@@ -22,18 +26,23 @@ export default function OpenJobsSection({ jobs }: Props) {
       display: "flex",
       flexDirection: "column",
       boxSizing: "border-box",
-      height: "100%",
     }}>
-      <style>{`._js::-webkit-scrollbar{display:none}`}</style>
+      <style>{`._js::-webkit-scrollbar { display: none; }`}</style>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexShrink: 0 }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 16,
+        flexShrink: 0,
+      }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, color: "#111", margin: 0 }}>Open Jobs</h2>
         <a href="#" style={{ fontSize: 12, color: "#FF5A5F", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>
           View all jobs →
         </a>
       </div>
 
-      <div className="_js" style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" as const }}>
+      <div className="_js" style={{ overflowY: "auto", scrollbarWidth: "none", height: SCROLL_H, flexShrink: 0 }}>
         {jobs.map((job, idx) => {
           const typeStyle = JOB_TYPE_COLORS[job.type] ?? { bg: "#f3f4f6", text: "#374151" };
           const isLast = idx === jobs.length - 1;
@@ -44,7 +53,7 @@ export default function OpenJobsSection({ jobs }: Props) {
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
-                padding: "11px 4px",
+                padding: "12px 4px",
                 borderBottom: isLast ? "none" : "1px solid #f3f3f3",
                 cursor: "pointer",
                 borderRadius: 6,
@@ -53,7 +62,6 @@ export default function OpenJobsSection({ jobs }: Props) {
               onMouseEnter={e => (e.currentTarget.style.background = "#fafafa")}
               onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
             >
-              {/* Logo */}
               <div style={{
                 width: 32, height: 32, borderRadius: 7,
                 border: "1px solid #ebebeb", background: "#fafafa",
@@ -63,7 +71,6 @@ export default function OpenJobsSection({ jobs }: Props) {
                 <img src={job.logoUrl} alt="logo" width={26} height={26} style={{ objectFit: "contain" }} />
               </div>
 
-              {/* Middle: title + dept·location */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{
                   fontSize: 13, fontWeight: 600, color: "#222",
@@ -79,7 +86,6 @@ export default function OpenJobsSection({ jobs }: Props) {
                 </div>
               </div>
 
-              {/* Right: pill + time stacked */}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3, flexShrink: 0 }}>
                 <span style={{
                   padding: "3px 9px", borderRadius: 20,

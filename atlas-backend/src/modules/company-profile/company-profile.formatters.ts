@@ -130,6 +130,8 @@ export function formatCompanyProfile(data: any): any {
       logoUrl: startup.logoUrl,
       verified: startup.verified || false,
       tagline: startup.shortDescription,
+      shortDescription: startup.shortDescription,
+      longDescription: startup.longDescription, 
       website: startup.websiteUrl ? startup.websiteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : undefined,
       founded: startup.foundedYear,
       hq: startup.hqLocation?.city ? `${startup.hqLocation.city}, ${startup.hqLocation.country}` : startup.hqLocation?.country,

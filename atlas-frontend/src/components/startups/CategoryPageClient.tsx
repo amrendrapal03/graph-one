@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
@@ -35,10 +35,8 @@ const CATEGORY_ACCENT: Record<string, string> = {
   "ai-robotics":       "#6366F1",
 };
 
-const STAGE_OPTIONS    = ["All Stages", "Seed", "Series A", "Series B", "Series C", "Series D", "Series E", "Series F", "Growth", "Bootstrapped", "Private", "Strategic"];
-const COUNTRY_OPTIONS  = ["All Locations", "USA", "UK", "Canada", "France", "Netherlands"];
-const EMPLOYEE_OPTIONS = ["All Sizes", "50+", "100+", "200+", "500+", "1,000+", "5,000+"];
-const SORT_OPTIONS     = ["Trending", "Most Funded", "Newest", "Oldest"];
+const SORT_OPTIONS = ["Trending", "Most Funded", "Newest", "Oldest"];
+const CARDS_PER_PAGE = 16;
 
 // ── Category icon ─────────────────────────────────────────────
 function CategoryIcon({ icon, size = 22 }: { icon: string; size?: number }) {
@@ -180,6 +178,7 @@ export default function CategoryPageClient({
   id: string;
   allStartups: Startup[];
 }) {
+  const pillsScrollRef = useRef<HTMLDivElement>(null);
   const categories = CATEGORY_MAP[id];
   const catMeta    = CATEGORIES.find(c => c.id === id);
   const hero       = CATEGORY_HERO[id];
@@ -192,9 +191,25 @@ export default function CategoryPageClient({
   const [country, setCountry] = useState("All Locations");
   const [empSize, setEmpSize] = useState("All Sizes");
   const [sort,    setSort]    = useState("Trending");
+  const [page,    setPage]    = useState(1);
 
   // ── Only change from original: uses allStartups prop ──────
   const baseStartups = allStartups.filter(s => categories.includes(s.category));
+
+  const STAGE_OPTIONS = useMemo(() => [
+  "All Stages",
+  ...Array.from(new Set(baseStartups.map(s => s.latestRound).filter(Boolean))).sort()
+], [baseStartups]);
+
+const COUNTRY_OPTIONS = useMemo(() => [
+  "All Locations",
+  ...Array.from(new Set(baseStartups.map(s => s.hqCountry).filter(Boolean))).sort()
+], [baseStartups]);
+
+const EMPLOYEE_OPTIONS = useMemo(() => [
+  "All Sizes",
+  ...Array.from(new Set(baseStartups.map(s => s.employees).filter(Boolean))).sort()
+], [baseStartups]);
 
   const filtered = useMemo(() => {
     let r = [...baseStartups];
@@ -221,8 +236,14 @@ export default function CategoryPageClient({
     return r;
   }, [baseStartups, search, stage, country, empSize, sort]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / CARDS_PER_PAGE));
+  const paginated  = filtered.slice((page - 1) * CARDS_PER_PAGE, page * CARDS_PER_PAGE);
+
   const hasActiveFilters = stage !== "All Stages" || country !== "All Locations" ||
     empSize !== "All Sizes" || search.trim() !== "";
+
+  // reset page when filters change
+  useEffect(() => { setPage(1); }, [search, stage, country, empSize, sort]);
 
   return (
     <div className="min-h-screen" style={{ background: "#F4F4F4", maxWidth: "100vw", overflowX: "hidden" }}>
@@ -290,42 +311,46 @@ export default function CategoryPageClient({
         <section className="bg-white border-b border-[#E8E8E8] sticky top-[64px] z-30 shadow-sm">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-3">
             <div
-              className="grid gap-2"
-              style={{ gridTemplateColumns: `repeat(${CATEGORIES.length + 1}, minmax(0, 1fr))` }}
-            >
+  ref={pillsScrollRef}
+  className="flex gap-2 overflow-x-auto lg:overflow-visible lg:grid lg:grid-cols-9 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+>
+
               {CATEGORIES.map(cat => {
-                const active = cat.id === id;
-                return (
-                  <Link
-                    key={cat.id}
-                    href={`/startups/category/${cat.id}`}
-                    className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl text-center transition-all duration-200 border"
-                    style={{
-                      background:  active ? cat.bgColor    : "transparent",
-                      borderColor: active ? cat.color+"40" : "transparent",
-                      color:       active ? cat.color      : "#9CA3AF",
-                    }}
-                  >
-                    <span style={{ color: active ? cat.color : "#C0C0C0" }}>
-                      <CategoryIcon icon={cat.icon} size={15} />
-                    </span>
-                    <span className="text-[10px] font-semibold leading-tight"
-                      style={{ color: active ? cat.color : "#717171" }}>
-                      {cat.name.replace("AI ", "")}
-                    </span>
-                  </Link>
-                );
-              })}
-              <Link
-                href="/startups/all"
-                className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl text-center transition-all duration-200 border border-transparent hover:bg-[#F5F5F5]"
-              >
-                <svg width="15" height="15" fill="none" stroke="#C0C0C0" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
-                  <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
-                </svg>
-                <span className="text-[10px] font-semibold text-[#717171] leading-tight">View All</span>
-              </Link>
+  const active = cat.id === id;
+  return (
+    <Link
+      key={cat.id}
+      href={`/startups/category/${cat.id}`}
+      className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-center transition-all duration-200 border shrink-0"
+      style={{
+        background:  active ? cat.bgColor    : "transparent",
+        borderColor: active ? cat.color+"40" : "transparent",
+        minWidth: 72,
+        flex: 1,
+        color:       active ? cat.color      : "#9CA3AF",
+      }}
+    >
+      <span style={{ color: active ? cat.color : "#C0C0C0" }}>
+        <CategoryIcon icon={cat.icon} size={15} />
+      </span>
+      <span className="text-[10px] font-semibold leading-tight whitespace-nowrap"
+        style={{ color: active ? cat.color : "#717171" }}>
+        {cat.name.replace("AI ", "")}
+      </span>
+    </Link>
+  );
+})}
+<Link
+  href="/startups/all"
+  className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-center transition-all duration-200 border border-transparent hover:bg-[#F5F5F5] shrink-0"
+  style={{ minWidth: 72,flex: 1 }}
+>
+  <svg width="15" height="15" fill="none" stroke="#C0C0C0" strokeWidth="1.8" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+    <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+  </svg>
+  <span className="text-[10px] font-semibold text-[#717171] leading-tight whitespace-nowrap">View All</span>
+</Link>
             </div>
           </div>
         </section>
@@ -391,9 +416,9 @@ export default function CategoryPageClient({
 
         {/* ── GRID ─────────────────────────────────────────────── */}
         <main className="max-w-[1400px] mx-auto px-4 md:px-8 py-8 pb-16">
-          {filtered.length > 0 ? (
+          {paginated.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-              {filtered.map(s => <StartupCard key={s.id} startup={s} />)}
+              {paginated.map(s => <StartupCard key={s.id} startup={s} />)}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-28 gap-4">
@@ -411,6 +436,40 @@ export default function CategoryPageClient({
                 style={{ background: "#111" }}
               >
                 Clear all filters
+              </button>
+            </div>
+          )}
+
+          {/* ── Pagination ── */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-12">
+              <button suppressHydrationWarning onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                className="w-9 h-9 flex items-center justify-center rounded-xl border border-[#EBEBEB] text-[#484848] hover:border-[#D0D0D0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg>
+              </button>
+              {(() => {
+                const pages: (number | "...")[] = [];
+                if (totalPages <= 7) { for (let i = 1; i <= totalPages; i++) pages.push(i); }
+                else {
+                  pages.push(1);
+                  if (page > 3) pages.push("...");
+                  for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
+                  if (page < totalPages - 2) pages.push("...");
+                  pages.push(totalPages);
+                }
+                return pages.map((p, i) => p === "..." ? (
+                  <span key={`e${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] text-[#9CA3AF]">…</span>
+                ) : (
+                  <button suppressHydrationWarning key={p} onClick={() => setPage(p as number)}
+                    className="w-9 h-9 flex items-center justify-center rounded-xl text-[13px] font-medium transition-colors"
+                    style={{ background: page === p ? "#FF5A5F" : "white", color: page === p ? "white" : "#484848", border: page === p ? "none" : "1px solid #EBEBEB" }}>
+                    {p}
+                  </button>
+                ));
+              })()}
+              <button suppressHydrationWarning onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
+                className="w-9 h-9 flex items-center justify-center rounded-xl border border-[#EBEBEB] text-[#484848] hover:border-[#D0D0D0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg>
               </button>
             </div>
           )}

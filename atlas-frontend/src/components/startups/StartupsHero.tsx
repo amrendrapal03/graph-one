@@ -1,7 +1,10 @@
 // src/components/startups/StartupsHero.tsx
 "use client";
-
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { HERO_CATEGORY_PILLS } from "@/data/companies-home";
+import type { Startup } from "@/data/startups";
 
 function PillIcon({ icon }: { icon: string }) {
   const common = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none" as const };
@@ -189,10 +192,44 @@ function HeroIllustration() {
   );
 }
 
-export default function StartupsHero() {
+export default function StartupsHero({ allStartups }: { allStartups: Startup[] }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const suggestions = query.trim().length >= 1
+    ? allStartups
+        .filter(s =>
+          s.name.toLowerCase().includes(query.toLowerCase()) ||
+          s.category.toLowerCase().includes(query.toLowerCase()) ||
+          s.shortDesc.toLowerCase().includes(query.toLowerCase()) ||
+          s.tags.some(t => t.toLowerCase().includes(query.toLowerCase()))
+        )
+        .slice(0, 6)
+    : [];
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    setShowDropdown(false);
+    router.push(`/startups/all?q=${encodeURIComponent(q)}`);
+  }
+  
   return (
     <section
-      className="relative overflow-hidden px-4 pt-6 pb-4 sm:px-6 sm:pt-7 lg:px-12 lg:pt-8 lg:pb-5"
+  className="relative overflow-visible px-4 pt-6 pb-4 sm:px-6 sm:pt-7 lg:px-12 lg:pt-8 lg:pb-5"
       style={{
         background:
           "radial-gradient(ellipse 620px 460px at 82% 8%, rgba(255,178,153,0.22) 0%, rgba(255,178,153,0) 70%), " +
@@ -228,34 +265,96 @@ export default function StartupsHero() {
           </p>
 
           {/* Search bar */}
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="flex items-center bg-white rounded-full pl-4 pr-1.5 py-1.5 sm:pl-5 mb-4 sm:mb-5 w-full"
-            style={{ border: "1px solid #EBEBEB", maxWidth: 480, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 mr-2 sm:mr-3">
-              <circle cx="11" cy="11" r="7" stroke="#9B9B9B" strokeWidth="2"/>
-              <path d="M21 21l-4.3-4.3" stroke="#9B9B9B" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Search companies, founders, investors..."
-              className="flex-1 text-[13px] text-[#222222] placeholder-[#9B9B9B] bg-transparent outline-none min-w-0"
-              suppressHydrationWarning
-            />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="shrink-0 flex items-center justify-center rounded-full transition-opacity hover:opacity-90 w-[30px] h-[30px] sm:w-[34px] sm:h-[34px]"
-              style={{ background: "#FF5A5F" }}
-              suppressHydrationWarning
+          {/* Search bar */}
+          <div ref={wrapperRef} className="relative mb-4 sm:mb-5 w-full" style={{ maxWidth: 480 }}>
+            <form
+              onSubmit={handleSearch}
+              className="flex items-center bg-white rounded-full pl-4 pr-1.5 py-1.5 sm:pl-5 w-full"
+              style={{ border: "1px solid #EBEBEB", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="7" stroke="white" strokeWidth="2.2"/>
-                <path d="M21 21l-4.3-4.3" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 mr-2 sm:mr-3">
+                <circle cx="11" cy="11" r="7" stroke="#9B9B9B" strokeWidth="2"/>
+                <path d="M21 21l-4.3-4.3" stroke="#9B9B9B" strokeWidth="2" strokeLinecap="round"/>
               </svg>
-            </button>
-          </form>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setShowDropdown(true); }}
+                onFocus={() => setShowDropdown(true)}
+                placeholder="Search companies, founders, investors..."
+                className="flex-1 text-[13px] text-[#222222] placeholder-[#9B9B9B] bg-transparent outline-none min-w-0"
+                suppressHydrationWarning
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => { setQuery(""); setShowDropdown(false); }}
+                  className="shrink-0 mr-1 text-[#9CA3AF] hover:text-[#484848] transition-colors"
+                  suppressHydrationWarning
+                >
+                  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              )}
+              <button
+                type="submit"
+                aria-label="Search"
+                className="shrink-0 flex items-center justify-center rounded-full transition-opacity hover:opacity-90 w-[30px] h-[30px] sm:w-[34px] sm:h-[34px]"
+                style={{ background: "#FF5A5F" }}
+                suppressHydrationWarning
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="7" stroke="white" strokeWidth="2.2"/>
+                  <path d="M21 21l-4.3-4.3" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
+                </svg>
+              </button>
+            </form>
+
+            {/* Dropdown */}
+            {showDropdown && suggestions.length > 0 && (
+              <div className="absolute top-full mt-2 left-0 right-0 z-50 bg-white rounded-2xl border border-[#EBEBEB] shadow-xl overflow-hidden">
+                {suggestions.map(s => (
+                  <Link
+                    key={s.id}
+                    href={`/startups/${s.slug}`}
+                    onClick={() => { setShowDropdown(false); setQuery(""); }}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[#F7F7F7] transition-colors"
+                  >
+                    <img
+                      src={`https://www.google.com/s2/favicons?domain=${s.website}&sz=64`}
+                      alt={s.name}
+                      width={28}
+                      height={28}
+                      className="rounded-lg object-contain shrink-0"
+                      style={{ background: s.logoBg }}
+                      onError={(e) => {
+                        const el = e.currentTarget as HTMLImageElement;
+                        el.style.display = "none";
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-semibold text-[#222] truncate">{s.name}</p>
+                      <p className="text-[11px] text-[#9CA3AF] truncate">{s.category}</p>
+                    </div>
+                    <svg width="12" height="12" fill="none" stroke="#C0C0C0" strokeWidth="2" viewBox="0 0 24 24">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); handleSearch(e as any); }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 border-t border-[#F0F0F0] text-[12.5px] font-semibold text-[#FF5A5F] hover:bg-[#FFF5F5] transition-colors"
+                >
+                  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                  </svg>
+                  Search all results for &ldquo;{query}&rdquo;
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Category pills -- single row, slightly bigger than before */}
           <div className="flex flex-wrap items-center gap-1.5">

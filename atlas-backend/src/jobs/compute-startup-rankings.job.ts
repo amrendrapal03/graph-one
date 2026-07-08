@@ -29,12 +29,60 @@ const RANKING_LIMITS = {
   EMERGING: { minScore: 20, limit: 8, maxPerCategory: 2 },
 } as const
 
-function hasGrowthMovement(signals: StartupSignals): boolean {
-  return (
-    signals.fundingUsd90d > 0
-    || signals.newJobsCount7d > 0
-    || signals.newsMentionCount30d > 0
-  )
+const SNAPSHOT_WRITE_CHUNK_SIZE = 50
+const STARTUP_UPDATE_CHUNK_SIZE = 50
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size))
+  }
+  return chunks
+}
+
+function buildSnapshotUpsertArgs(
+  signals: StartupSignals,
+  snapshotDate: Date,
+): Prisma.StartupMetricSnapshotUpsertArgs {
+  const data = {
+    totalFundingUsd: signals.totalFundingUsd,
+    latestValuationUsd: signals.latestValuationUsd,
+    activeJobCount: signals.activeJobCount,
+    newJobsCount: signals.newJobsCount7d,
+    newsMentionCount7d: signals.newsMentionCount7d,
+    newsMentionCount30d: signals.newsMentionCount30d,
+    newsUpvoteCount7d: signals.newsUpvoteCount7d,
+    pageViewCount: signals.pageViewCount,
+    pageViewCount7d: signals.pageViewCount7d,
+    jobViewCount7d: signals.jobViewCount7d,
+    jobApplyClickCount7d: signals.jobApplyClickCount7d,
+    productLikesTotal: signals.productLikesTotal,
+    productSavesTotal: signals.productSavesTotal,
+    productCommentsTotal: signals.productCommentsTotal,
+    bestProductTrendingRank: signals.bestProductTrendingRank,
+    fundingUsd30d: signals.fundingUsd30d,
+    fundingUsd90d: signals.fundingUsd90d,
+    fundingUsdPrior90d: signals.fundingUsdPrior90d,
+    fundingRoundCount30d: signals.fundingRoundCount30d,
+    fundingRoundCount90d: signals.fundingRoundCount90d,
+    tier1InvestorCount: signals.tier1InvestorCount,
+    hasRecentLeadRound: signals.hasRecentLeadRound,
+  }
+
+  return {
+    where: {
+      startupId_snapshotDate: {
+        startupId: signals.startupId,
+        snapshotDate,
+      },
+    },
+    create: {
+      startupId: signals.startupId,
+      snapshotDate,
+      ...data,
+    },
+    update: data,
+  }
 }
 
 async function writeMetricSnapshots(
@@ -42,71 +90,36 @@ async function writeMetricSnapshots(
   signalsList: StartupSignals[],
   snapshotDate: Date,
 ): Promise<number> {
-  let written = 0
-
-  for (const signals of signalsList) {
-    await prisma.startupMetricSnapshot.upsert({
-      where: {
-        startupId_snapshotDate: {
-          startupId: signals.startupId,
-          snapshotDate,
-        },
-      },
-      create: {
-        startupId: signals.startupId,
-        snapshotDate,
-        totalFundingUsd: signals.totalFundingUsd,
-        latestValuationUsd: signals.latestValuationUsd,
-        activeJobCount: signals.activeJobCount,
-        newJobsCount: signals.newJobsCount7d,
-        newsMentionCount7d: signals.newsMentionCount7d,
-        newsMentionCount30d: signals.newsMentionCount30d,
-        newsUpvoteCount7d: signals.newsUpvoteCount7d,
-        pageViewCount: signals.pageViewCount,
-        pageViewCount7d: signals.pageViewCount7d,
-        jobViewCount7d: signals.jobViewCount7d,
-        jobApplyClickCount7d: signals.jobApplyClickCount7d,
-        productLikesTotal: signals.productLikesTotal,
-        productSavesTotal: signals.productSavesTotal,
-        productCommentsTotal: signals.productCommentsTotal,
-        bestProductTrendingRank: signals.bestProductTrendingRank,
-        fundingUsd30d: signals.fundingUsd30d,
-        fundingUsd90d: signals.fundingUsd90d,
-        fundingUsdPrior90d: signals.fundingUsdPrior90d,
-        fundingRoundCount30d: signals.fundingRoundCount30d,
-        fundingRoundCount90d: signals.fundingRoundCount90d,
-        tier1InvestorCount: signals.tier1InvestorCount,
-        hasRecentLeadRound: signals.hasRecentLeadRound,
-      },
-      update: {
-        totalFundingUsd: signals.totalFundingUsd,
-        latestValuationUsd: signals.latestValuationUsd,
-        activeJobCount: signals.activeJobCount,
-        newJobsCount: signals.newJobsCount7d,
-        newsMentionCount7d: signals.newsMentionCount7d,
-        newsMentionCount30d: signals.newsMentionCount30d,
-        newsUpvoteCount7d: signals.newsUpvoteCount7d,
-        pageViewCount: signals.pageViewCount,
-        pageViewCount7d: signals.pageViewCount7d,
-        jobViewCount7d: signals.jobViewCount7d,
-        jobApplyClickCount7d: signals.jobApplyClickCount7d,
-        productLikesTotal: signals.productLikesTotal,
-        productSavesTotal: signals.productSavesTotal,
-        productCommentsTotal: signals.productCommentsTotal,
-        bestProductTrendingRank: signals.bestProductTrendingRank,
-        fundingUsd30d: signals.fundingUsd30d,
-        fundingUsd90d: signals.fundingUsd90d,
-        fundingUsdPrior90d: signals.fundingUsdPrior90d,
-        fundingRoundCount30d: signals.fundingRoundCount30d,
-        fundingRoundCount90d: signals.fundingRoundCount90d,
-        tier1InvestorCount: signals.tier1InvestorCount,
-        hasRecentLeadRound: signals.hasRecentLeadRound,
-      },
-    })
-    written += 1
+  for (const chunk of chunkArray(signalsList, SNAPSHOT_WRITE_CHUNK_SIZE)) {
+    await prisma.$transaction(
+      chunk.map((signals) =>
+        prisma.startupMetricSnapshot.upsert(buildSnapshotUpsertArgs(signals, snapshotDate)),
+      ),
+    )
   }
 
-  return written
+  return signalsList.length
+}
+
+async function updateStartupPageViewRollups(
+  prisma: PrismaClient,
+  signalsList: StartupSignals[],
+  computedAt: Date,
+): Promise<void> {
+  for (const chunk of chunkArray(signalsList, STARTUP_UPDATE_CHUNK_SIZE)) {
+    await prisma.$transaction(
+      chunk.map((signals) =>
+        prisma.startup.update({
+          where: { id: signals.startupId },
+          data: {
+            pageViewCount7d: signals.pageViewCount7d,
+            pageViewCount30d: signals.pageViewCount30d,
+            discoveryScoresComputedAt: computedAt,
+          },
+        }),
+      ),
+    )
+  }
 }
 
 async function persistRankings(
@@ -164,6 +177,14 @@ async function persistRankings(
   ])
 }
 
+function hasGrowthMovement(signals: StartupSignals): boolean {
+  return (
+    signals.fundingUsd90d > 0
+    || signals.newJobsCount7d > 0
+    || signals.newsMentionCount30d > 0
+  )
+}
+
 /**
  * Daily startup discovery rankings job.
  *
@@ -200,16 +221,8 @@ export async function computeStartupRankings(
       startupIds,
     )
 
-    for (const signals of eligibleSignals) {
-      await prisma.startup.update({
-        where: { id: signals.startupId },
-        data: {
-          pageViewCount7d: signals.pageViewCount7d,
-          pageViewCount30d: signals.pageViewCount30d,
-          discoveryScoresComputedAt: new Date(),
-        },
-      })
-    }
+    const computedAt = new Date()
+    await updateStartupPageViewRollups(prisma, eligibleSignals, computedAt)
 
     const trendingCandidates: ScoredStartup[] = []
     const growthCandidates: ScoredStartup[] = []
@@ -281,8 +294,6 @@ export async function computeStartupRankings(
       emergingFiltered,
       RANKING_LIMITS.EMERGING,
     )
-
-    const computedAt = new Date()
 
     await persistRankings(
       prisma,

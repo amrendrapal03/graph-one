@@ -83,3 +83,11 @@ export async function hashSessionToken(token: string): Promise<string> {
   );
   return toHex(hashBuffer);
 }
+
+export function generatePasswordResetToken(): string {
+  return generateSessionToken();
+}
+
+export async function hashPasswordResetToken(token: string): Promise<string> {
+  return hashSessionToken(token);
+}

@@ -1,6 +1,6 @@
-import type { UpdateUserInput } from "./contracts.js";
+import type { ListUsersQuery, UpdateUserInput } from "./contracts.js";
 import { UserNotFoundError } from "./errors.js";
-import type { UserRepository, UserRecord } from "./repository.js";
+import type { ListUsersResult, UserRepository, UserRecord } from "./repository.js";
 
 export class UsersService {
   constructor(private readonly repository: UserRepository) {}
@@ -19,5 +19,9 @@ export class UsersService {
       throw new UserNotFoundError(id);
     }
     return this.repository.update(id, input);
+  }
+
+  async listUsers(query: ListUsersQuery): Promise<ListUsersResult> {
+    return this.repository.listUsers(query);
   }
 }

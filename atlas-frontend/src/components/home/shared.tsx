@@ -42,7 +42,7 @@ export function WhiteLogo({ name, website, initial, size = 40 }: { name: string;
       style={{ width: size, height: size, borderRadius: radius, background: "#fff", overflow: "hidden" }}>
       {!imgFailed ? (
         <img src={`https://www.google.com/s2/favicons?sz=64&domain=${website}`}
-          alt={name} width={size * 0.55} height={size * 0.55}
+          alt={name} width={size * 1} height={size * 1}
           onError={() => setImgFailed(true)} style={{ objectFit: "contain" }}/>
       ) : (
         <span className="font-bold text-[#484848]" style={{ fontSize: size * 0.36 }}>{initial}</span>

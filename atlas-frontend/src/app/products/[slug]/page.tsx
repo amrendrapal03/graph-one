@@ -496,6 +496,116 @@ export default function ProductDetailPage() {
 
             {/* Categories */}
             <div className="mb-8">
+              <h2 className="text-base font-bold text-[#1F2430] mb-4">
+                Categories
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {product.allCategories.map((cat: string) => (
+                  <span
+                    key={cat}
+                    className="px-3 py-1.5 bg-[#F3F4F6] text-[#6B7280] text-xs rounded-full hover:bg-[#E5E7EB] cursor-pointer transition-colors"
+                  >
+                    {cat}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Comments Section */}
+            <div id="comments" className="mb-8 scroll-mt-20">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-[#1F2430]">
+                  Discussion
+                </h2>
+                <span className="text-sm text-[#9CA3AF]">
+                  {/* Will show count when backend is connected */}
+                  0 comments
+                </span>
+              </div>
+
+              {/* Comment Input */}
+              <div className="mb-8">
+                <div className="flex gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FF5A5F] to-[#FF7A7E] flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-semibold text-sm">U</span>
+                  </div>
+                  <div className="flex-1">
+                    <textarea
+                      placeholder="Share your thoughts about this product..."
+                      className="w-full h-24 px-4 py-3 border border-[#EBEBEB] rounded-xl text-sm text-[#1F2430] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#FF5A5F] focus:ring-2 focus:ring-[#FF5A5F]/10 resize-none"
+                    />
+                    <div className="flex items-center justify-between mt-3">
+                      <div className="flex items-center gap-2">
+                        <button className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors" aria-label="Add emoji">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                            <line x1="9" y1="9" x2="9.01" y2="9"/>
+                            <line x1="15" y1="9" x2="15.01" y2="9"/>
+                          </svg>
+                        </button>
+                        <button className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors" aria-label="Add image">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                          </svg>
+                        </button>
+                      </div>
+                      <button className="px-5 py-2 bg-[#FF5A5F] text-white text-sm font-semibold rounded-full hover:bg-[#e54e53] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Post Comment
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Comments List - Empty State */}
+              <div className="text-center py-12 border border-[#EBEBEB] rounded-xl bg-[#FAFAFA]">
+                <svg className="w-12 h-12 mx-auto mb-3 text-[#D1D5DB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                <h3 className="text-base font-semibold text-[#6B7280] mb-2">
+                  No comments yet
+                </h3>
+                <p className="text-sm text-[#9CA3AF]">
+                  Be the first to share your thoughts about {product.name}
+                </p>
+              </div>
+
+              {/* Example Comment Structure (hidden by default, will show when comments exist) */}
+              <div className="hidden space-y-6">
+                {/* Single Comment */}
+                <div className="flex gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#3B82F6] to-[#60A5FA] flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-semibold text-sm">J</span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-semibold text-[#1F2430]">John Doe</span>
+                      <span className="text-xs text-[#9CA3AF]">2 hours ago</span>
+                    </div>
+                    <p className="text-sm text-[#6B7280] leading-relaxed mb-2">
+                      This is an amazing product! Really helps with my workflow.
+                    </p>
+                    <div className="flex items-center gap-4">
+                      <button className="flex items-center gap-1 text-xs text-[#6B7280] hover:text-[#FF5A5F] transition-colors">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                        </svg>
+                        <span className="font-medium">12</span>
+                      </button>
+                      <button className="text-xs text-[#6B7280] hover:text-[#FF5A5F] transition-colors font-medium">
+                        Reply
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Categories */}
+            <div className="mb-8">
               <h2 className="text-base font-bold text-[#1F2430] mb-2">
                 Categories
               </h2>

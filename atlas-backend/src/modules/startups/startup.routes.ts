@@ -1,9 +1,53 @@
 import { Hono } from 'hono'
-import { getStartup, getStartups, patchRecruiterActivity } from './startup.controller.js'
+import { zValidator } from '@hono/zod-validator'
+import { cache } from 'hono/cache'
+import { getStartup, getStartups, patchRecruiterActivity, computeStartupRankingsHandler, recordStartupPageViewHandler } from './startup.controller.js'
+import {
+  getEmergingStartupsHandler,
+  getFastestGrowingStartupsHandler,
+  getTrendingStartupsHandler,
+} from './startup-discovery.controller.js'
+import { startupDiscoveryQuerySchema } from './startup-discovery.schema.js'
 import { requireAdmin } from '../auth/admin.middleware.js'
+import type { Env } from '../../config/db.js'
+import type { PrismaClient } from '@prisma/client'
+
+type StartupRouterEnv = {
+  Bindings: Env
+  Variables: { prisma: PrismaClient }
+}
+
+const discoveryCache = cache({
+  cacheName: 'atlas-startup-discovery',
+  cacheControl: 'max-age=300',
+})
 
 // Initializing a sub-router instance
-export const startupRoutes = new Hono()
+export const startupRoutes = new Hono<StartupRouterEnv>()
+
+startupRoutes.get(
+  '/trending',
+  discoveryCache,
+  // @ts-ignore: Hono/Zod validator type mismatch
+  zValidator('query', startupDiscoveryQuerySchema),
+  getTrendingStartupsHandler,
+)
+
+startupRoutes.get(
+  '/fastest-growing',
+  discoveryCache,
+  // @ts-ignore: Hono/Zod validator type mismatch
+  zValidator('query', startupDiscoveryQuerySchema),
+  getFastestGrowingStartupsHandler,
+)
+
+startupRoutes.get(
+  '/emerging',
+  discoveryCache,
+  // @ts-ignore: Hono/Zod validator type mismatch
+  zValidator('query', startupDiscoveryQuerySchema),
+  getEmergingStartupsHandler,
+)
 
 startupRoutes.get('/', getStartups)
 startupRoutes.get('/search', async (c: any) => {
@@ -26,6 +70,8 @@ startupRoutes.get('/search', async (c: any) => {
   return c.json(results);
 });
 
+startupRoutes.post('/:slug/view', recordStartupPageViewHandler)
+
 startupRoutes.get('/:slug', getStartup)
 
 /**
@@ -34,3 +80,13 @@ startupRoutes.get('/:slug', getStartup)
  * Called by D7 scraper or recruiter login tracking.
  */
 startupRoutes.patch('/:startupId/recruiter-activity', requireAdmin, patchRecruiterActivity)
+
+export const adminStartupsApp = new Hono<StartupRouterEnv>()
+
+adminStartupsApp.use('*', requireAdmin)
+
+/**
+ * POST /api/v1/admin/startups/compute-rankings
+ * Manually triggers daily Trending / Fastest Growing / Emerging computation.
+ */
+adminStartupsApp.post('/compute-rankings', computeStartupRankingsHandler)

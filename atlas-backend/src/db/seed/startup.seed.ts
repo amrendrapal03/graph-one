@@ -27,7 +27,9 @@ async function main() {
         status: 'ACTIVE',
         dataQualityScore: 95,
         profileCompleteness: 98,
-        publishedAt: new Date()
+        trendRank: 1,
+        lastRankedAt: new Date(),
+        publishedAt: new Date(),
       },
       {
         slug: 'anthropic',
@@ -43,7 +45,9 @@ async function main() {
         status: 'ACTIVE',
         dataQualityScore: 94,
         profileCompleteness: 96,
-        publishedAt: new Date()
+        trendRank: 2,
+        lastRankedAt: new Date(),
+        publishedAt: new Date(),
       },
       {
         slug: 'perplexity',
@@ -59,7 +63,9 @@ async function main() {
         status: 'ACTIVE',
         dataQualityScore: 92,
         profileCompleteness: 95,
-        publishedAt: new Date()
+        trendRank: 3,
+        lastRankedAt: new Date(),
+        publishedAt: new Date(),
       }
     ]
   })

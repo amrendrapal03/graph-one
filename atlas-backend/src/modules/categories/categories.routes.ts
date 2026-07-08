@@ -16,7 +16,8 @@ const categoryParamSchema = z.object({
 })
 
 const categoryQuerySchema = z.object({
-  limit: z.coerce.number().default(50).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
 categoriesApp.get(

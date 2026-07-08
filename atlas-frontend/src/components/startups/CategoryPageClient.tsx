@@ -35,11 +35,7 @@ const CATEGORY_ACCENT: Record<string, string> = {
   "ai-robotics":       "#6366F1",
 };
 
-const STAGE_OPTIONS    = ["All Stages", "Seed", "Series A", "Series B", "Series C", "Series D", "Series E", "Series F", "Growth", "Bootstrapped", "Private", "Strategic"];
-const COUNTRY_OPTIONS  = ["All Locations", "USA", "UK", "Canada", "France", "Netherlands"];
-const EMPLOYEE_OPTIONS = ["All Sizes", "50+", "100+", "200+", "500+", "1,000+", "5,000+"];
-const SORT_OPTIONS     = ["Trending", "Most Funded", "Newest", "Oldest"];
-
+const SORT_OPTIONS = ["Trending", "Most Funded", "Newest", "Oldest"];
 const CARDS_PER_PAGE = 16;
 
 // ── Category icon ─────────────────────────────────────────────
@@ -199,6 +195,21 @@ export default function CategoryPageClient({
 
   // ── Only change from original: uses allStartups prop ──────
   const baseStartups = allStartups.filter(s => categories.includes(s.category));
+
+  const STAGE_OPTIONS = useMemo(() => [
+  "All Stages",
+  ...Array.from(new Set(baseStartups.map(s => s.latestRound).filter(Boolean))).sort()
+], [baseStartups]);
+
+const COUNTRY_OPTIONS = useMemo(() => [
+  "All Locations",
+  ...Array.from(new Set(baseStartups.map(s => s.hqCountry).filter(Boolean))).sort()
+], [baseStartups]);
+
+const EMPLOYEE_OPTIONS = useMemo(() => [
+  "All Sizes",
+  ...Array.from(new Set(baseStartups.map(s => s.employees).filter(Boolean))).sort()
+], [baseStartups]);
 
   const filtered = useMemo(() => {
     let r = [...baseStartups];

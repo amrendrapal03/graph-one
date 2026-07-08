@@ -10,7 +10,7 @@ interface SignalContextType {
   subCategory: string;
   setSubCategory: (cat: string) => void;
   upvoteSignal: (id: number) => void;
-  addSignal: (title: string, url: string, category: string, startupSlug: string) => void;
+  addSignal: (title: string, url: string, category: string, startupSlug: string) => Promise<void>;
   addComment: (slug: string, username: string, commentText: string) => void;
 }
 
@@ -264,7 +264,79 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
     saveNews(updated);
   };
 
-  const addSignal = (title: string, url: string, category: string, startupSlug: string) => {
+  const addSignal = async (title: string, url: string, category: string, startupSlug: string) => {
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem("sessionToken");
+    } catch (_) {}
+
+    if (!token) {
+      console.warn("Unauthenticated user submitting signal. Saving locally only.");
+      insertLocalSignal(title, url, category, startupSlug);
+      return;
+    }
+
+    try {
+      const res = await fetch("https://graph-one-api.vcscorecard.workers.dev/api/v1/news", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title,
+          canonicalUrl: url,
+          category,
+          startupSlug,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Server returned ${res.status}`);
+      }
+
+      const json = await res.json();
+      const apiItem = json.data;
+
+      if (apiItem) {
+        const id = getNumericId(apiItem.id);
+        let domain = "link";
+        try {
+          domain = new URL(url).hostname.replace('www.', '');
+        } catch (_) {}
+        const entityName = apiItem.entityLinks?.[0]?.entityName || apiItem.sourceName || "Other";
+
+        const newSignal: NewsItem = {
+          id,
+          title: apiItem.title,
+          url: apiItem.canonicalUrl || apiItem.sourceUrl || "#",
+          domain,
+          category: apiItem.tags?.[0] || category,
+          tags: apiItem.tags && apiItem.tags.length > 0 ? apiItem.tags : [entityName],
+          comments_slug: apiItem.slug || apiItem.id,
+          startup_slug: startupSlug,
+          startup_name: entityName,
+          upvotes: 1,
+          author: apiItem.author || "you",
+          time: "Just now",
+          comments_count: 0,
+          comments: [],
+          reading_time: "1. min read",
+          related_links: [],
+          summary: apiItem.summary || ""
+        };
+
+        const updated = [newSignal, ...news];
+        setNews(updated);
+        localStorage.setItem("atlas_signals_news", JSON.stringify(updated));
+      }
+    } catch (err) {
+      console.error("Failed to submit signal to backend, falling back to local:", err);
+      insertLocalSignal(title, url, category, startupSlug);
+    }
+  };
+
+  const insertLocalSignal = (title: string, url: string, category: string, startupSlug: string) => {
     let domain = "link";
     try {
       domain = new URL(url).hostname;

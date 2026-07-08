@@ -16,12 +16,20 @@ export default function SubmitPage() {
   const [url, setUrl] = useState("");
   const [category, setCategory] = useState("Models");
   const [entity, setEntity] = useState("openai");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (title && url) {
-      addSignal(title, url, category, entity);
-      router.push("/news");
+      setSubmitting(true);
+      try {
+        await addSignal(title, url, category, entity);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setSubmitting(false);
+        router.push("/news");
+      }
     }
   };
 
@@ -133,9 +141,10 @@ export default function SubmitPage() {
                     </Link>
                     <button
                       type="submit"
-                      className="bg-[#FF385C] hover:bg-[#E31C5F] text-white font-bold px-6 py-2.5 rounded-full text-xs transition-all shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                      disabled={submitting}
+                      className="bg-[#FF385C] hover:bg-[#E31C5F] text-white font-bold px-6 py-2.5 rounded-full text-xs transition-all shadow-[0_1px_2px_rgba(0,0,0,0.08)] disabled:opacity-50"
                     >
-                      Submit Signal
+                      {submitting ? "Submitting..." : "Submit Signal"}
                     </button>
                   </div>
 

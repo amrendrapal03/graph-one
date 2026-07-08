@@ -5,8 +5,9 @@ import type { UserRecord } from '../auth/repository.js';
 import { requireAuth } from '../auth/auth.middleware.js';
 import { PrismaAuthRepository } from '../auth/prisma-repository.js';
 import { AuthService } from '../auth/service.js';
-import { newsListQuerySchema } from './news.validation.js';
-import { listPublishedArticles, getArticleBySlug } from './news.service.js';
+import { newsListQuerySchema, newsSubmitSchema } from './news.validation.js';
+import { listPublishedArticles, getArticleBySlug, upsertNewsArticle } from './news.service.js';
+import { zValidator } from '@hono/zod-validator';
 import {
   VotesServiceError,
   getUpvoteState,
@@ -137,6 +138,58 @@ newsRoutes.delete('/:slug/upvote', requireAuth, async (c) => {
     }
     throw error;
   }
+});
+
+newsRoutes.post('/', requireAuth, zValidator('json', newsSubmitSchema), async (c) => {
+  const prisma = c.var.prisma;
+  const user = c.get('user');
+  const { title, canonicalUrl, summary, category, startupSlug } = c.req.valid('json');
+
+  let domain = 'User Submission';
+  try {
+    domain = new URL(canonicalUrl).hostname.replace('www.', '');
+  } catch (_) {}
+
+  const relatedEntities: any[] = [];
+  if (startupSlug) {
+    const startup = await prisma.startup.findUnique({
+      where: { slug: startupSlug },
+      select: { id: true, name: true },
+    });
+    if (startup) {
+      relatedEntities.push({
+        entityType: 'STARTUP',
+        entityId: startup.id,
+        entityName: startup.name,
+      });
+    } else {
+      const name = startupSlug.charAt(0).toUpperCase() + startupSlug.slice(1);
+      relatedEntities.push({
+        entityType: 'STARTUP',
+        entityName: name,
+      });
+    }
+  }
+
+  const author = user.name || user.email || 'user';
+  const article = await upsertNewsArticle(prisma, {
+    title,
+    summary: summary || '',
+    canonicalUrl,
+    imageUrl: undefined,
+    sourceName: domain,
+    sourceUrl: canonicalUrl,
+    author,
+    publishedAt: new Date().toISOString(),
+    collectedAt: new Date().toISOString(),
+    language: 'en',
+    tags: category ? [category] : [],
+    relevanceScore: 1.0,
+    confidenceScore: 1.0,
+    relatedEntities,
+  });
+
+  return c.json({ success: true, data: article }, 201);
 });
 
 export { newsRoutes };

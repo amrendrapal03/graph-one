@@ -41,3 +41,14 @@ export const newsUpsertInputSchema = z.object({
 });
 
 export type NewsUpsertInput = z.infer<typeof newsUpsertInputSchema>;
+
+export const newsSubmitSchema = z.object({
+  title: z.string().min(1).max(500),
+  canonicalUrl: z.string().url(),
+  summary: z.string().max(2000).optional(),
+  category: z.string().optional(),
+  startupSlug: z.string().min(1).optional(),
+});
+
+export type NewsSubmitInput = z.infer<typeof newsSubmitSchema>;
+

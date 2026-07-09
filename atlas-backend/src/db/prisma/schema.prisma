@@ -46,7 +46,7 @@ model Startup {
   categories            Category[] @relation("StartupCategories")
   jobs                  Job[]
   products              Product[]
-
+  watchers WatchlistStartup[]
   // Company profile additions
   verified        Boolean                @default(false)
   socialX         String?
@@ -329,6 +329,8 @@ model User {
   comments            NewsComment[]
   newsVotes           NewsArticleVote[]
   savedJobs           SavedJob[]
+  watchlistStartups WatchlistStartup[]
+  savedInvestors    SavedInvestor[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -775,6 +777,7 @@ model Investor {
   publishedAt         DateTime?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
+  savedBy SavedInvestor[]
 
   hqLocation            Location?            @relation(fields: [hqLocationId], references: [id])
   portfolioEntries      InvestorPortfolio[]
@@ -1270,4 +1273,34 @@ model StartupMetricsSnapshot {
 
   @@index([startupId, metric, capturedAt])
   @@map("startup_metrics_snapshots")
+}
+
+model WatchlistStartup {
+  id        String   @id @default(cuid())
+  userId    String
+  startupId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startup Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, startupId])
+  @@index([userId])
+  @@index([startupId])
+  @@map("watchlist_startups")
+}
+
+model SavedInvestor {
+  id         String   @id @default(cuid())
+  userId     String
+  investorId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  investor Investor @relation(fields: [investorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, investorId])
+  @@index([userId])
+  @@index([investorId])
+  @@map("saved_investors")
 }

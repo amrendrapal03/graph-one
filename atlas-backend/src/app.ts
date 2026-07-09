@@ -24,6 +24,7 @@ import { companyProfileRoutes } from './modules/company-profile/company-profile.
 import { trendingStartupsRoute } from './routes/homepage/trending-startups.route.js'
 import { fundingRoundsRoute } from './routes/homepage/funding-rounds.route.js'
 import { foundersRoute } from './routes/homepage/founders.route.js'
+import { watchlistRouter } from './modules/watchlist/watchlist.router.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -122,6 +123,7 @@ app.route('/api/v1/companies', companyProfileRoutes)
 app.route('/api/v1/homepage/trending-startups', trendingStartupsRoute)
 app.route('/api/v1/homepage/funding-rounds', fundingRoundsRoute)
 app.route('/api/v1/homepage/founders', foundersRoute)
+app.route('/api/v1/watchlist', watchlistRouter)
 
 
 export { app }

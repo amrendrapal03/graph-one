@@ -190,12 +190,21 @@ function isPlaceholderProduct(api: ApiProduct): boolean {
   return false;
 }
 
+export type ApiProductPage = {
+  items: ApiProduct[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+};
+
 // ── Client-side cache (avoids redundant API calls) ───────────
 const CACHE_TTL = 60_000; // 60 seconds
 
 type CacheEntry<T> = { data: T; timestamp: number };
 
-const listCache: { entry: CacheEntry<ApiProduct[]> | null } = { entry: null };
+// Keyed by `${page}-${limit}` so each page of the real dataset caches independently.
+const listCache = new Map<string, CacheEntry<ApiProductPage>>();
 const detailCache = new Map<string, CacheEntry<ApiProduct>>();
 
 function isExpired<T>(entry: CacheEntry<T> | null | undefined): boolean {
@@ -284,38 +293,116 @@ export function mapApiToDetail(api: ApiProduct, dummy?: Partial<ProductDetail>):
   };
 }
 
-// ── Fetch the product list from the API (null on failure) ─────
-export async function fetchApiProducts(): Promise<ApiProduct[] | null> {
-  // Return cached data if still fresh
-  if (!isExpired(listCache.entry)) {
-    return listCache.entry!.data;
+// ── Fetch one page of products from the API (null on failure) ──
+// The backend now holds 500+ products across many pages — this fetches a
+// single page (default 30/page) so callers can page through the full set.
+export async function fetchApiProductsPage(
+  page = 1,
+  limit = 30,
+): Promise<ApiProductPage | null> {
+  const cacheKey = `${page}-${limit}`;
+  const cached = listCache.get(cacheKey);
+  if (!isExpired(cached)) {
+    return cached!.data;
   }
 
   try {
-    const res = await fetch(`${API_BASE}/products?limit=30`);
+    const res = await fetch(`${API_BASE}/products?page=${page}&limit=${limit}`);
     if (!res.ok) {
       console.warn(`[fetchProducts] API returned ${res.status} — using dummy data`);
-      return listCache.entry?.data ?? null;
+      return cached?.data ?? null;
     }
     const json = await res.json();
-    const records = json.data ?? [];
-    if (!Array.isArray(records) || records.length === 0) {
-      console.warn("[fetchProducts] API returned empty — using dummy data");
-      return null;
-    }
-    // Filter out placeholder/junk products that haven't been cleaned yet
-    const cleaned = records.filter((p: ApiProduct) => !isPlaceholderProduct(p));
-    const result = cleaned.length > 0 ? (cleaned as ApiProduct[]) : null;
+    const records = (json.data ?? []) as ApiProduct[];
+    const pagination = json.pagination ?? { page, limit, total: records.length, pages: 1 };
 
-    // Cache the result
-    if (result) {
-      listCache.entry = { data: result, timestamp: Date.now() };
-    }
+    // Filter out placeholder/junk products that haven't been cleaned yet
+    const cleaned = records.filter((p) => !isPlaceholderProduct(p));
+
+    const result: ApiProductPage = {
+      items: cleaned,
+      total: pagination.total ?? cleaned.length,
+      page: pagination.page ?? page,
+      limit: pagination.limit ?? limit,
+      pages: pagination.pages ?? 1,
+    };
+
+    listCache.set(cacheKey, { data: result, timestamp: Date.now() });
     return result;
   } catch (err) {
     console.warn("[fetchProducts] Fetch failed — using dummy data", err);
-    // Return stale cache if available
-    return listCache.entry?.data ?? null;
+    return cached?.data ?? null;
+  }
+}
+
+// ── Fetch the first page of products (kept for backward compatibility) ──
+export async function fetchApiProducts(): Promise<ApiProduct[] | null> {
+  const result = await fetchApiProductsPage(1, 30);
+  if (!result || result.items.length === 0) return null;
+  return result.items;
+}
+
+// ── Search across the full backend dataset (not just already-loaded pages) ──
+// The /products listing endpoint doesn't support a `q` filter on the live
+// API yet, so we use the dedicated GET /search?q=... endpoint instead. It
+// returns lightweight rows (id, name, slug, description, category) — we
+// map those directly into cards so the search bar can find any of the
+// 500+ ingested products, not just the ones already loaded into memory.
+type SearchRow = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  category?: string | null;
+};
+
+const searchCache = new Map<string, CacheEntry<SearchRow[]>>();
+
+function mapSearchRowToCard(row: SearchRow): ProductCard {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description ?? "",
+    tagline: row.description ?? "",
+    category: row.category ?? "",
+    categories: row.category ? [row.category] : [],
+    badge: "",
+    likesCount: 0,
+    commentsCount: 0,
+    likes: synthLikes(row.slug),
+    comments: synthComments(row.slug),
+    domain: "",
+    logoUrl: undefined,
+    launchDate: null,
+  };
+}
+
+export async function fetchApiProductsSearch(query: string): Promise<ProductCard[] | null> {
+  const q = query.trim();
+  if (q.length < 2) return null;
+
+  const cacheKey = q.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (!isExpired(cached)) {
+    return cached!.data.map(mapSearchRowToCard);
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`);
+    if (!res.ok) {
+      console.warn(`[fetchProducts] Search API returned ${res.status} for "${q}"`);
+      return cached?.data.map(mapSearchRowToCard) ?? null;
+    }
+    const json = await res.json();
+    const rows = (json.products ?? []) as SearchRow[];
+    if (rows.length === 0) return null;
+
+    searchCache.set(cacheKey, { data: rows, timestamp: Date.now() });
+    return rows.map(mapSearchRowToCard);
+  } catch (err) {
+    console.warn(`[fetchProducts] Search fetch failed for "${q}"`, err);
+    return cached?.data.map(mapSearchRowToCard) ?? null;
   }
 }
 

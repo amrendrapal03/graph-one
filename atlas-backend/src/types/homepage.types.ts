@@ -61,3 +61,99 @@ export type HomepageFounder = {
   } | null
   startupCount: number
 }
+
+export type HomepageProduct = {
+  id: string
+  slug: string
+  name: string
+  logoUrl?: string | null
+  description?: string | null
+  category?: string | null
+  displayCategory?: string | null
+  pricingModel?: string | null
+  heatRank: number
+  trendingRank: number | null
+  savesCount: number
+  likesCount: number
+  commentsCount: number
+  lastRankedAt: string | null
+  startup: {
+    id: string
+    name: string
+    slug: string
+    logoUrl?: string | null
+  }
+}
+
+export type HomepageInvestor = {
+  id: string
+  slug: string
+  name: string
+  logoUrl?: string | null
+  investorType: string
+  websiteUrl?: string | null
+  portfolioCount: number
+  topInvestorRank: number
+  lastRankedAt: string | null
+  hqLocation?: {
+    city?: string | null
+    country?: string | null
+    region?: string | null
+  } | null
+}
+
+export type HomepageNews = {
+  id: string
+  slug: string
+  title: string
+  summary?: string | null
+  imageUrl?: string | null
+  sourceName: string
+  sourceUrl: string
+  publishedAt: string | null
+  upvoteCount: number
+  tags: string[]
+  isFeatured: boolean
+}
+
+export type HomepageJob = {
+  id: string
+  slug: string
+  title: string
+  roleFamily?: string | null
+  seniority?: string | null
+  department?: string | null
+  jobType?: string | null
+  isRemote: boolean
+  postedAt: string
+  salaryMinUsd?: number | null
+  salaryMaxUsd?: number | null
+  isTrending: boolean
+  isNew: boolean
+  startup: {
+    id: string
+    name: string
+    slug: string
+    logoUrl?: string | null
+  }
+  location?: {
+    city?: string | null
+    country?: string | null
+  } | null
+}
+
+export type HomepagePaper = {
+  id: string
+  title: string
+  description: string
+  publishedAt: string
+  type: string
+  url: string
+  iconColor?: string | null
+  startup: {
+    id: string
+    name: string
+    slug: string
+    logoUrl?: string | null
+  }
+}

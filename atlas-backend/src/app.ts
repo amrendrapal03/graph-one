@@ -15,6 +15,7 @@ import { founderRoutes } from './modules/founder/founder.routes.js'
 import { startupRoutes } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 import { buildUsersModule } from './modules/users/index.js'
+import { buildAlertsModule } from './modules/alerts/index.js'
 import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp, adminJobsApp } from './modules/jobs/jobs.routes.js'
 import { adminProductApp, productApp } from './modules/products/product.routes.js'
@@ -98,6 +99,7 @@ app.get('/health', async (c) => {
 // Feature routes
 app.route('/api/v1/auth', buildAuthModule())
 app.route('/api/v1/users', buildUsersModule())
+app.route('/api/v1/alerts', buildAlertsModule())
 app.route('/api/v1/news', newsRoutes)
 app.route('/api/v1/news', commentsRoutes)
 app.route('/api/v1/newsletter', newsletterRoutes)

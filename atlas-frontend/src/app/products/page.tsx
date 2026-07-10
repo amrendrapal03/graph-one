@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Footer from "@/components/layout/Footer";
-import { fetchApiProducts, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
+import { fetchApiProductsPage, fetchApiProductsSearch, mapApiToCard, type ProductCard } from "@/data/fetchProducts";
 
 // Brand icon backgrounds
 const ICON_BG: Record<string, string> = {
@@ -290,29 +290,62 @@ export default function ProductsPage() {
   const [searchResults, setSearchResults] = useState<ProductCard[] | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Backend pagination bookkeeping — the API now holds 500+ products across
+  // many pages, so we page through it instead of only ever loading page 1.
+  const [apiPage, setApiPage] = useState(1);
+  const [apiPages, setApiPages] = useState(1);
+  // Real total product count reported by the backend (e.g. 525) — used for
+  // the "Total Products" stat card, since `products.length` only reflects
+  // how many have been fetched into memory so far, not the true dataset size.
+  const [apiTotal, setApiTotal] = useState<number | null>(null);
+  const PAGE_SIZE = 30;
+
   // Fetch live products from the backend; fall back to dummy data on failure.
   useEffect(() => {
     let active = true;
     (async () => {
-      const apiProducts = await fetchApiProducts();
-      if (!active || !apiProducts) return;
+      const result = await fetchApiProductsPage(1, PAGE_SIZE);
+      if (!active || !result || result.items.length === 0) return;
 
       // Overlay API data on matching dummy records (keeps curated likes/comments).
       const dummyBySlug = new Map(fallbackProducts.map((p) => [p.slug, p]));
-      const mapped = apiProducts.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
+      const mapped = result.items.map((api) => mapApiToCard(api, dummyBySlug.get(api.slug)));
 
       // Keep dummy-only products that the API doesn't have yet, so the page stays full.
-      const apiSlugs = new Set(apiProducts.map((a) => a.slug));
+      const apiSlugs = new Set(result.items.map((a) => a.slug));
       const dummyOnly = fallbackProducts.filter((p) => !apiSlugs.has(p.slug));
 
       setProducts([...mapped, ...dummyOnly]);
+      setApiPage(result.page);
+      setApiPages(result.pages);
+      setApiTotal(result.total);
     })();
     return () => {
       active = false;
     };
   }, []);
 
+  // Fetch the next page of real products from the backend and merge them in.
+  const loadNextApiPage = async () => {
+    if (apiPage >= apiPages) return;
+    const nextPage = apiPage + 1;
+    const result = await fetchApiProductsPage(nextPage, PAGE_SIZE);
+    if (!result || result.items.length === 0) return;
+
+    setProducts((prev) => {
+      const existingSlugs = new Set(prev.map((p) => p.slug));
+      const newCards = result.items
+        .filter((api) => !existingSlugs.has(api.slug))
+        .map((api) => mapApiToCard(api));
+      return [...prev, ...newCards];
+    });
+    setApiPage(result.page);
+  };
+
   // Backend full-text search with debouncing (300ms).
+  // Searches the entire dataset via GET /products?q=... instead of only the
+  // handful of pages already loaded into `products` state, so a match on
+  // page 140 of 175 is still found.
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
 
@@ -324,16 +357,23 @@ export default function ProductsPage() {
     }
 
     setSearchLoading(true);
-    searchTimer.current = setTimeout(() => {
-      // Client-side search filtering
-      const lower = q.toLowerCase();
-      const filtered = products.filter(
-        (p) =>
-          p.name.toLowerCase().includes(lower) ||
-          p.description.toLowerCase().includes(lower) ||
-          p.category.toLowerCase().includes(lower)
-      );
-      setSearchResults(filtered.length > 0 ? filtered : null);
+    searchTimer.current = setTimeout(async () => {
+      const cards = await fetchApiProductsSearch(q);
+
+      if (cards && cards.length > 0) {
+        setSearchResults(cards);
+      } else {
+        // Fall back to filtering whatever's already loaded (e.g. API down,
+        // or matches only exist among dummy/fallback products).
+        const lower = q.toLowerCase();
+        const filtered = products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(lower) ||
+            p.description.toLowerCase().includes(lower) ||
+            p.category.toLowerCase().includes(lower)
+        );
+        setSearchResults(filtered.length > 0 ? filtered : null);
+      }
       setSearchLoading(false);
     }, 300);
 
@@ -436,14 +476,20 @@ export default function ProductsPage() {
 
   // Paginated slice
   const visibleProducts = filteredProducts.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredProducts.length;
+  const hasMore = visibleCount < filteredProducts.length || apiPage < apiPages;
 
-  const handleLoadMore = () => {
+  const handleLoadMore = async () => {
     setLoadingMore(true);
-    setTimeout(() => {
+    try {
+      // If we're about to run out of already-loaded products, pull the next
+      // page from the backend first so "load more" keeps working past 30/60/90...
+      if (visibleCount + 20 >= products.length && apiPage < apiPages) {
+        await loadNextApiPage();
+      }
       setVisibleCount((prev) => prev + 20);
+    } finally {
       setLoadingMore(false);
-    }, 300);
+    }
   };
 
   return (
@@ -559,7 +605,7 @@ export default function ProductsPage() {
                         </div>
                       </div>
                       <div className="text-[10px] font-bold text-white/80 mb-1 uppercase tracking-widest">Total Products</div>
-                      <div className="text-[36px] font-black text-white leading-none mb-2 group-hover:scale-110 transition-transform duration-300">{products.length}</div>
+                      <div className="text-[36px] font-black text-white leading-none mb-2 group-hover:scale-110 transition-transform duration-300">{(apiTotal ?? products.length).toLocaleString()}</div>
                       <div className="flex items-center gap-1.5 px-2 py-1 bg-white/20 backdrop-blur-sm rounded-full w-fit">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
@@ -763,8 +809,8 @@ export default function ProductsPage() {
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      {/* Name + description */}
-                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 mb-1 sm:mb-1.5">
+                      {/* Name + description (description stacked below name) */}
+                      <div className="flex flex-col gap-0.5 mb-1 sm:mb-1.5">
                         <span className="gp-name text-[15px] sm:text-[16px] font-semibold text-[#15161A] leading-tight">{product.name}</span>
                         <span className="text-[13px] sm:text-[14px] text-[#6B6F7B] font-normal leading-snug line-clamp-1">{product.description}</span>
                       </div>

@@ -2,6 +2,7 @@
 
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
+import Footer from "@/components/layout/Footer";
 import { FundingPage } from "@/components/funding/FundingPage";
 
 export default function Page() {
@@ -13,6 +14,7 @@ export default function Page() {
       <div className="lg:pl-[250px] pt-[52px]">
         <FundingPage />
       </div>
+      <Footer />
     </div>
   );
 }

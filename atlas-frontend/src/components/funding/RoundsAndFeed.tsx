@@ -1,32 +1,26 @@
 import Link from "next/link";
-import Image from "next/image";
+import { useState } from "react";
 import {
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { BrandAmazon, BrandIconiq, BrandMicrosoft, BrandNEA, BrandThrive } from "./icons";
-import BrandAnthropic from "@/assets/icons/anthropic.webp";
-import BrandCursor from "@/assets/icons/cursor.webp"
-import BrandElevenLabs from "@/assets/icons/elevenlabs.png";
-import BrandOpenAI from "@/assets/icons/openai.png";
-import BrandLovable from "@/assets/icons/lovable.webp";
-import BrandPerplexity from "@/assets/icons/perplexity.png";
-import BrandSynthesia from "@/assets/icons/synthesia.png";
-import BrandHarvey from "@/assets/icons/Harvey.webp";
 export function RoundsAndFeed() {
   const rounds = [
-    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", lead: <BrandMicrosoft /> , logo: BrandOpenAI },
-    { name: "Anthropic", amt: "$4B", series: "Series E", date: "Mar 2025", lead: <BrandAmazon />, logo: BrandAnthropic },
-    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive /> , logo: BrandCursor },
-    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA /> , logo: BrandPerplexity },
-    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq /> , logo: BrandElevenLabs },
+    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", lead: <BrandMicrosoft /> , website: "https://openai.com" },
+    { name: "Anthropic", amt: "$4B", series: "Series E", date: "Mar 2025", lead: <BrandAmazon />, website: "https://anthropic.com" },
+    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive /> , website: "https://cursor.com" },
+    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA /> , website: "https://perplexity.ai" },
+    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq /> , website: "https://elevenlabs.io" },
   ];
   const feed = [
-    { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", color: "#0B0B0F", mark: BrandCursor },
-    { name: "Anthropic", text: "$4B Series E", sub: "Amazon led the round", time: "4h", color: "#E8D9C9", mark: BrandAnthropic },
-    { name: "Lovable", text: "$45M Series A", sub: "Accel led the round", time: "6h", color: "#FF5A4E", mark: BrandLovable },
-    { name: "Harvey", text: "$300M Series D", sub: "Sequoia led the round", time: "8h", color: "#1A2E2A", mark: BrandHarvey },
-    { name: "Synthesia", text: "$180M Series C", sub: "NEA led the round", time: "10h", color: "#0B0B0F", mark: BrandSynthesia },
+    { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", color: "#0B0B0F", website: "https://cursor.com" },
+    { name: "Anthropic", text: "$4B Series E", sub: "Amazon led the round", time: "4h", color: "#E8D9C9", website: "https://anthropic.com" },
+    { name: "Lovable", text: "$45M Series A", sub: "Accel led the round", time: "6h", color: "#FF5A4E", website: "https://lovable.dev" },
+    { name: "Harvey", text: "$300M Series D", sub: "Sequoia led the round", time: "8h", color: "#1A2E2A", website: "https://www.harvey.ai/" },
+    { name: "Synthesia", text: "$180M Series C", sub: "NEA led the round", time: "10h", color: "#0B0B0F", website: "https://synthesia.io" },
   ];
+  const [logoFailed, setLogoFailed] = useState(false);
+  
   return (
     <section className="mt-6 w-full max-w-full overflow-hidden grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_340px]">
       {/* Biggest funding rounds */}
@@ -78,13 +72,20 @@ export function RoundsAndFeed() {
                 <div
                   className="relative mb-5 h-10 w-10 rounded-[12px]"
                 >
-                  <Image
-                    src={r.logo}
+                 {!logoFailed ? (
+                  <img
+                    src={`https://www.google.com/s2/favicons?sz=64&domain=${r.website}`}
                     alt={r.name}
-                    fill
-                    sizes="40px"
-                    className="object-contain p-1"
+                    width={40}
+                    height={40}
+                    onError={() => setLogoFailed(true)}
+                    style={{ objectFit: "contain" }}
                   />
+                ) : (
+                  <span className="text-sm font-bold">
+                    {r.name[0]}
+                  </span>
+                )}
                 </div>
               </div>
 
@@ -154,13 +155,20 @@ export function RoundsAndFeed() {
                   <div
                     className="relative mb-4 h-10 w-10 rounded-[10px]"
                   >
-                    <Image
-                      src={r.logo}
-                      alt={r.name}
-                      fill
-                      sizes="40px"
-                      className="object-contain p-1"
-                    />
+                     {!logoFailed ? (
+                      <img
+                        src={`https://www.google.com/s2/favicons?sz=64&domain=${r.website}`}
+                        alt={r.name}
+                        width={40}
+                        height={40}
+                        onError={() => setLogoFailed(true)}
+                        style={{ objectFit: "contain" }}
+                      />
+                    ) : (
+                      <span className="text-sm font-bold">
+                        {r.name[0]}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -303,13 +311,20 @@ export function RoundsAndFeed() {
               <div
                 className="relative h-7 w-7 shrink-0 rounded-lg"
               >
-                <Image
-                  src={f.mark}
-                  alt={f.name}
-                  fill
-                  sizes="28px"
-                  className="object-contain p-[4px] rounded-[8px]"
-                />
+                 {!logoFailed ? (
+                  <img
+                    src={`https://www.google.com/s2/favicons?sz=64&domain=${f.website}`}
+                    alt={f.name}
+                    width={40}
+                    height={40}
+                    onError={() => setLogoFailed(true)}
+                    style={{ objectFit: "contain" }}
+                  />
+                ) : (
+                  <span className="text-sm font-bold">
+                    {f.name[0]}
+                  </span>
+                )}
               </div>
 
               {/* Content */}

@@ -17,7 +17,7 @@ export default {
     ctx.waitUntil(
       (async () => {
         try {
-          if (event.cron === '0 * * * *') {
+          if (event.cron === '0 3 * * *') {
             await RankingCronService.run(prisma)
           }
 

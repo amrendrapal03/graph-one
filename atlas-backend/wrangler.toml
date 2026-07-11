@@ -6,6 +6,6 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 NODE_ENV = "production"
 
-# Hourly homepage rankings; daily metrics snapshot (00:00 UTC); startup discovery (06:00 UTC)
+# Daily homepage rankings (03:00 UTC); daily metrics snapshot (00:00 UTC); startup discovery (06:00 UTC)
 [triggers]
-crons = ["0 * * * *", "0 0 * * *", "0 6 * * *"]
+crons = ["0 3 * * *", "0 0 * * *", "0 6 * * *"]

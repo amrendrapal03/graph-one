@@ -7,6 +7,99 @@ export type Founder = {
   verified: boolean;
 };
 
+// ── Hero Section ──────────────────────────────────────────────
+export type HeroOrbCard = {
+  website: string;
+  label: string;
+  slug: string;
+  delay: string;
+  style: React.CSSProperties;
+  size?: number;
+};
+
+export type HeroSearchPill = {
+  name: string;
+  website: string;
+  label: string;
+};
+
+export const HERO_ORB_CARDS: HeroOrbCard[] = [
+  { website: "openai.com",      label: "OpenAI",     slug: "openai",     size: 82, delay: "0s",   style: { left: 139, top: -5 } },
+  { website: "cursor.com",      label: "Cursor",     slug: "cursor",     size: 82, delay: "0.5s", style: { right: -5, top: 115 } },
+  { website: "perplexity.ai",   label: "Perplexity", slug: "perplexity", size: 82, delay: "1s",   style: { right: 20, bottom: 20 } },
+  { website: "midjourney.com",  label: "Midjourney", slug: "midjourney", size: 82, delay: "1.5s", style: { left: 20, bottom: 20 } },
+  { website: "anthropic.com",   label: "Anthropic",  slug: "anthropic",  size: 82, delay: "2s",   style: { left: -5, top: 105 } },
+];
+
+export const HERO_SEARCH_PILLS: HeroSearchPill[] = [
+  { name: "databricks", website: "databricks.com", label: "Databricks" },
+  { name: "notion",     website: "notion.so",      label: "Notion"     },
+  { name: "pinecone",   website: "pinecone.io",    label: "Pinecone"   },
+  { name: "weaviate",   website: "weaviate.io",    label: "Weaviate"   },
+  { name: "langchain",  website: "langchain.com",  label: "LangChain"  },
+];
+
+// ── Stats Section ─────────────────────────────────────────────
+export type Stat = {
+  value: string;
+  label: string;
+  growth: string;
+  color: string;
+  iconPath: string; // SVG path(s) as a string — we pick icon by id
+  iconType: "building" | "person" | "trending" | "dollar" | "news" | "globe";
+};
+
+export const HOMEPAGE_STATS: Stat[] = [
+  {
+    value: "32,480+",
+    label: "AI Companies",
+    growth: "+2.7% this month",
+    color: "#FF5A5F",
+    iconPath: "",
+    iconType: "building",
+  },
+  {
+    value: "8,920+",
+    label: "Founders",
+    growth: "+3.1% this month",
+    color: "#3B82F6",
+    iconPath: "",
+    iconType: "person",
+  },
+  {
+    value: "6,210+",
+    label: "Investors",
+    growth: "+8.0% this month",
+    color: "#10B981",
+    iconPath: "",
+    iconType: "trending",
+  },
+  {
+    value: "$202B+",
+    label: "Funding Tracked",
+    growth: "+75% YoY 2025",
+    color: "#F59E0B",
+    iconPath: "",
+    iconType: "dollar",
+  },
+  {
+    value: "18,240+",
+    label: "News & Updates",
+    growth: "+4.2% this month",
+    color: "#8B5CF6",
+    iconPath: "",
+    iconType: "news",
+  },
+  {
+    value: "98",
+    label: "Countries Covered",
+    growth: "Global reach",
+    color: "#0EA5E9",
+    iconPath: "",
+    iconType: "globe",
+  },
+];
+
 export const FOUNDERS_SPOTLIGHT: Founder[] = [
   {
     id: "sam-altman", name: "Sam Altman", role: "Co-founder & CEO",
@@ -78,20 +171,26 @@ export type Product = {
   description: string; category: string;
   categoryColor: string; logoBg: string;
   logoColor: string; logoInitial: string;
+  isHottest?: boolean;
+  hottestRank?: number;
 };
 
 export const TOP_PRODUCTS: Product[] = [
-  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",       companySlug: "openai",       website: "chat.openai.com",   description: "Advanced reasoning, natural conversations, and real-time information.",  category: "Chat",          categoryColor: "#3B82F6", logoBg: "#000000", logoColor: "#fff", logoInitial: "C" },
-  { id: "claude",      name: "Claude 3.5",     company: "Anthropic",    companySlug: "anthropic",    website: "claude.ai",         description: "State-of-the-art model for complex tasks and long context understanding.", category: "Chat",          categoryColor: "#FF5A5F", logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C" },
-  { id: "midjourney", name: "Midjourney", company: "Midjourney", companySlug: "midjourney", website: "midjourney.com", description: "Create stunning, artistic images from simple text descriptions.", category: "Image", categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "M" },
-  { id: "gemini",      name: "Gemini 1.5 Pro", company: "Google",       companySlug: "deepmind",     website: "gemini.google.com", description: "Multimodal AI for deep reasoning across text, code, image and video.",   category: "Multimodal",    categoryColor: "#4285F4", logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G" },
-  { id: "sora",        name: "Sora",           company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate realistic videos from text with advanced motion understanding.", category: "Video",         categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "S" },
-  { id: "dalle3",      name: "DALL·E 3",       company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate high-quality images with incredible detail and creativity.",     category: "Image",         categoryColor: "#10B981", logoBg: "#000000", logoColor: "#fff", logoInitial: "D" },
-  { id: "copilot2",    name: "GitHub Copilot", company: "GitHub",       companySlug: "github",       website: "github.com",        description: "AI pair programmer that helps you code smarter, not harder.",             category: "Code",          categoryColor: "#22C55E", logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" },
-  { id: "elevenlabs-p",name: "ElevenLabs",     company: "ElevenLabs",   companySlug: "elevenlabs",   website: "elevenlabs.io",     description: "Generate lifelike AI voices for speech, dubbing, and voiceovers.",       category: "Voice",         categoryColor: "#F59E0B", logoBg: "#000000", logoColor: "#fff", logoInitial: "E" },
-  { id: "runway-gen3", name: "Runway Gen-3",   company: "Runway",       companySlug: "runway",       website: "runwayml.com",      description: "Next-gen video generation and editing with powerful AI tools.",           category: "Video",         categoryColor: "#EC4899", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R" },
-  { id: "perplexity-p",name: "Perplexity AI",  company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",     description: "AI-powered search that gives you accurate answers with sources.",         category: "Search",        categoryColor: "#0EA5E9", logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P" },
+  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",       companySlug: "openai",       website: "chat.openai.com",   description: "Advanced reasoning, natural conversations, and real-time information.",  category: "Chat",          categoryColor: "#3B82F6", logoBg: "#000000", logoColor: "#fff", logoInitial: "C", hottestRank: 1,  isHottest: true, },
+  { id: "claude",      name: "Claude 3.5",     company: "Anthropic",    companySlug: "anthropic",    website: "claude.ai",         description: "State-of-the-art model for complex tasks and long context understanding.", category: "Chat",          categoryColor: "#FF5A5F", logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C",hottestRank: 2,  isHottest: true, },
+  { id: "midjourney", name: "Midjourney", company: "Midjourney", companySlug: "midjourney", website: "midjourney.com", description: "Create stunning, artistic images from simple text descriptions.", category: "Image", categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "M",hottestRank: 3,  isHottest: true, },
+  { id: "gemini",      name: "Gemini 1.5 Pro", company: "Google",       companySlug: "deepmind",     website: "gemini.google.com", description: "Multimodal AI for deep reasoning across text, code, image and video.",   category: "Multimodal",    categoryColor: "#4285F4", logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G",hottestRank: 4,  isHottest: true, },
+  { id: "sora",        name: "Sora",           company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate realistic videos from text with advanced motion understanding.", category: "Video",         categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "S",hottestRank: 5,  isHottest: true, },
+  { id: "dalle3",      name: "DALL·E 3",       company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate high-quality images with incredible detail and creativity.",     category: "Image",         categoryColor: "#10B981", logoBg: "#000000", logoColor: "#fff", logoInitial: "D",hottestRank: 6,  isHottest: true, },
+  { id: "copilot2",    name: "GitHub Copilot", company: "GitHub",       companySlug: "github",       website: "github.com",        description: "AI pair programmer that helps you code smarter, not harder.",             category: "Code",          categoryColor: "#22C55E", logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" ,hottestRank: 7,  isHottest: true,},
+  { id: "elevenlabs-p",name: "ElevenLabs",     company: "ElevenLabs",   companySlug: "elevenlabs",   website: "elevenlabs.io",     description: "Generate lifelike AI voices for speech, dubbing, and voiceovers.",       category: "Voice",         categoryColor: "#F59E0B", logoBg: "#000000", logoColor: "#fff", logoInitial: "E",hottestRank: 8,  isHottest: true, },
+  { id: "runway-gen3", name: "Runway Gen-3",   company: "Runway",       companySlug: "runway",       website: "runwayml.com",      description: "Next-gen video generation and editing with powerful AI tools.",           category: "Video",         categoryColor: "#EC4899", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R",hottestRank: 9,  isHottest: true, },
+  { id: "perplexity-p",name: "Perplexity AI",  company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",     description: "AI-powered search that gives you accurate answers with sources.",         category: "Search",        categoryColor: "#0EA5E9", logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P",hottestRank: 10, isHottest: true,  },
 ];
+
+export const HOTTEST_PRODUCTS = TOP_PRODUCTS
+  .filter(p => p.isHottest)
+  .sort((a, b) => (a.hottestRank ?? 99) - (b.hottestRank ?? 99));
 
 // ── Investors ─────────────────────────────────────────────────
 export type Investor = {
@@ -101,7 +200,6 @@ export type Investor = {
   logoBg: string; logoColor: string;
   logoInitial: string; website: string;
   notable: string;
-  cardGradient: string;
   portfolio: { name: string; domain: string }[];
 };
 
@@ -111,7 +209,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$85B+", aiInvestments: 156, portfolioCompanies: 156, totalRaised: "$18B+",
     logoBg: "#111111", logoColor: "#fff", logoInitial: "S",
     website: "sequoiacap.com", notable: "OpenAI, Harvey, Hugging Face",
-    cardGradient: "linear-gradient(145deg, #052E16 0%, #14532D 60%, #083B20 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "Stripe", domain: "stripe.com" },
       { name: "NVIDIA", domain: "nvidia.com" }, { name: "Discord", domain: "discord.com" },
@@ -122,7 +219,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$90B+", aiInvestments: 212, portfolioCompanies: 212, totalRaised: "$21.8B+",
     logoBg: "#000000", logoColor: "#fff", logoInitial: "A",
     website: "a16z.com", notable: "OpenAI, Anthropic, Mistral",
-    cardGradient: "linear-gradient(145deg, #050D1A 0%, #0F2444 60%, #071530 100%)",
     portfolio: [
       { name: "Anthropic", domain: "anthropic.com" }, { name: "Airbnb", domain: "airbnb.com" },
       { name: "Notion", domain: "notion.so" }, { name: "Pinterest", domain: "pinterest.com" },
@@ -133,7 +229,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$8B+", aiInvestments: 4812, portfolioCompanies: 4812, totalRaised: "$8B+",
     logoBg: "#E55A00", logoColor: "#fff", logoInitial: "Y",
     website: "ycombinator.com", notable: "OpenAI, Stripe, Airbnb",
-    cardGradient: "linear-gradient(145deg, #7C2500 0%, #C43D00 50%, #E55A00 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "GitHub", domain: "github.com" },
       { name: "Brex", domain: "brex.com" }, { name: "Rippling", domain: "rippling.com" },
@@ -144,7 +239,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$3.6B+", aiInvestments: 87, portfolioCompanies: 87, totalRaised: "$3.6B+",
     logoBg: "#0D1E36", logoColor: "#fff", logoInitial: "G",
     website: "gv.com", notable: "Waymo, Character.AI, Figma",
-    cardGradient: "linear-gradient(145deg, #040810 0%, #0D1E36 55%, #081526 100%)",
     portfolio: [
       { name: "Waymo", domain: "waymo.com" }, { name: "Character.AI", domain: "character.ai" },
       { name: "Figma", domain: "figma.com" }, { name: "Looker", domain: "looker.com" },
@@ -155,7 +249,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$58B+", aiInvestments: 145, portfolioCompanies: 145, totalRaised: "$6B+",
     logoBg: "#2A2000", logoColor: "#D4A843", logoInitial: "T",
     website: "tigerglobal.com", notable: "Databricks, Scale AI, Stripe",
-    cardGradient: "linear-gradient(145deg, #100D00 0%, #2A2000 55%, #1A1500 100%)",
     portfolio: [
       { name: "Coinbase", domain: "coinbase.com" }, { name: "Discord", domain: "discord.com" },
       { name: "Klarna", domain: "klarna.com" }, { name: "Databricks", domain: "databricks.com" },
@@ -166,7 +259,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$25B+", aiInvestments: 112, portfolioCompanies: 112, totalRaised: "$9B+",
     logoBg: "#FF4B00", logoColor: "#fff", logoInitial: "L",
     website: "lsvp.com", notable: "Hippocratic AI, Abridge, Snapchat",
-    cardGradient: "linear-gradient(145deg, #0F0100 0%, #3D0800 55%, #1F0400 100%)",
     portfolio: [
       { name: "Snapchat", domain: "snapchat.com" }, { name: "Affirm", domain: "affirm.com" },
       { name: "Epic Games", domain: "epicgames.com" }, { name: "Abridge", domain: "abridge.com" },
@@ -177,7 +269,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$20B+", aiInvestments: 89, portfolioCompanies: 89, totalRaised: "$900M+",
     logoBg: "#0052CC", logoColor: "#fff", logoInitial: "A",
     website: "accel.com", notable: "Scale AI, Decagon, H Company",
-    cardGradient: "linear-gradient(145deg, #000D2B 0%, #00246B 55%, #001845 100%)",
     portfolio: [
       { name: "Scale AI", domain: "scale.com" }, { name: "Atlassian", domain: "atlassian.com" },
       { name: "Slack", domain: "slack.com" }, { name: "Webflow", domain: "webflow.com" },
@@ -188,7 +279,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$30B+", aiInvestments: 98, portfolioCompanies: 98, totalRaised: "$1.4B+",
     logoBg: "#6C3483", logoColor: "#fff", logoInitial: "G",
     website: "generalcatalyst.com", notable: "Adept AI, Ema, Lindy",
-    cardGradient: "linear-gradient(145deg, #1A0030 0%, #3D1060 55%, #250845 100%)",
     portfolio: [
       { name: "Stripe", domain: "stripe.com" }, { name: "Airbnb", domain: "airbnb.com" },
       { name: "Snap", domain: "snap.com" }, { name: "Gusto", domain: "gusto.com" },
@@ -199,7 +289,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$15B+", aiInvestments: 74, portfolioCompanies: 74, totalRaised: "$800M+",
     logoBg: "#E74C3C", logoColor: "#fff", logoInitial: "K",
     website: "khoslaventures.com", notable: "OpenAI, Aikon, Nabla",
-    cardGradient: "linear-gradient(145deg, #1A0000 0%, #4A0A0A 55%, #300505 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "Square", domain: "squareup.com" },
       { name: "DoorDash", domain: "doordash.com" }, { name: "Impossible", domain: "impossiblefoods.com" },
@@ -210,7 +299,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$1B+", aiInvestments: 50, portfolioCompanies: 50, totalRaised: "$500M+",
     logoBg: "#76B900", logoColor: "#fff", logoInitial: "N",
     website: "nvidia.com", notable: "Cohere, CoreWeave, Recursion",
-    cardGradient: "linear-gradient(145deg, #0A1500 0%, #1E3800 55%, #142500 100%)",
     portfolio: [
       { name: "Cohere", domain: "cohere.com" }, { name: "CoreWeave", domain: "coreweave.com" },
       { name: "Recursion", domain: "recursion.com" }, { name: "Inflection", domain: "inflection.ai" },
@@ -226,11 +314,37 @@ export type TrendingInvestor = {
 };
 
 export const TRENDING_INVESTORS: TrendingInvestor[] = [
-  { id: "first-round", name: "First Round",        website: "firstround.com",      logoInitial: "F", logoBg: "#1A1A1A", growth: "24%", growthColor: "#FF5A5F" },
-  { id: "lux",         name: "Lux Capital",         website: "luxcapital.com",       logoInitial: "L", logoBg: "#1A1A1A", growth: "19%", growthColor: "#FF5A5F" },
-  { id: "boldstart",   name: "Boldstart",           website: "boldstart.vc",         logoInitial: "B", logoBg: "#5B21B6", growth: "17%", growthColor: "#FF5A5F" },
-  { id: "concept",     name: "Concept Ventures",    website: "conceptventures.vc",   logoInitial: "C", logoBg: "#047857", growth: "16%", growthColor: "#FF5A5F" },
-  { id: "gcatalyst",   name: "General Catalyst",    website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "15%", growthColor: "#FF5A5F" },
+  { id: "first-round", name: "First Round",       website: "firstround.com",      logoInitial: "F", logoBg: "#1A1A1A", growth: "24%", growthColor: "#FF5A5F" },
+  { id: "lux",         name: "Lux Capital",        website: "luxcapital.com",       logoInitial: "L", logoBg: "#1A1A1A", growth: "19%", growthColor: "#FF5A5F" },
+  { id: "boldstart",   name: "Boldstart",          website: "boldstart.vc",         logoInitial: "B", logoBg: "#5B21B6", growth: "17%", growthColor: "#FF5A5F" },
+  { id: "concept",     name: "Concept Ventures",   website: "conceptventures.vc",   logoInitial: "C", logoBg: "#047857", growth: "16%", growthColor: "#FF5A5F" },
+  { id: "gcatalyst",   name: "General Catalyst",   website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "15%", growthColor: "#FF5A5F" },
+  { id: "sequoia",     name: "Sequoia Capital",    website: "sequoiacap.com",       logoInitial: "S", logoBg: "#111111", growth: "14%", growthColor: "#FF5A5F" },
+  { id: "a16z",        name: "a16z",               website: "a16z.com",             logoInitial: "A", logoBg: "#000000", growth: "13%", growthColor: "#FF5A5F" },
+  { id: "yc",          name: "Y Combinator",       website: "ycombinator.com",      logoInitial: "Y", logoBg: "#E55A00", growth: "12%", growthColor: "#FF5A5F" },
+  { id: "lightspeed",  name: "Lightspeed VP",      website: "lsvp.com",             logoInitial: "L", logoBg: "#FF4B00", growth: "11%", growthColor: "#FF5A5F" },
+  { id: "accel",       name: "Accel",              website: "accel.com",            logoInitial: "A", logoBg: "#0052CC", growth: "10%", growthColor: "#FF5A5F" },
+  { id: "khosla",      name: "Khosla Ventures",    website: "khoslaventures.com",   logoInitial: "K", logoBg: "#E74C3C", growth: "9%",  growthColor: "#FF5A5F" },
+  { id: "tiger",       name: "Tiger Global",       website: "tigerglobal.com",      logoInitial: "T", logoBg: "#2A2000", growth: "8%",  growthColor: "#FF5A5F" },
+  { id: "gv",          name: "Google Ventures",    website: "gv.com",               logoInitial: "G", logoBg: "#0D1E36", growth: "7%",  growthColor: "#FF5A5F" },
+  { id: "gc",          name: "General Catalyst",   website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "6%",  growthColor: "#FF5A5F" },
+  { id: "nvidia-nv",   name: "NVIDIA Ventures",    website: "nvidia.com",           logoInitial: "N", logoBg: "#76B900", growth: "5%",  growthColor: "#FF5A5F" },
+];
+
+// ── Investor Stats Bar ────────────────────────────────────────
+export type InvestorStat = {
+  value: string;
+  label: string;
+  growth: string;
+  iconType: "people" | "dollar" | "trending" | "globe" | "star";
+};
+
+export const INVESTOR_STATS: InvestorStat[] = [
+  { value: "2,341",  label: "Active Investors",      growth: "↑ 12% vs last 30 days", iconType: "people"   },
+  { value: "$48.7B", label: "Capital Deployed",       growth: "↑ 18% vs last 30 days", iconType: "dollar"   },
+  { value: "1,284",  label: "AI Companies Backed",    growth: "↑ 15% vs last 30 days", iconType: "trending" },
+  { value: "45",     label: "Countries Represented",  growth: "",                        iconType: "globe"    },
+  { value: "28",     label: "Global Unicorns Backed", growth: "",                        iconType: "star"     },
 ];
 
 // ── News ──────────────────────────────────────────────────────

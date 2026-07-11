@@ -38,7 +38,7 @@ export const ALL_STARTUPS: Startup[] = [
     tags:["LLM","AGI","ChatGPT","API"], isTrending:true, trendingRank:1, isFeatured:true,
     isUnicorn:true, valuation:"$852B", valuationAsOf:"Mar 2026",
     isFrontierLab:true,
-    latestUpdate:"Confidentially filed a draft S-1 with the SEC (Jun 2026), eyeing an IPO above $1T",trendingViews:"18.4K views (7d)", },
+    latestUpdate:"Confidentially filed a draft S-1 with the SEC (Jun 2026), eyeing an IPO above $1T",trendingViews:"18.4K views (7d)", open_job_count: 125,},
 
   { id:"mistral", name:"Mistral AI", slug:"mistral", website:"mistral.ai", founded:2023,
     hqCity:"Paris", hqCountry:"France", category:"Generative AI", badgeColor:"blue",
@@ -49,7 +49,7 @@ export const ALL_STARTUPS: Startup[] = [
     tags:["LLM","Open Source","European AI"],
     isUnicorn:true, valuation:"€11.7B (~$13.8B)", valuationAsOf:"Sep 2025",
     isOpenSource:true,
-    latestUpdate:"In early talks to raise €3B at a €20B valuation (Jun 2026)", githubStars:"10.8K", githubStarsAsOf:"Jun 2026",isEmerging:true, },
+    latestUpdate:"In early talks to raise €3B at a €20B valuation (Jun 2026)", githubStars:"10.8K", githubStarsAsOf:"Jun 2026",isEmerging:true, open_job_count: 22},
 
   { id:"midjourney", name:"Midjourney", slug:"midjourney", website:"midjourney.com", founded:2021,
     hqCity:"San Francisco", hqCountry:"USA", category:"Generative AI", badgeColor:"purple",
@@ -77,7 +77,7 @@ export const ALL_STARTUPS: Startup[] = [
     tags:["LLM","Grok","Real-time AI"], isTrending:true, trendingRank:6, isFeatured:true,
     isUnicorn:true, valuation:"$250B", valuationAsOf:"Feb 2026",
     isFrontierLab:true,
-    latestUpdate:"Merged into SpaceX (Feb 2026) as part of a combined $1.25T entity ahead of SpaceX's IPO",trendingViews:"11.7K views (7d)", },
+    latestUpdate:"Merged into SpaceX (Feb 2026) as part of a combined $1.25T entity ahead of SpaceX's IPO",trendingViews:"11.7K views (7d)",open_job_count: 67, },
 
   { id:"cohere", name:"Cohere", slug:"cohere", website:"cohere.com", founded:2019,
     hqCity:"Toronto", hqCountry:"Canada", category:"AI Infrastructure", badgeColor:"teal",
@@ -97,7 +97,7 @@ export const ALL_STARTUPS: Startup[] = [
     tags:["LLM","Safety","Claude","API"], isTrending:true, trendingRank:2,
     isUnicorn:true, valuation:"$965B", valuationAsOf:"May 2026",
     isFrontierLab:true,
-    latestUpdate:"Closed a $65B Series H at a $965B valuation; run-rate revenue passed $47B (May 2026)",trendingViews:"16.1K views (7d)", collections:["openai-alumni"],},
+    latestUpdate:"Closed a $65B Series H at a $965B valuation; run-rate revenue passed $47B (May 2026)",trendingViews:"16.1K views (7d)", collections:["openai-alumni"],open_job_count: 43,},
 
   { id:"deepmind", name:"Google DeepMind", slug:"deepmind", website:"deepmind.com", founded:2010,
     hqCity:"London", hqCountry:"UK", category:"AI Safety", badgeColor:"blue",
@@ -227,7 +227,7 @@ latestUpdate:"Closed $1B+ Series D at a $26B valuation; annualized revenue run-r
     tags:["Coding","IDE","Developer Tools"], isTrending:true, trendingRank:4,
     growth:312, sparkline:[22,28,35,38,50,54,62,70,84,100],
     isUnicorn:true, valuation:"$60B", valuationAsOf:"Jun 2026",
-    latestUpdate:"SpaceX agreed to acquire parent company Anysphere for $60B (Jun 2026)",trendingViews:"15.2K views (7d)", },
+    latestUpdate:"SpaceX agreed to acquire parent company Anysphere for $60B (Jun 2026)",trendingViews:"15.2K views (7d)", open_job_count: 31,},
 
   { id:"windsurf", name:"Windsurf", slug:"windsurf", website:"windsurf.com", founded:2021,
     hqCity:"Mountain View", hqCountry:"USA", category:"AI Coding", badgeColor:"blue",
@@ -304,7 +304,7 @@ latestUpdate:"Closed $1B+ Series D at a $26B valuation; annualized revenue run-r
     logoInitial:"P", logoBg:"#1DB8A8", logoColor:"#FFFFFF",
     tags:["Search","LLM","Answer Engine"], isTrending:true, trendingRank:3,
     growth:420, sparkline:[18,25,22,38,44,40,55,65,72,100],
-    isUnicorn:true, valuation:"$22.6B", valuationAsOf:"Jan 2026",trendingViews:"12.3K views (7d)", },
+    isUnicorn:true, valuation:"$22.6B", valuationAsOf:"Jan 2026",trendingViews:"12.3K views (7d)",open_job_count: 28, },
 
   { id:"you-com", name:"You.com", slug:"you-com", website:"you.com", founded:2020,
     hqCity:"Palo Alto", hqCountry:"USA", category:"AI Search", badgeColor:"indigo",
@@ -530,7 +530,7 @@ latestUpdate:"Closed $1B+ Series D at a $26B valuation; annualized revenue run-r
     founders:["Mati Staniszewski"], description:"AI voice platform generating ultra-realistic synthetic speech in 29 languages with voice cloning.",
     shortDesc:"AI voice platform for voice generation.",
     logoInitial:"E", logoBg:"#000000", logoColor:"#FFFFFF",
-    tags:["Voice","TTS","Audio","API"], isTrending:true, trendingRank:5 ,trendingViews:"9.4K views (7d)",},
+    tags:["Voice","TTS","Audio","API"], isTrending:true, trendingRank:5 ,trendingViews:"9.4K views (7d)",open_job_count: 19,},
 
   { id:"runway", name:"Runway", slug:"runway", website:"runwayml.com", founded:2018,
     hqCity:"New York", hqCountry:"USA", category:"AI Video", badgeColor:"purple",

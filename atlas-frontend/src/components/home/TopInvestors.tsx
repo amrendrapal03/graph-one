@@ -1,7 +1,22 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { TOP_INVESTORS, TRENDING_INVESTORS, type Investor } from "@/data/homepage";
+import { TOP_INVESTORS, TRENDING_INVESTORS, INVESTOR_STATS, type Investor, type InvestorStat } from "@/data/homepage";
+
+const DISPLAY_COUNT = 20;
+
+const CARD_GRADIENTS = [
+  "linear-gradient(145deg, #052E16 0%, #14532D 60%, #083B20 100%)",
+  "linear-gradient(145deg, #050D1A 0%, #0F2444 60%, #071530 100%)",
+  "linear-gradient(145deg, #7C2500 0%, #C43D00 50%, #E55A00 100%)",
+  "linear-gradient(145deg, #040810 0%, #0D1E36 55%, #081526 100%)",
+  "linear-gradient(145deg, #100D00 0%, #2A2000 55%, #1A1500 100%)",
+  "linear-gradient(145deg, #0F0100 0%, #3D0800 55%, #1F0400 100%)",
+  "linear-gradient(145deg, #000D2B 0%, #00246B 55%, #001845 100%)",
+  "linear-gradient(145deg, #1A0030 0%, #3D1060 55%, #250845 100%)",
+  "linear-gradient(145deg, #1A0000 0%, #4A0A0A 55%, #300505 100%)",
+  "linear-gradient(145deg, #0A1500 0%, #1E3800 55%, #142500 100%)",
+];
 
 // ── Per-card visual overrides (gradients live in data; patterns + logos stay here) ──
 const CARD_VISUALS: Record<string, {
@@ -247,13 +262,25 @@ const INVESTOR_TYPE_MAP: Record<string, string[]> = {
 
 const FILTERS = ["All Investors", "VC Firms", "Angel Investors", "Corporate VCs", "Accelerators", "Family Offices"];
 
+
+function StatIcon({ type }: { type: InvestorStat["iconType"] }) {
+  const props = { width: 18, height: 18, fill: "none" as const, stroke: "#FF5A5F", strokeWidth: 1.8, viewBox: "0 0 24 24" };
+  if (type === "people")   return <svg {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+  if (type === "dollar")   return <svg {...props}><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>;
+  if (type === "trending") return <svg {...props}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+  if (type === "globe")    return <svg {...props}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+  return <svg {...props}><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>;
+}
+
 export default function TopInvestors() {
   const [activeFilter, setActiveFilter] = useState("All Investors");
 
   const allowedTypes = INVESTOR_TYPE_MAP[activeFilter];
-  const filteredCards = activeFilter === "All Investors"
+  const filteredBase = activeFilter === "All Investors"
     ? TOP_INVESTORS
     : TOP_INVESTORS.filter((c) => allowedTypes.includes(c.type));
+
+  const filteredCards = filteredBase.slice(0, DISPLAY_COUNT);
 
   return (
     <section className="mb-12">
@@ -281,18 +308,12 @@ export default function TopInvestors() {
 
       {/* Stats bar */}
       <div className="flex items-stretch bg-white border border-[#EBEBEB] rounded-2xl mb-5 overflow-x-auto no-scrollbar">
-        {[
-          { icon: <svg width="18" height="18" fill="none" stroke="#FF5A5F" strokeWidth="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>, value: "2,341", label: "Active Investors", growth: "↑ 12% vs last 30 days" },
-          { icon: <svg width="18" height="18" fill="none" stroke="#FF5A5F" strokeWidth="1.8" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>, value: "$48.7B", label: "Capital Deployed", growth: "↑ 18% vs last 30 days" },
-          { icon: <svg width="18" height="18" fill="none" stroke="#FF5A5F" strokeWidth="1.8" viewBox="0 0 24 24"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>, value: "1,284", label: "AI Companies Backed", growth: "↑ 15% vs last 30 days" },
-          { icon: <svg width="18" height="18" fill="none" stroke="#FF5A5F" strokeWidth="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>, value: "45", label: "Countries Represented", growth: "" },
-          { icon: <svg width="18" height="18" fill="none" stroke="#FF5A5F" strokeWidth="1.8" viewBox="0 0 24 24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>, value: "28", label: "Global Unicorns Backed", growth: "" },
-        ].map((stat, i) => (
+        {INVESTOR_STATS.map((stat, i) => (
           <div key={stat.label} className="flex items-center gap-3 flex-1 min-w-[140px]"
             style={{ padding: "16px 20px", borderLeft: i === 0 ? "none" : "1px solid #F0F0F0" }}>
             <div className="flex-shrink-0 rounded-xl flex items-center justify-center"
               style={{ width: 38, height: 38, background: "rgba(255,90,95,0.08)" }}>
-              {stat.icon}
+              <StatIcon type={stat.iconType} />
             </div>
             <div className="flex flex-col">
               <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{stat.value}</p>
@@ -323,14 +344,17 @@ export default function TopInvestors() {
             <div className="flex items-center justify-center w-full py-16">
               <p className="text-[13px]" style={{ color: "#9CA3AF" }}>No investors found for this category.</p>
             </div>
-          ) : filteredCards.map((inv: Investor) => {
-            const visual = CARD_VISUALS[inv.id];
+          ) : filteredCards.map((inv: Investor, idx) => {
+            const visualKeys = Object.keys(CARD_VISUALS);
+            const visual = CARD_VISUALS[visualKeys[idx % visualKeys.length]];
+            const patternId = `pat-${visualKeys[idx % visualKeys.length]}-${idx}`;
+            const gradient = CARD_GRADIENTS[idx % CARD_GRADIENTS.length];
             return (
-              <Link key={inv.id} href={`/investors/${inv.id}`}
+              <Link key={`${inv.id}-${idx}`} href={`/investors/${inv.id}`}
   className="flex-shrink-0 flex flex-col overflow-hidden hover:scale-[1.015] hover:shadow-lg transition-all duration-200 cursor-pointer w-[210px] sm:w-[224px] lg:w-[clamp(200px,calc((100vw-250px-48px)/5),236px)]"
   style={{ borderRadius: 16, border: "1px solid #E2E2E2", background: "white", textDecoration: "none" }}>
-                <div className="relative flex items-center justify-center overflow-hidden" style={{ background: inv.cardGradient, height: 152 }}>
-                  {visual?.pattern(`pat-${inv.id}`)}
+                <div className="relative flex items-center justify-center overflow-hidden" style={{ background: gradient, height: 152 }}>
+                  {visual?.pattern(patternId)}
                   <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 35%, transparent 65%)" }}/>
                   <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{ height: 60, background: "linear-gradient(to top, rgba(0,0,0,0.22) 0%, transparent 100%)" }}/>
                   <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.20) 40%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.20) 60%, transparent)" }}/>
@@ -411,7 +435,7 @@ export default function TopInvestors() {
                   ))}
                   <div className="rounded-full border-[2.5px] border-white flex items-center justify-center font-black text-white flex-shrink-0"
                     style={{ width: 26, height: 26, marginLeft: -8, background: "#FF5A5F", fontSize: 12 }}>+</div>
-                  <span className="text-[10px] ml-2" style={{ color: "#9CA3AF" }}>2,341 investors</span>
+                  <span className="text-[10px] ml-2" style={{ color: "#9CA3AF" }}>{INVESTOR_STATS[0].value} investors</span>
                 </div>
               </div>
             </div>
@@ -425,7 +449,7 @@ export default function TopInvestors() {
                       strokeDasharray="174 40" strokeDashoffset="43" strokeLinecap="round" transform="rotate(-90 45 45)"/>
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <p style={{ fontSize: 11, fontWeight: 900, color: "#111", lineHeight: 1 }}>$48.7B</p>
+                    <p style={{ fontSize: 11, fontWeight: 900, color: "#111", lineHeight: 1 }}>{INVESTOR_STATS[1].value}</p>
                     <p style={{ fontSize: 6.5, color: "#9CA3AF", textAlign: "center", lineHeight: 1.3, marginTop: 2 }}>Capital<br/>Deployed</p>
                   </div>
                 </div>
@@ -435,8 +459,8 @@ export default function TopInvestors() {
                 <div className="flex flex-col justify-center" style={{ paddingBottom: 10 }}>
                   <p style={{ fontSize: 8.5, color: "#9CA3AF", lineHeight: 1.3, marginBottom: 3 }}>AI Companies Backed</p>
                   <div className="flex items-baseline gap-1">
-                    <p style={{ fontSize: 22, fontWeight: 900, color: "#111", lineHeight: 1 }}>1,284</p>
-                    <span style={{ fontSize: 9, fontWeight: 700, color: "#FF5A5F" }}>↑ 15%</span>
+                    <p style={{ fontSize: 22, fontWeight: 900, color: "#111", lineHeight: 1 }}>{INVESTOR_STATS[2].value}</p>
+                    <span style={{ fontSize: 9, fontWeight: 700, color: "#FF5A5F" }}>{INVESTOR_STATS[2].growth.split(" ")[0]}</span>
                   </div>
                   <p style={{ fontSize: 8, color: "#9CA3AF", marginTop: 2 }}>vs last 30 days</p>
                 </div>
@@ -472,33 +496,46 @@ export default function TopInvestors() {
             </div>
             <Link href="/investors" className="text-[11px] font-semibold hover:underline" style={{ color: "#FF5A5F" }}>View all →</Link>
           </div>
-          <div className="flex items-start overflow-x-auto no-scrollbar md:overflow-visible" style={{ paddingTop: 16 }}>
-            {TRENDING_INVESTORS.map((inv, idx) => (
-  <div key={inv.id} className="flex-shrink-0 md:flex-1 md:min-w-0"
-    style={{ borderLeft: idx === 0 ? "none" : "1px solid #ECECEC", paddingLeft: idx === 0 ? 0 : 14 }}>
-    <Link href={`/investors/${inv.id}`}
-      className="flex flex-col items-center gap-2 w-[72px] md:w-full group/inv"
-      style={{ textDecoration: "none" }}>
-      <div className="flex flex-col items-center gap-1.5 w-full px-1 py-1.5 rounded-xl transition-all duration-200 group-hover/inv:bg-[#F7F7F7]">
-        <div className="rounded-full flex items-center justify-center flex-shrink-0 w-11 h-11 md:w-[60px] md:h-[60px] transition-transform duration-200 group-hover/inv:scale-105"
-          style={{ background: "white", border: "1.5px solid #E0E0E0", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
-          <img src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`} alt={inv.name}
-            width={60} height={60} style={{ objectFit: "contain", width: "100%", height: "100%" }}
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = "none";
-              const par = (e.target as HTMLImageElement).parentElement;
-              if (par) { par.textContent = inv.logoInitial; Object.assign(par.style, { color: "#111", fontWeight: "900", fontSize: "16px" }); }
-            }}/>
-        </div>
-        <p className="text-[9px] md:text-[10px] font-semibold text-[#111] text-center leading-tight w-full truncate">{inv.name}</p>
-        <div className="flex items-center gap-0.5">
-          <span style={{ fontSize: 10, color: "#FF5A5F" }}>↑</span>
-          <span style={{ fontSize: 10, fontWeight: 700, color: "#FF5A5F" }}>{inv.growth}</span>
-        </div>
-      </div>
-    </Link>
-  </div>
-))}
+          <div className="relative group/trending">
+            <div id="trending-inv-scroll" className="flex items-start overflow-x-auto no-scrollbar" style={{ paddingTop: 12, gap: 0 }}>
+              {TRENDING_INVESTORS.slice(0, 15).map((inv, idx) => (
+                <div key={inv.id} className="flex-shrink-0"
+                  style={{ borderLeft: idx === 0 ? "none" : "1px solid #ECECEC", width: 100, minWidth: 100, maxWidth: 100 }}>
+                  <Link href={`/investors/${inv.id}`}
+                    className="flex flex-col items-center gap-2 group/inv"
+                    style={{ textDecoration: "none", padding: "0 16px" }}>
+                    <div className="flex flex-col items-center gap-2 w-full px-1 py-2 rounded-xl transition-all duration-200 group-hover/inv:bg-[#F7F7F7]">
+                      <div className="rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover/inv:scale-105"
+                        style={{ width: 58, height: 58, background: "white", border: "1.5px solid #E0E0E0", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
+                        <img src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`} alt={inv.name}
+                          width={58} height={58} style={{ objectFit: "contain", width: "100%", height: "100%" }}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                            const par = (e.target as HTMLImageElement).parentElement;
+                            if (par) { par.textContent = inv.logoInitial; Object.assign(par.style, { color: "#111", fontWeight: "900", fontSize: "16px" }); }
+                          }}/>
+                      </div>
+                      <p className="text-[11px] font-semibold text-[#111] text-center leading-tight truncate" style={{ maxWidth: 80 }}>{inv.name}</p>
+                      <div className="flex items-center gap-0.5">
+                        <span style={{ fontSize: 11, color: "#FF5A5F" }}>↑</span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#FF5A5F" }}>{inv.growth}</span>
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              ))}
+            </div>
+            {/* Scroll arrows */}
+            <button
+              className="absolute left-[-12px] top-[40px] w-7 h-7 bg-white border border-[#E0E0E0] rounded-full shadow-md items-center justify-center opacity-0 group-hover/trending:opacity-100 transition-all z-10 hidden md:flex"
+              onClick={() => document.getElementById("trending-inv-scroll")?.scrollBy({ left: -200, behavior: "smooth" })}>
+              <svg width="11" height="11" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button
+              className="absolute right-[-12px] top-[40px] w-7 h-7 bg-white border border-[#E0E0E0] rounded-full shadow-md items-center justify-center opacity-0 group-hover/trending:opacity-100 transition-all z-10 hidden md:flex"
+              onClick={() => document.getElementById("trending-inv-scroll")?.scrollBy({ left: 200, behavior: "smooth" })}>
+              <svg width="11" height="11" fill="none" stroke="#484848" strokeWidth="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
         </div>
       </div>

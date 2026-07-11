@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Target,
   TrendingUp,
@@ -13,31 +14,37 @@ export function Leaderboards() {
       icon: <Target size={19} />,
       name: "Largest funding rounds",
       sub: "Explore the biggest rounds in AI",
+      href: "/funding/leaderboards/largest-rounds",
     },
     {
       icon: <TrendingUp size={19} />,
       name: "Most funded companies",
       sub: "Companies that raised the most capital",
+      href: "/funding/leaderboards/most-funded-companies",
     },
     {
       icon: <Users size={19} />,
       name: "Most active investors",
       sub: "Investors making the most moves",
+      href: "/funding/leaderboards/most-active-investors",
     },
     {
       icon: <Rocket size={19} />,
       name: "Fastest growing categories",
       sub: "Categories attracting the most capital",
+      href: "/funding/leaderboards/fastest-growing-categories",
     },
     {
       icon: <Unicorn size={29} />,
       name: "New unicorns",
       sub: "Track the newest AI unicorns",
+      href: "/funding/unicorns",
     },
     {
       icon: <Building2 size={19} />,
       name: "Largest acquisitions",
       sub: "Biggest acquisitions in AI space",
+      href: "/funding/leaderboards/largest-acquisitions",
     },
   ];
 
@@ -53,20 +60,21 @@ export function Leaderboards() {
           Explore funding leaderboards
         </h3>
 
-        <a
-          href="#"
+        <Link
+          href="/funding/leaderboards"
           className="text-[12px] font-medium text-[#FF5A4E] hover:opacity-80"
         >
           View all leaderboards →
-        </a>
+        </Link>
       </div>
 
       <div className="relative grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
 
         {items.map((i, index) => (
-          <div
+          <Link
             key={i.name}
-            className={`flex flex-col items-center px-5 text-center ${
+            href={i.href}
+            className={`flex flex-col items-center px-5 text-center transition hover:opacity-80 ${
               index !== items.length - 1
                 ? "border-r border-white/10"
                 : ""
@@ -83,7 +91,7 @@ export function Leaderboards() {
             <p className="mt-2 max-w-[150px] text-[11px] leading-5 text-white/65">
               {i.sub}
             </p>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

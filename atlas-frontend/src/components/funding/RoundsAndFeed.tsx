@@ -1,26 +1,76 @@
+"use client";
+
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { BrandAmazon, BrandIconiq, BrandMicrosoft, BrandNEA, BrandThrive } from "./icons";
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function Logo({
+  website,
+  name,
+  className,
+}: {
+  website: string;
+  name: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={`relative overflow-hidden ${className ?? ""}`}>
+      {!failed ? (
+        <img
+          src={`https://www.google.com/s2/favicons?sz=64&domain=${website}`}
+          alt={name}
+          width={40}
+          height={40}
+          onError={() => setFailed(true)}
+          style={{ objectFit: "contain", borderRadius: "8px" }}
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-sm font-bold">
+          {name[0]}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function RoundsAndFeed() {
   const rounds = [
-    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", lead: <BrandMicrosoft /> , website: "https://openai.com" },
+    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", lead: <BrandMicrosoft />, website: "https://openai.com" },
     { name: "Anthropic", amt: "$4B", series: "Series E", date: "Mar 2025", lead: <BrandAmazon />, website: "https://anthropic.com" },
-    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive /> , website: "https://cursor.com" },
-    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA /> , website: "https://perplexity.ai" },
-    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq /> , website: "https://elevenlabs.io" },
+    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive />, website: "https://cursor.com" },
+    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA />, website: "https://perplexity.ai" },
+    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq />, website: "https://elevenlabs.io" },
   ];
   const feed = [
-    { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", color: "#0B0B0F", website: "https://cursor.com" },
-    { name: "Anthropic", text: "$4B Series E", sub: "Amazon led the round", time: "4h", color: "#E8D9C9", website: "https://anthropic.com" },
-    { name: "Lovable", text: "$45M Series A", sub: "Accel led the round", time: "6h", color: "#FF5A4E", website: "https://lovable.dev" },
-    { name: "Harvey", text: "$300M Series D", sub: "Sequoia led the round", time: "8h", color: "#1A2E2A", website: "https://www.harvey.ai/" },
-    { name: "Synthesia", text: "$180M Series C", sub: "NEA led the round", time: "10h", color: "#0B0B0F", website: "https://synthesia.io" },
+    { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", website: "https://cursor.com" },
+    { name: "Anthropic", text: "$4B Series E", sub: "Amazon led the round", time: "4h", website: "https://anthropic.com" },
+    { name: "Lovable", text: "$45M Series A", sub: "Accel led the round", time: "6h", website: "https://lovable.dev" },
+    { name: "Harvey", text: "$300M Series D", sub: "Sequoia led the round", time: "8h", website: "https://www.harvey.ai/" },
+    { name: "Synthesia", text: "$180M Series C", sub: "NEA led the round", time: "10h", website: "https://synthesia.io" },
   ];
-  const [logoFailed, setLogoFailed] = useState(false);
-  
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  function scrollByAmount(dir: "left" | "right") {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const amount = el.clientWidth * 0.8;
+    el.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
+  }
+
   return (
     <section className="mt-6 w-full max-w-full overflow-hidden grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_340px]">
       {/* Biggest funding rounds */}
@@ -43,7 +93,7 @@ export function RoundsAndFeed() {
           </h2>
 
           <Link
-            href="#"
+            href="/funding/leaderboards/largest-rounds"
             className="shrink-0 text-[12px] font-medium text-[#FF5A4E] hover:opacity-80"
           >
             View all rounds →
@@ -53,8 +103,9 @@ export function RoundsAndFeed() {
         {/* Desktop */}
         <div className="hidden lg:grid grid-cols-5 gap-3">
           {rounds.map((r) => (
-            <div
+            <Link
               key={r.name}
+              href={`/startups/${slugify(r.name)}`}
               className="
                 min-h-[240px]
                 rounded-[14px]
@@ -69,24 +120,7 @@ export function RoundsAndFeed() {
               "
             >
               <div className="flex justify-center">
-                <div
-                  className="relative mb-5 h-10 w-10 rounded-[12px]"
-                >
-                 {!logoFailed ? (
-                  <img
-                    src={`https://www.google.com/s2/favicons?sz=64&domain=${r.website}`}
-                    alt={r.name}
-                    width={40}
-                    height={40}
-                    onError={() => setLogoFailed(true)}
-                    style={{ objectFit: "contain" }}
-                  />
-                ) : (
-                  <span className="text-sm font-bold">
-                    {r.name[0]}
-                  </span>
-                )}
-                </div>
+                <Logo website={r.website} name={r.name} className="mb-5 h-10 w-10 rounded-[12px]" />
               </div>
 
               <h3 className="text-[12px] font-bold text-[#0B0B0F]">
@@ -114,13 +148,14 @@ export function RoundsAndFeed() {
                   {r.lead}
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
 
         {/* Mobile / Tablet */}
         <div className="lg:hidden relative w-full min-w-0 overflow-hidden">
           <div
+            ref={scrollerRef}
             className="
               flex
               w-full
@@ -137,8 +172,9 @@ export function RoundsAndFeed() {
             "
           >
             {rounds.map((r) => (
-              <div
+              <Link
                 key={r.name}
+                href={`/startups/${slugify(r.name)}`}
                 className="
                   w-[165px]
                   min-w-[165px]
@@ -152,24 +188,7 @@ export function RoundsAndFeed() {
                 "
               >
                 <div className="flex justify-center">
-                  <div
-                    className="relative mb-4 h-10 w-10 rounded-[10px]"
-                  >
-                     {!logoFailed ? (
-                      <img
-                        src={`https://www.google.com/s2/favicons?sz=64&domain=${r.website}`}
-                        alt={r.name}
-                        width={40}
-                        height={40}
-                        onError={() => setLogoFailed(true)}
-                        style={{ objectFit: "contain" }}
-                      />
-                    ) : (
-                      <span className="text-sm font-bold">
-                        {r.name[0]}
-                      </span>
-                    )}
-                  </div>
+                  <Logo website={r.website} name={r.name} className="mb-4 h-10 w-10 rounded-[10px]" />
                 </div>
 
                 <h3 className="text-[12px] font-bold text-[#0B0B0F]">
@@ -197,14 +216,16 @@ export function RoundsAndFeed() {
                     {r.lead}
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
 
         {/* Desktop arrows */}
         <button
+          type="button"
           aria-label="Previous rounds"
+          onClick={() => scrollByAmount("left")}
           className="
             absolute
             -left-4
@@ -228,7 +249,9 @@ export function RoundsAndFeed() {
         </button>
 
         <button
+          type="button"
           aria-label="Next rounds"
+          onClick={() => scrollByAmount("right")}
           className="
             absolute
             -right-4
@@ -275,7 +298,7 @@ export function RoundsAndFeed() {
           </h2>
 
           <Link
-            href="#"
+            href="/funding/activity"
             className="shrink-0 text-[10px] font-medium text-[#FF5A4E] hover:opacity-80"
           >
             View all →
@@ -307,47 +330,35 @@ export function RoundsAndFeed() {
                 "
               />
 
-              {/* Avatar */}
-              <div
-                className="relative h-7 w-7 shrink-0 rounded-lg"
+              <Link
+                href={`/startups/${slugify(f.name)}`}
+                className="flex min-w-0 flex-1 items-start gap-3 rounded-md transition hover:opacity-80"
               >
-                 {!logoFailed ? (
-                  <img
-                    src={`https://www.google.com/s2/favicons?sz=64&domain=${f.website}`}
-                    alt={f.name}
-                    width={40}
-                    height={40}
-                    onError={() => setLogoFailed(true)}
-                    style={{ objectFit: "contain" }}
-                  />
-                ) : (
-                  <span className="text-sm font-bold">
-                    {f.name[0]}
-                  </span>
-                )}
-              </div>
+                {/* Avatar */}
+                <Logo website={f.website} name={f.name} className="h-7 w-7 shrink-0 rounded-lg" />
 
-              {/* Content */}
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] leading-5 break-words">
-                  <span className="font-bold text-[#0B0B0F]">
-                    {f.name}
-                  </span>
-                  <span className="text-[#6B7280]">{" raised "}</span>
-                  <span className="font-bold text-[#0B0B0F]">
-                    {f.text}
-                  </span>
-                </p>
+                {/* Content */}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] leading-5 break-words">
+                    <span className="font-bold text-[#0B0B0F]">
+                      {f.name}
+                    </span>
+                    <span className="text-[#6B7280]">{" raised "}</span>
+                    <span className="font-bold text-[#0B0B0F]">
+                      {f.text}
+                    </span>
+                  </p>
 
-                <p className="mt-0.5 text-[9px] text-[#9CA3AF] break-words">
-                  {f.sub}
-                </p>
-              </div>
+                  <p className="mt-0.5 text-[9px] text-[#9CA3AF] break-words">
+                    {f.sub}
+                  </p>
+                </div>
 
-              {/* Time */}
-              <span className="shrink-0 pt-[1px] text-[8px] font-medium text-[#9CA3AF]">
-                {f.time}
-              </span>
+                {/* Time */}
+                <span className="shrink-0 pt-[1px] text-[8px] font-medium text-[#9CA3AF]">
+                  {f.time}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

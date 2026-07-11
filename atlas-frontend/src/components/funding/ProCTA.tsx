@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   BarChart3,
   Star,
@@ -23,8 +24,10 @@ export function ProCTA() {
         </div>
       </div>
 
-      <button
+      <Link
+        href="/pricing"
         className="
+          group
           flex
           items-center
           gap-2
@@ -36,16 +39,26 @@ export function ProCTA() {
           font-semibold
           text-white
           shadow-[0_4px_12px_rgba(255,90,78,.30)]
-          transition
-          hover:opacity-95
+          transition-all
+          duration-200
+          hover:bg-[#FF6B60]
+          hover:shadow-[0_6px_18px_rgba(255,90,78,.45)]
+          hover:-translate-y-0.5
+          active:translate-y-0
+          active:scale-[0.97]
+          active:shadow-[0_2px_8px_rgba(255,90,78,.30)]
+          focus-visible:outline-none
+          focus-visible:ring-2
+          focus-visible:ring-[#FF5A4E]
+          focus-visible:ring-offset-2
         "
       >
         <Star
           size={14}
-          className="fill-white"
+          className="fill-white transition-transform duration-200 group-hover:rotate-[20deg] group-hover:scale-110"
         />
         Get Pro Access
-      </button>
+      </Link>
     </section>
   );
 }

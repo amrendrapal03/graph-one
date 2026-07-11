@@ -11,7 +11,7 @@ export default function Page() {
       <Sidebar />
       <TopBar />
 
-      <div className="lg:pl-[250px] pt-[52px]">
+      <div className="lg:pl-[200px] pt-[52px]">
         <FundingPage />
       </div>
       <Footer />

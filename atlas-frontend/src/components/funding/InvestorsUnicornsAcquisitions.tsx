@@ -1,4 +1,47 @@
+"use client";
+
 import { useState } from "react";
+import Link from "next/link";
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function Logo({
+  website,
+  name,
+  className,
+}: {
+  website: string;
+  name: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={`relative overflow-hidden rounded-[6px] ${className ?? ""}`}>
+      {!failed ? (
+        <img
+          src={`https://www.google.com/s2/favicons?sz=64&domain=${website}`}
+          alt={name}
+          width={40}
+          height={40}
+          onError={() => setFailed(true)}
+          style={{ objectFit: "contain" }}
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-sm font-bold">
+          {name[0]}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function InvestorsUnicornsAcquisitions() {
   const investors = [
     { name: "Sequoia Capital", deals: "32 ", website: "https://www.sequoiacap.com/" },
@@ -20,7 +63,6 @@ export function InvestorsUnicornsAcquisitions() {
     { buyer: "Anthropic", target: "Quill", date: "Jan 2025", bg: "#E8D9C9", website: "https://www.anthropic.com/" },
     { buyer: "NVIDIA", target: "Run:ai", date: "Dec 2024", bg: "#0B6B2E", website: "https://www.nvidia.com/" },
   ];
-  const [logoFailed, setLogoFailed] = useState(false);
 
   return (
     <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -30,69 +72,57 @@ export function InvestorsUnicornsAcquisitions() {
             Most active investors
           </h3>
 
-          <a
-            href="#"
+          <Link
+            href="/investors"
             className="text-[11px] font-semibold text-[#FF5A4E] hover:opacity-80"
           >
             View all investors →
-          </a>
+          </Link>
         </div>
 
         <ul className="space-y-3">
           {investors.map((inv, i) => (
-            <li
-              key={inv.name}
-              className="flex h-[18px] items-center"
-            >
-              {/* Rank */}
-              <span className="w-5 text-[11px] font-medium text-[#8E8E93]">
-                {i + 1}
-              </span>
+            <li key={inv.name} className="flex h-[18px] items-center">
+              <Link
+                href={`/investors/${slugify(inv.name)}`}
+                className="flex flex-1 items-center rounded-md transition hover:opacity-80"
+              >
+                {/* Rank */}
+                <span className="w-5 text-[11px] font-medium text-[#8E8E93]">
+                  {i + 1}
+                </span>
 
-              {/* Logo */}
-              <div className="relative ml-1 h-5 w-5 shrink-0 overflow-hidden rounded-[6px]">
-                {!logoFailed ? (
-                  <img
-                    src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`}
-                    alt={inv.name}
-                    width={40}
-                    height={40}
-                    onError={() => setLogoFailed(true)}
-                    style={{ objectFit: "contain" }}
-                  />
-                ) : (
-                  <span className="text-sm font-bold">
-                    {inv.name[0]}
-                  </span>
-                )}
-              </div>
+                {/* Logo */}
+                <Logo website={inv.website} name={inv.name} className="ml-1 h-5 w-5 shrink-0" />
 
-              {/* Name */}
-              <span className="ml-2.5 flex-1 text-[12px] font-medium text-[#222]">
-                {inv.name}
-              </span>
+                {/* Name */}
+                <span className="ml-2.5 flex-1 text-[12px] font-medium text-[#222]">
+                  {inv.name}
+                </span>
 
-              {/* Deals */}
-              <span className="text-[12px] font-semibold text-[#444]">
-                {inv.deals}
-              </span>
+                {/* Deals */}
+                <span className="text-[12px] font-semibold text-[#444]">
+                  {inv.deals}
+                </span>
 
-              <span className="ml-1 text-[11px] text-[#9A9A9A]">
-                deals
-              </span>
+                <span className="ml-1 text-[11px] text-[#9A9A9A]">deals</span>
+              </Link>
             </li>
           ))}
         </ul>
 
-        <button
+        <Link
+          href="/investors"
           className="
             mt-4
+            block
             w-full
             rounded-lg
             border
             border-[#ECEAE5]
             bg-white
             py-2
+            text-center
             text-[11px]
             font-medium
             text-[#333]
@@ -101,7 +131,7 @@ export function InvestorsUnicornsAcquisitions() {
           "
         >
           Explore all investors
-        </button>
+        </Link>
       </div>
 
       <div className="rounded-[12px] border border-[#EFEDE8] bg-white px-4 py-3">
@@ -110,38 +140,22 @@ export function InvestorsUnicornsAcquisitions() {
             New AI unicorns
           </h3>
 
-          <a
-            href="#"
+          <Link
+            href="/funding/unicorns"
             className="text-[11px] font-semibold text-[#FF5A4E] transition hover:opacity-80"
           >
             View all unicorns →
-          </a>
+          </Link>
         </div>
 
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {unicorns.map((u) => (
-            <div
+            <Link
               key={u.name}
-              className="flex flex-col items-center p-2.5 rounded-[12px] border border-[#F3F3F1] bg-[#FCFCFC] px-2.5 py-3"
+              href={`/startups/${slugify(u.name)}`}
+              className="flex flex-col items-center rounded-[12px] border border-[#F3F3F1] bg-[#FCFCFC] px-2.5 py-3 transition hover:opacity-70"
             >
-              <div
-                className="relative mb-2 h-9 w-9 overflow-hidden rounded-[6px]"
-              >
-                {!logoFailed ? (
-                  <img
-                    src={`https://www.google.com/s2/favicons?sz=64&domain=${u.website}`}
-                    alt={u.name}
-                    width={40}
-                    height={40}
-                    onError={() => setLogoFailed(true)}
-                    style={{ objectFit: "contain" }}
-                  />
-                ) : (
-                  <span className="text-sm font-bold">
-                    {u.name[0]}
-                  </span>
-                )}
-              </div>
+              <Logo website={u.website} name={u.name} className="mb-2 h-9 w-9" />
 
               <h4 className="text-center text-[9px] font-semibold text-[#111]">
                 {u.name}
@@ -158,7 +172,7 @@ export function InvestorsUnicornsAcquisitions() {
               <span className="mt-2 text-[9px] text-[#8E8E93] whitespace-nowrap">
                 {u.date}
               </span>
-            </div>
+            </Link>
           ))}
         </div>
       </div>
@@ -169,55 +183,46 @@ export function InvestorsUnicornsAcquisitions() {
             Latest acquisitions
           </h3>
 
-          <a
-            href="#"
+          <Link
+            href="/funding/acquisitions"
             className="text-[10px] font-semibold text-[#FF5A4E] transition hover:opacity-80"
           >
             View all acquisitions →
-          </a>
+          </Link>
         </div>
 
         <ul className="space-y-3">
           {acq.map((a) => (
-            <li
-              key={a.buyer + a.target}
-              className="flex items-center gap-3"
-            >
-              <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-[6px]">
-                {!logoFailed ? (
-                  <img
-                    src={`https://www.google.com/s2/favicons?sz=64&domain=${a.website}`}
-                    alt={a.buyer}
-                    width={40}
-                    height={40}
-                    onError={() => setLogoFailed(true)}
-                    style={{ objectFit: "contain" }}
-                  />
-                ) : (
-                  <span className="text-sm font-bold">
-                    {a.buyer[0]}
-                  </span>
-                )}
-              </div>
+            <li key={a.buyer + a.target}>
+              <Link
+                href={`/startups/${slugify(a.buyer)}`}
+                className="flex items-center gap-3 rounded-md transition hover:opacity-80"
+              >
+                <Logo website={a.website} name={a.buyer} className="h-6 w-6 shrink-0" />
 
-              <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#111]">
-                <span>{a.buyer}</span>
-                <span> acquired </span>
-                <span>{a.target}</span>
-              </p>
+                <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#111]">
+                  <span>{a.buyer}</span>
+                  <span> acquired </span>
+                  <span>{a.target}</span>
+                </p>
 
-              <span className="shrink-0 text-[10px] text-[#8E8E93]">
-                {a.date}
-              </span>
+                <span className="shrink-0 text-[10px] text-[#8E8E93]">
+                  {a.date}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
 
-        <button
+        <Link
+          href="/funding/acquisitions"
           className="
             mt-5
+            flex
             h-9
             w-full
+            items-center
+            justify-center
             rounded-xl
             border border-[#E8E6E1]
             bg-white
@@ -229,7 +234,7 @@ export function InvestorsUnicornsAcquisitions() {
           "
         >
           Explore all acquisitions
-        </button>
+        </Link>
       </div>
     </section>
   );

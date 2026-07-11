@@ -1,4 +1,8 @@
+"use client";
+
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState, FormEvent } from "react";
 import globe from "@/assets/globe.png";
 import { Search, Rocket, DollarSign, BadgeCheck } from "lucide-react";
 import { popularSearches, heroStats } from "@/data/funding";
@@ -126,7 +130,7 @@ function HeroStatCard({
       className={`
         absolute
         ${chart ? "min-w-[165px]" : "min-w-[135px]"}
-        rounded-sm
+        rounded-[10px]
         border
         border-[#F0F1F3]
         bg-white
@@ -154,7 +158,7 @@ function HeroStatCard({
       >
         {value}
       </h3>
-      
+
       <div className={chart ? "mt-0.5" : "mt-1"}>
         <TrendBadge trend={trend} size="xs" />
       </div>
@@ -172,6 +176,20 @@ function HeroStatCard({
 }
 
 export function Hero() {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+
+  function handleSearch(e: FormEvent) {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    router.push(`/funding/search?q=${encodeURIComponent(q)}`);
+  }
+
+  function handlePopularSearch(term: string) {
+    router.push(`/funding/search?q=${encodeURIComponent(term)}`);
+  }
+
   return (
     <section
       aria-labelledby="funding-hero"
@@ -226,11 +244,13 @@ export function Hero() {
 
           <form
             role="search"
-            action="#"
+            onSubmit={handleSearch}
             className="relative mt-6 w-full max-w-[430px]"
           >
             <input
               type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search startups, rounds, investors, sectors..."
               aria-label="Search startups, investors and funding rounds"
               className="
@@ -286,6 +306,8 @@ export function Hero() {
             {popularSearches.map((item) => (
               <button
                 key={item}
+                type="button"
+                onClick={() => handlePopularSearch(item)}
                 className="
                   rounded-full
                   border

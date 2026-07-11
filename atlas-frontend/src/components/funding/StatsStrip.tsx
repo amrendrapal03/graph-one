@@ -1,5 +1,18 @@
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { stats } from "@/data/funding";
+
+function statHref(label: string) {
+  const map: Record<string, string> = {
+    "Funding Tracked": "/funding",
+    "Funding Rounds": "/funding/leaderboards/largest-rounds",
+    "Funded Startups": "/startups",
+    "Active Investors": "/investors",
+    "Acquisitions": "/funding/acquisitions",
+    "AI Unicorns": "/funding/unicorns",
+  };
+  return map[label] ?? "/funding";
+}
 
 export function StatsStrip() {
   return (
@@ -19,14 +32,17 @@ export function StatsStrip() {
             const Icon = item.icon;
 
             return (
-              <div
+              <Link
                 key={item.label}
+                href={statHref(item.label)}
                 className={`
                   flex
                   items-center
                   gap-3
                   px-5
                   py-4
+                  transition-colors
+                  hover:bg-[#FAFAFA]
 
                   ${
                     index !== stats.length - 1
@@ -112,7 +128,7 @@ export function StatsStrip() {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

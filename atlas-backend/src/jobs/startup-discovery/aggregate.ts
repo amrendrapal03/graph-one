@@ -8,6 +8,60 @@ import { daysAgoUtc, startOfUtcDay } from './dates.js'
 import type { StartupSignals } from './types.js'
 
 const TIER1_QUALITY_THRESHOLD = 0.9
+/** Keeps each findMany + relations load under Worker memory limits (~128MB). */
+export const AGGREGATE_CHUNK_SIZE = 200
+
+const PUBLISHED_STARTUP_WHERE = {
+  publishedAt: { not: null },
+  OR: [{ status: 'ACTIVE' as const }, { status: null }],
+}
+
+const STARTUP_SIGNALS_SELECT = {
+  id: true,
+  status: true,
+  primaryCategoryId: true,
+  stage: true,
+  companyStage: true,
+  foundedYear: true,
+  totalFundingUsd: true,
+  latestValuationUsd: true,
+  publishedAt: true,
+  updatedAt: true,
+  lastVerifiedAt: true,
+  fundingRounds: {
+    select: {
+      roundType: true,
+      amountUsd: true,
+      announcedAt: true,
+      participants: {
+        select: {
+          role: true,
+          investorId: true,
+          investor: { select: { dataQualityScore: true } },
+        },
+      },
+    },
+  },
+  jobs: {
+    where: { status: JobStatus.ACTIVE },
+    select: {
+      postedAt: true,
+      viewCount: true,
+      applyClickCount: true,
+      expiresAt: true,
+    },
+  },
+  products: {
+    where: { deletedAt: null },
+    select: {
+      likesCount: true,
+      savesCount: true,
+      commentsCount: true,
+      trendingRank: true,
+      launchDate: true,
+    },
+  },
+} as const
 
 type FundingRoundRow = {
   roundType: string
@@ -65,9 +119,27 @@ function isActiveJob(job: JobRow, now: Date): boolean {
   return true
 }
 
-export async function aggregateStartupSignals(
+type StartupRow = {
+  id: string
+  status: string | null
+  primaryCategoryId: string | null
+  stage: string | null
+  companyStage: string | null
+  foundedYear: number | null
+  totalFundingUsd: number | null
+  latestValuationUsd: number | null
+  publishedAt: Date | null
+  updatedAt: Date
+  lastVerifiedAt: Date | null
+  fundingRounds: FundingRoundRow[]
+  jobs: JobRow[]
+  products: ProductRow[]
+}
+
+async function mapStartupsToSignals(
   prisma: PrismaClient,
-  now = new Date(),
+  startups: StartupRow[],
+  now: Date,
 ): Promise<StartupSignals[]> {
   const today = startOfUtcDay(now)
   const d7 = daysAgoUtc(7, now)
@@ -75,59 +147,6 @@ export async function aggregateStartupSignals(
   const d60 = daysAgoUtc(60, now)
   const d90 = daysAgoUtc(90, now)
   const d180 = daysAgoUtc(180, now)
-
-  const startups = await prisma.startup.findMany({
-    where: {
-      publishedAt: { not: null },
-      OR: [{ status: 'ACTIVE' }, { status: null }],
-    },
-    select: {
-      id: true,
-      status: true,
-      primaryCategoryId: true,
-      stage: true,
-      companyStage: true,
-      foundedYear: true,
-      totalFundingUsd: true,
-      latestValuationUsd: true,
-      publishedAt: true,
-      updatedAt: true,
-      lastVerifiedAt: true,
-      fundingRounds: {
-        select: {
-          roundType: true,
-          amountUsd: true,
-          announcedAt: true,
-          participants: {
-            select: {
-              role: true,
-              investorId: true,
-              investor: { select: { dataQualityScore: true } },
-            },
-          },
-        },
-      },
-      jobs: {
-        where: { status: JobStatus.ACTIVE },
-        select: {
-          postedAt: true,
-          viewCount: true,
-          applyClickCount: true,
-          expiresAt: true,
-        },
-      },
-      products: {
-        where: { deletedAt: null },
-        select: {
-          likesCount: true,
-          savesCount: true,
-          commentsCount: true,
-          trendingRank: true,
-          launchDate: true,
-        },
-      },
-    },
-  })
 
   const startupIds = startups.map((s) => s.id)
 
@@ -273,6 +292,40 @@ export async function aggregateStartupSignals(
   })
 }
 
+export async function aggregateStartupSignals(
+  prisma: PrismaClient,
+  now = new Date(),
+): Promise<StartupSignals[]> {
+  const allSignals: StartupSignals[] = []
+  let skip = 0
+
+  while (true) {
+    const startups = await prisma.startup.findMany({
+      where: PUBLISHED_STARTUP_WHERE,
+      select: STARTUP_SIGNALS_SELECT,
+      orderBy: { id: 'asc' },
+      skip,
+      take: AGGREGATE_CHUNK_SIZE,
+    })
+
+    if (startups.length === 0) break
+
+    const chunkSignals = await mapStartupsToSignals(
+      prisma,
+      startups as StartupRow[],
+      now,
+    )
+    allSignals.push(...chunkSignals)
+
+    skip += AGGREGATE_CHUNK_SIZE
+    if (startups.length < AGGREGATE_CHUNK_SIZE) break
+  }
+
+  return allSignals
+}
+
+const PRIOR_SNAPSHOT_CHUNK_SIZE = 500
+
 export async function loadPriorSnapshots(
   prisma: PrismaClient,
   snapshotDate: Date,
@@ -280,35 +333,41 @@ export async function loadPriorSnapshots(
 ): Promise<Map<string, import('./types.js').PriorSnapshotMetrics>> {
   if (startupIds.length === 0) return new Map()
 
-  const [metricSnapshots, growthRankings] = await Promise.all([
-    prisma.startupMetricSnapshot.findMany({
-      where: {
-        snapshotDate,
-        startupId: { in: startupIds },
-      },
-    }),
-    prisma.startupRanking.findMany({
-      where: {
-        rankingType: 'FASTEST_GROWING',
-        startupId: { in: startupIds },
-      },
-      select: { startupId: true, score: true },
-    }),
-  ])
+  const result = new Map<string, import('./types.js').PriorSnapshotMetrics>()
+  const growthByStartup = new Map<string, number>()
 
-  const growthByStartup = new Map(
-    growthRankings.map((row) => [row.startupId, row.score]),
-  )
+  for (let i = 0; i < startupIds.length; i += PRIOR_SNAPSHOT_CHUNK_SIZE) {
+    const idChunk = startupIds.slice(i, i + PRIOR_SNAPSHOT_CHUNK_SIZE)
 
-  return new Map(
-    metricSnapshots.map((snapshot) => [
-      snapshot.startupId,
-      {
+    const [metricSnapshots, growthRankings] = await Promise.all([
+      prisma.startupMetricSnapshot.findMany({
+        where: {
+          snapshotDate,
+          startupId: { in: idChunk },
+        },
+      }),
+      prisma.startupRanking.findMany({
+        where: {
+          rankingType: 'FASTEST_GROWING',
+          startupId: { in: idChunk },
+        },
+        select: { startupId: true, score: true },
+      }),
+    ])
+
+    for (const row of growthRankings) {
+      growthByStartup.set(row.startupId, row.score)
+    }
+
+    for (const snapshot of metricSnapshots) {
+      result.set(snapshot.startupId, {
         fundingUsd90d: snapshot.fundingUsd90d,
         activeJobCount: snapshot.activeJobCount,
         newsMentionCount30d: snapshot.newsMentionCount30d,
         growthScore: growthByStartup.get(snapshot.startupId) ?? null,
-      },
-    ]),
-  )
+      })
+    }
+  }
+
+  return result
 }

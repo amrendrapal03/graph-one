@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { HERO_ORB_CARDS, HERO_SEARCH_PILLS } from "@/data/homepage";
 
 /* ─── Square icon card ─────────────────────────────────────────── */
 function OrbCard({
@@ -146,11 +147,14 @@ export default function HeroSection() {
           <div className="flex flex-col gap-2.5">
   <span className="text-[12px] font-semibold text-[#9CA3AF]">Most searched</span>
   <div className="flex items-center gap-2 flex-wrap">
-    <SearchPill name="databricks" website="databricks.com" label="Databricks" />
-    <SearchPill name="notion" website="notion.so" label="Notion" />
-    <SearchPill name="pinecone" website="pinecone.io" label="Pinecone" />
-    <SearchPill name="weaviate" website="weaviate.io" label="Weaviate" />
-    <SearchPill name="langchain" website="langchain.com" label="LangChain" />
+    {HERO_SEARCH_PILLS.map((pill) => (
+      <SearchPill
+        key={pill.name}
+        name={pill.name}
+        website={pill.website}
+        label={pill.label}
+      />
+    ))}
   </div>
 </div>
         </div>
@@ -317,67 +321,18 @@ export default function HeroSection() {
             </div>
 
             {/* ── Orbital cards ── */}
-            {/* ── Orbital cards ── */}
 
-<OrbCard
-  website="openai.com"
-  label="OpenAI"
-  slug="openai"
-  size={82}
-  delay="0s"
-  style={{
-    left: 139,
-    top: -5,
-  }}
-/>
-
-<OrbCard
-  website="cursor.com"
-  label="Cursor"
-  slug="cursor"
-  size={82}
-  delay="0.5s"
-  style={{
-    right: -5,
-    top: 115,
-  }}
-/>
-
-<OrbCard
-  website="perplexity.ai"
-  label="Perplexity"
-  slug="perplexity"
-  size={82}
-  delay="1s"
-  style={{
-    right: 20,
-    bottom: 20,
-  }}
-/>
-
-<OrbCard
-  website="midjourney.com"
-  label="Midjourney"
-  slug="midjourney"
-  size={82}
-  delay="1.5s"
-  style={{
-    left: 20,
-    bottom: 20,
-  }}
-/>
-
-<OrbCard
-  website="anthropic.com"
-  label="Anthropic"
-  slug="anthropic"
-  size={82}
-  delay="2s"
-  style={{
-    left: -5,
-    top: 105,
-  }}
-/>
+{HERO_ORB_CARDS.map((card) => (
+  <OrbCard
+    key={card.slug}
+    website={card.website}
+    label={card.label}
+    slug={card.slug}
+    size={card.size ?? 82}
+    delay={card.delay}
+    style={card.style}
+  />
+))}
           </div>
         </div>
       </div>

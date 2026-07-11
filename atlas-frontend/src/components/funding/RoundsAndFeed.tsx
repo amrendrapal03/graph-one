@@ -53,6 +53,9 @@ export function RoundsAndFeed() {
     { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive />, website: "https://cursor.com" },
     { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA />, website: "https://perplexity.ai" },
     { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq />, website: "https://elevenlabs.io" },
+    { name: "Harvey", amt: "$300M", series: "Series D", date: "Dec 2024", lead: <BrandNEA />, website: "https://www.harvey.ai" },
+    { name: "Mistral AI", amt: "$640M", series: "Series B", date: "Jun 2024", lead: <BrandThrive />, website: "https://mistral.ai" },
+    { name: "Synthesia", amt: "$180M", series: "Series C", date: "Nov 2024", lead: <BrandIconiq />, website: "https://synthesia.io" },
   ];
   const feed = [
     { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", website: "https://cursor.com" },
@@ -63,9 +66,10 @@ export function RoundsAndFeed() {
   ];
 
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const desktopScrollerRef = useRef<HTMLDivElement>(null);
 
   function scrollByAmount(dir: "left" | "right") {
-    const el = scrollerRef.current;
+    const el = desktopScrollerRef.current;
     if (!el) return;
     const amount = el.clientWidth * 0.8;
     el.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
@@ -101,13 +105,33 @@ export function RoundsAndFeed() {
         </div>
 
         {/* Desktop */}
-        <div className="hidden lg:grid grid-cols-5 gap-3">
+        <div
+          ref={desktopScrollerRef}
+          className="
+            hidden
+            lg:flex
+            gap-3
+            overflow-x-auto
+            overscroll-x-contain
+            pb-2
+            scroll-smooth
+            snap-x
+            snap-mandatory
+            [-ms-overflow-style:none]
+            [scrollbar-width:none]
+            [&::-webkit-scrollbar]:hidden
+          "
+        >
           {rounds.map((r) => (
             <Link
               key={r.name}
               href={`/startups/${slugify(r.name)}`}
               className="
                 min-h-[240px]
+                w-[calc((100%-48px)/5)]
+                min-w-[calc((100%-48px)/5)]
+                flex-shrink-0
+                snap-start
                 rounded-[14px]
                 border
                 border-[#ECECEC]

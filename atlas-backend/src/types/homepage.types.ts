@@ -157,3 +157,26 @@ export type HomepagePaper = {
     logoUrl?: string | null
   }
 }
+// ─── Module A ─────────────────────────────────────────────────────────────────
+
+export type HomepageStats = {
+  startup_count:       number
+  founder_count:       number
+  investor_count:      number
+  total_funding_usd:   number
+  countries_covered:   number
+  startup_growth_pct:  number
+  founder_growth_pct:  number
+  investor_growth_pct: number
+}
+
+export type HomepageMostSearched = {
+  id:              string
+  name:            string
+  slug:            string
+  logoUrl:         string | null
+  category:        string | null
+  totalFunding:    string | null
+  employeeRange:   string | null
+  openJobsCount:   number
+}

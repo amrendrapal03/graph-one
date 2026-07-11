@@ -43,7 +43,7 @@ export default async function StartupsPage() {
       <TopBar />
 
       <div className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
-        <StartupsHero />
+        <StartupsHero allStartups={allStartups} />
         <TrendingSection />
         <FastestGrowingSection />
         <EmergingStartups />

@@ -29,6 +29,8 @@ import { investorsRoute } from './routes/homepage/investors.route.js'
 import { newsRoute } from './routes/homepage/news.route.js'
 import { jobsRoute } from './routes/homepage/jobs.route.js'
 import { papersRoute } from './routes/homepage/papers.route.js'
+import { statsRoute } from './routes/homepage/stats.route.js'
+import { mostSearchedRoute } from './routes/homepage/most-searched.route.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -132,6 +134,8 @@ app.route('/api/v1/homepage/investors', investorsRoute)
 app.route('/api/v1/homepage/news', newsRoute)
 app.route('/api/v1/homepage/jobs', jobsRoute)
 app.route('/api/v1/homepage/papers', papersRoute)
+app.route('/api/v1/homepage/stats', statsRoute)
+app.route('/api/v1/homepage/most-searched', mostSearchedRoute)
 
 
 export { app }

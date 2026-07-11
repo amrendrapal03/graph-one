@@ -13,9 +13,6 @@ import { CATEGORIES, type Startup } from "@/data/startups";
 
 const CARDS_PER_PAGE   = 15;
 const SORT_OPTIONS     = ["Trending", "Most Funded", "Newest", "Oldest", "Fastest Growing"];
-const STAGE_OPTIONS    = ["All Stages", "Seed", "Series A", "Series B", "Series C", "Series D", "Series E", "Series F", "Growth", "Bootstrapped", "Private", "Strategic"];
-const COUNTRY_OPTIONS  = ["All Locations", "USA", "UK", "Canada", "France", "Netherlands"];
-const EMPLOYEE_OPTIONS = ["All Sizes", "50+", "100+", "200+", "500+", "1,000+", "5,000+"];
 
 // ── Dropdown ──────────────────────────────────────────────────
 function Dropdown({ label, icon, options, value, onChange }: {
@@ -137,9 +134,25 @@ function StartupCard({ startup }: { startup: Startup }) {
 export default function AllStartupsClient({ allStartups }: { allStartups: Startup[] }) {
   const ALL_CATEGORIES = ["All Categories", ...Array.from(new Set(allStartups.map(s => s.category))).sort()];
 
+  const STAGE_OPTIONS = useMemo(() => [
+  "All Stages",
+  ...Array.from(new Set(allStartups.map(s => s.latestRound).filter(Boolean))).sort()
+], [allStartups]);
+
+const COUNTRY_OPTIONS = useMemo(() => [
+  "All Locations",
+  ...Array.from(new Set(allStartups.map(s => s.hqCountry).filter(Boolean))).sort()
+], [allStartups]);
+
+const EMPLOYEE_OPTIONS = useMemo(() => [
+  "All Sizes",
+  ...Array.from(new Set(allStartups.map(s => s.employees).filter(Boolean))).sort()
+], [allStartups]);
+
   const searchParams  = useSearchParams();
   const paramSort     = searchParams.get("sort")   ?? "";
   const paramFilter   = searchParams.get("filter") ?? "";
+  const paramQ        = searchParams.get("q")      ?? "";
 
   const resolveSort = () => {
     if (SORT_OPTIONS.includes(paramSort)) return paramSort;
@@ -148,7 +161,7 @@ export default function AllStartupsClient({ allStartups }: { allStartups: Startu
     return "Trending";
   };
 
-  const [search,   setSearch]   = useState("");
+  const [search,   setSearch]   = useState(paramQ);
   const [category, setCategory] = useState("All Categories");
   const [stage,    setStage]    = useState("All Stages");
   const [country,  setCountry]  = useState("All Locations");
@@ -157,9 +170,13 @@ export default function AllStartupsClient({ allStartups }: { allStartups: Startu
   const [page,     setPage]     = useState(1);
 
   useEffect(() => {
-    if (paramFilter === "new")          setSort("Newest");
-    if (paramFilter === "fast-growing") setSort("Fastest Growing");
-  }, [paramFilter]);
+  if (paramFilter === "new")          setSort("Newest");
+  if (paramFilter === "fast-growing") setSort("Fastest Growing");
+}, [paramFilter]);
+
+useEffect(() => {
+  if (paramQ) { setSearch(paramQ); setPage(1); }
+}, [paramQ]);
 
   const filtered = useMemo(() => {
     let r = [...allStartups];

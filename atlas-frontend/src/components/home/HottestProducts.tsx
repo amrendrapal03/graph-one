@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { TOP_PRODUCTS } from "@/data/homepage";
+import { TOP_PRODUCTS, HOTTEST_PRODUCTS } from "@/data/homepage";
 
 const PRODUCT_CARD_ARTS = [
   <svg key="chatgpt" width="100%" height="100%" viewBox="0 0 300 110" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
@@ -226,8 +226,8 @@ export default function HottestProducts() {
   const [activeFilter, setActiveFilter] = useState("All");
 
   const filtered = activeFilter === "All"
-    ? TOP_PRODUCTS
-    : TOP_PRODUCTS.filter(p => p.category === activeFilter);
+    ? HOTTEST_PRODUCTS
+    : HOTTEST_PRODUCTS.filter(p => p.category === activeFilter);
 
   return (
     <section className="mb-12">
@@ -273,13 +273,14 @@ export default function HottestProducts() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6">
           {filtered.slice(0, 10).map((p) => {
-            const i = TOP_PRODUCTS.findIndex(tp => tp.id === p.id);
+            const i = HOTTEST_PRODUCTS.findIndex(tp => tp.id === p.id);
+            const art = PRODUCT_CARD_ARTS[i] ?? PRODUCT_CARD_ARTS[0];
             return (
               <Link key={p.id} href={`/products/${p.id}`}
                 className="rounded-2xl border bg-white hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col group"
                 style={{ borderColor: "#F0F0F0" }}>
                 <div className="relative w-full overflow-hidden flex-shrink-0" style={{ height: 100 }}>
-                  {PRODUCT_CARD_ARTS[i]}
+                  {art}
                   <div className="absolute left-[18px] top-[25px] z-10 w-18 h-18 rounded-xl bg-white border border-gray-100 shadow-md flex items-center justify-center overflow-hidden">
                     <img src={`https://www.google.com/s2/favicons?sz=128&domain=${p.website}`} alt={p.name} width={60} height={60} style={{ objectFit: "contain" }}/>
                   </div>

@@ -65,7 +65,9 @@ export type HomepageProduct = {
   category?: string | null
   displayCategory?: string | null
   pricingModel?: string | null
-  heatRank: number
+  heatRank: number | null
+  hottestRank: number
+  isHottest: boolean
   trendingRank: number | null
   savesCount: number
   likesCount: number

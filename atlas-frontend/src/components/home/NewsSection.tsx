@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { NEWS_ITEMS, type NewsItem } from "@/data/homepage";
+import type { NewsItem } from "@/data/homepage";
 
 // ── Colour map ────────────────────────────────────────────────
-const TAG_COLORS: Record<string, string> = {
-  green:  "#10B981",
-  coral:  "#FF5A5F",
-  blue:   "#3B82F6",
-  purple: "#8B5CF6",
-  orange: "#F59E0B",
-};
+const TAG_COLORS = ["#FF5A5F", "#10B981", "#3B82F6", "#8B5CF6", "#F59E0B"];
+
 
 // ── Bookmark icon ─────────────────────────────────────────────
 function BookmarkIcon() {
@@ -66,12 +61,13 @@ function LogoBox({
 }
 
 // ── LEFT: Featured hero card ──────────────────────────────────
-function FeaturedCard({ item }: { item: NewsItem }) {
+function FeaturedCard({ item, color }: { item: NewsItem; color: string }) {
   return (
     <a
       href={item.sourceUrl ?? "#"}
       target="_blank"
       rel="noopener noreferrer"
+      className="news-featured-link"
       style={{ display: "flex", flexDirection: "column", height: "100%", cursor: "pointer", textDecoration: "none", color: "inherit" }}
     >
       <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", aspectRatio: "16/9" }}>
@@ -90,7 +86,7 @@ function FeaturedCard({ item }: { item: NewsItem }) {
       <div style={{ paddingTop: 14, flex: 1, display: "flex", flexDirection: "column" }}>
         <span style={{
           display: "inline-block", fontSize: 10, fontWeight: 700,
-          letterSpacing: "0.07em", color: TAG_COLORS[item.tagColor] ?? "#FF5A5F",
+          letterSpacing: "0.07em", color,
           textTransform: "uppercase", marginBottom: 6,
         }}>
           {item.tag}
@@ -118,12 +114,13 @@ function FeaturedCard({ item }: { item: NewsItem }) {
 }
 
 // ── MIDDLE: Feed item ─────────────────────────────────────────
-function FeedItem({ item, last }: { item: NewsItem; last?: boolean }) {
+function FeedItem({ item, last, color }: { item: NewsItem; last?: boolean; color: string }) {
   return (
     <a
       href={item.sourceUrl ?? "#"}
       target="_blank"
       rel="noopener noreferrer"
+      className="news-feed-item-link"
       style={{
         display: "flex", alignItems: "flex-start", gap: 12,
         padding: "13px 16px",
@@ -140,7 +137,8 @@ function FeedItem({ item, last }: { item: NewsItem; last?: boolean }) {
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5, flexWrap: "wrap" }}>
           <span style={{
             fontSize: 9, fontWeight: 700, letterSpacing: "0.08em",
-            color: TAG_COLORS[item.tagColor] ?? "#9CA3AF", textTransform: "uppercase",
+            color,
+            textTransform: "uppercase",
           }}>
             {item.tag}
           </span>
@@ -171,12 +169,13 @@ function FeedItem({ item, last }: { item: NewsItem; last?: boolean }) {
 }
 
 // ── RIGHT: Editor's pick item ─────────────────────────────────
-function EditorsPickItem({ item, last }: { item: NewsItem; last?: boolean }) {
+function EditorsPickItem({ item, last, color }: { item: NewsItem; last?: boolean; color: string }) {
   return (
     <a
       href={item.sourceUrl ?? "#"}
       target="_blank"
       rel="noopener noreferrer"
+      className="news-picks-item-link"
       style={{
         display: "flex", alignItems: "flex-start", gap: 10,
         padding: "12px 16px",
@@ -200,7 +199,7 @@ function EditorsPickItem({ item, last }: { item: NewsItem; last?: boolean }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <span style={{
           display: "block", fontSize: 9, fontWeight: 700, letterSpacing: "0.08em",
-          color: TAG_COLORS[item.tagColor] ?? "#9CA3AF",
+          color,
           textTransform: "uppercase", marginBottom: 3,
         }}>
           {item.tag}
@@ -231,11 +230,11 @@ function EditorsPickItem({ item, last }: { item: NewsItem; last?: boolean }) {
 }
 
 // ── Main export ───────────────────────────────────────────────
-export default function NewsSection() {
-  const featured  = NEWS_ITEMS.find((n) => n.featured);
-  const feedItems = NEWS_ITEMS.filter((n) => !n.featured && !n.editorsPick).slice(0, 5);
-  const edPicks   = NEWS_ITEMS.filter((n) => n.editorsPick).slice(0, 4);
-
+export default function NewsSection({ news }: { news: NewsItem[] }) {
+  const featured  = news.find((n) => n.featured);
+const feedItems = news.filter((n) => !n.featured && !n.editorsPick).slice(0, 5);
+const edPicks   = news.filter((n) => n.editorsPick).slice(0, 4);
+const getColor  = (idx: number) => TAG_COLORS[idx % TAG_COLORS.length];
   return (
     <section style={{ marginBottom: 52 }}>
       <style>{`
@@ -366,7 +365,8 @@ export default function NewsSection() {
         .news-picks-item-link:hover {
           background: #FAFAFA;
         }
-        .news-featured-link:hover img {
+        .news-featured-link:hover {
+          background: #FAFAFA;
           opacity: 0.95;
         }
       `}</style>
@@ -412,15 +412,15 @@ export default function NewsSection() {
 
         {/* LEFT: featured */}
         <div className="news-col-left">
-          {featured && <FeaturedCard item={featured} />}
+          {featured && <FeaturedCard item={featured} color={getColor(0)} />}
         </div>
 
         {/* MIDDLE: feed */}
         <div className="news-col-mid">
           <div className="news-col-mid-inner">
             {feedItems.map((item, i) => (
-              <FeedItem key={item.id} item={item} last={i === feedItems.length - 1} />
-            ))}
+  <FeedItem key={item.id} item={item} last={i === feedItems.length - 1} color={getColor(i + 1)} />
+))}
           </div>
           <div className="news-feed-footer">
             <Link href="/news" style={{
@@ -444,8 +444,8 @@ export default function NewsSection() {
           </div>
           <div className="news-col-right-inner">
             {edPicks.map((item, i) => (
-              <EditorsPickItem key={item.id} item={item} last={i === edPicks.length - 1} />
-            ))}
+  <EditorsPickItem key={item.id} item={item} last={i === edPicks.length - 1} color={getColor(i)} />
+))}
           </div>
         </div>
 

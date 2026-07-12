@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { TRENDING_EXTENDED } from "@/data/startups";
+import type { Startup } from "@/data/startups";
 
 const cardBgs = [
   "linear-gradient(135deg, #FFF8EE 0%, #FFF0D6 100%)",
@@ -15,8 +15,8 @@ const statColors = [
   "#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#0EA5E9", "#EC4899",
 ];
 
-export default function TrendingStartups() {
-  const items = TRENDING_EXTENDED.slice(0, 7);
+export default function TrendingStartups({ startups }: { startups: Startup[] }) {
+  const items = startups.slice(0, 7);
   const featured = items[0];
   const rest = items.slice(1, 7);
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { TOP_INVESTORS, TRENDING_INVESTORS, INVESTOR_STATS, type Investor, type InvestorStat } from "@/data/homepage";
+import { INVESTOR_STATS, type Investor, type InvestorStat } from "@/data/homepage";
 
 const DISPLAY_COUNT = 20;
 
@@ -272,13 +272,14 @@ function StatIcon({ type }: { type: InvestorStat["iconType"] }) {
   return <svg {...props}><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>;
 }
 
-export default function TopInvestors() {
-  const [activeFilter, setActiveFilter] = useState("All Investors");
+export default function TopInvestors({ investors }: { investors: Investor[] }) {
+    const [activeFilter, setActiveFilter] = useState("All Investors");
+    const trendingInvestors = investors.slice(0, 15);
 
   const allowedTypes = INVESTOR_TYPE_MAP[activeFilter];
   const filteredBase = activeFilter === "All Investors"
-    ? TOP_INVESTORS
-    : TOP_INVESTORS.filter((c) => allowedTypes.includes(c.type));
+  ? investors
+  : investors.filter((c) => allowedTypes.includes(c.type));
 
   const filteredCards = filteredBase.slice(0, DISPLAY_COUNT);
 
@@ -498,7 +499,7 @@ export default function TopInvestors() {
           </div>
           <div className="relative group/trending">
             <div id="trending-inv-scroll" className="flex items-start overflow-x-auto no-scrollbar" style={{ paddingTop: 12, gap: 0 }}>
-              {TRENDING_INVESTORS.slice(0, 15).map((inv, idx) => (
+              {trendingInvestors.map((inv, idx) => (
                 <div key={inv.id} className="flex-shrink-0"
                   style={{ borderLeft: idx === 0 ? "none" : "1px solid #ECECEC", width: 100, minWidth: 100, maxWidth: 100 }}>
                   <Link href={`/investors/${inv.id}`}
@@ -507,7 +508,7 @@ export default function TopInvestors() {
                     <div className="flex flex-col items-center gap-2 w-full px-1 py-2 rounded-xl transition-all duration-200 group-hover/inv:bg-[#F7F7F7]">
                       <div className="rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover/inv:scale-105"
                         style={{ width: 58, height: 58, background: "white", border: "1.5px solid #E0E0E0", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
-                        <img src={`https://www.google.com/s2/favicons?sz=64&domain=${inv.website}`} alt={inv.name}
+                        <img src={`https://www.google.com/s2/favicons?sz=64&domain=${(inv as any).websiteUrl ?? inv.website}`} alt={inv.name}
                           width={58} height={58} style={{ objectFit: "contain", width: "100%", height: "100%" }}
                           onError={(e) => {
                             (e.target as HTMLImageElement).style.display = "none";
@@ -518,7 +519,9 @@ export default function TopInvestors() {
                       <p className="text-[11px] font-semibold text-[#111] text-center leading-tight truncate" style={{ maxWidth: 80 }}>{inv.name}</p>
                       <div className="flex items-center gap-0.5">
                         <span style={{ fontSize: 11, color: "#FF5A5F" }}>↑</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: "#FF5A5F" }}>{inv.growth}</span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#FF5A5F" }}>
+  {(inv as any).growth ?? `${inv.aiInvestments} deals`}
+</span>
                       </div>
                     </div>
                   </Link>

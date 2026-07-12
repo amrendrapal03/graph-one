@@ -1,5 +1,5 @@
 "use client";
-import { HOMEPAGE_STATS, type Stat } from "@/data/homepage";
+import type { Stat } from "@/data/homepage";
 
 function StatIcon({ type, color }: { type: Stat["iconType"]; color: string }) {
   const props = {
@@ -27,13 +27,13 @@ function StatIcon({ type, color }: { type: Stat["iconType"]; color: string }) {
   );
 }
 
-export default function StatsSection() {
+export default function StatsSection({ stats }: { stats: Stat[] }) {
   return (
     <section className="px-4 sm:px-6 lg:px-10 py-5 border-y border-[#F0F0F0] mb-10">
       <div className="flex overflow-x-auto lg:grid lg:grid-cols-6 no-scrollbar gap-0 xl:divide-x divide-[#F0F0F0]">
-        {HOMEPAGE_STATS.map((s, i) => (
+        {stats.map((s, i) => (
           <div key={s.label}
-            className={`flex items-center gap-3 px-4 py-3 ${i === 0 ? "pl-0" : ""} ${i === HOMEPAGE_STATS.length - 1 ? "pr-0" : ""}`}>
+            className={`flex items-center gap-3 px-4 py-3 ${i === 0 ? "pl-0" : ""} ${i === stats.length - 1 ? "pr-0" : ""}`}>
             <div className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
               style={{ background: `${s.color}14`, color: s.color }}>
               <StatIcon type={s.iconType} color={s.color} />

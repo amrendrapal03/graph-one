@@ -76,4 +76,10 @@ export class PrismaAlertsRepository implements AlertRepository {
     });
     return mapAlert(row);
   }
+
+  async delete(userId: string, id: string): Promise<void> {
+    await this.prisma.alert.deleteMany({
+      where: { id, userId },
+    });
+  }
 }

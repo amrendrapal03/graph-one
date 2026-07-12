@@ -28,4 +28,12 @@ export class AlertsService {
     }
     return this.repository.update(id, input);
   }
+
+  async deleteAlert(userId: string, id: string): Promise<void> {
+    const existing = await this.repository.findById(userId, id);
+    if (!existing) {
+      throw new AlertNotFoundError(id);
+    }
+    return this.repository.delete(userId, id);
+  }
 }

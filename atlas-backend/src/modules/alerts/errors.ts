@@ -22,3 +22,10 @@ export class InvalidAlertConditionError extends ModuleError {
     this.name = "InvalidAlertConditionError";
   }
 }
+
+export class AlertValidationError extends ModuleError {
+  constructor(fieldErrors: Record<string, string[] | undefined>) {
+    super(422, "VALIDATION_ERROR", "Validation failed.", fieldErrors);
+    this.name = "AlertValidationError";
+  }
+}

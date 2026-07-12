@@ -22,4 +22,5 @@ export interface AlertRepository {
   listByUserId(userId: string, query: ListAlertsQuery): Promise<ListAlertsResult>;
   create(userId: string, input: CreateAlertInput): Promise<AlertRecord>;
   update(id: string, input: UpdateAlertInput): Promise<AlertRecord>;
+  delete(userId: string, id: string): Promise<void>;
 }

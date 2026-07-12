@@ -9,6 +9,7 @@ import {
   listAlertsQuerySchema,
   updateAlertSchema,
 } from "./contracts.js";
+import { AlertValidationError } from "./errors.js";
 import type { AlertsService } from "./service.js";
 
 type AppEnv = { Bindings: Env; Variables: { prisma: PrismaClient; user: { id: string; role: string } } };
@@ -20,9 +21,7 @@ function parse<TSchema extends z.ZodTypeAny>(
 ): z.infer<TSchema> {
   const result = schema.safeParse(input);
   if (!result.success) {
-    throw new Error(
-      `Validation error: ${result.error.flatten().fieldErrors}`,
-    );
+    throw new AlertValidationError(result.error.flatten().fieldErrors);
   }
   return result.data as z.infer<TSchema>;
 }
@@ -67,6 +66,13 @@ export function createAlertsRoutes(getService: ServiceFactory): Hono<AppEnv> {
     const input = parse(updateAlertSchema, body);
     const data = await getService(c).updateAlert(user.id, id, input);
     return c.json({ data });
+  });
+
+  router.delete("/:id", requireAuth, async (c) => {
+    const user = c.get("user");
+    const { id } = parse(alertIdParamsSchema, { id: c.req.param("id") });
+    await getService(c).deleteAlert(user.id, id);
+    return c.json({ data: { message: "Alert deleted." } });
   });
 
   return router;

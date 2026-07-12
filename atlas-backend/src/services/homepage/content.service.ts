@@ -7,6 +7,23 @@ import type {
   HomepagePaper,
 } from '../../types/homepage.types.js'
 
+const CATEGORY_MAP: Record<string, string> = {
+  'ai assistant': 'Chat',
+  'ai platform': 'Chat',
+  'developer tools': 'Code',
+  'generative ai': 'Multimodal',
+  'ai coding': 'Code',
+  'image generation': 'Image',
+  'video generation': 'Video',
+  'voice ai': 'Voice',
+  'search': 'Search',
+}
+
+function normalizeCategory(displayCategory: string | null, category: string | null): string {
+  const key = (displayCategory ?? category ?? '').toLowerCase()
+  return CATEGORY_MAP[key] ?? 'Multimodal'
+}
+
 export async function getHottestProducts(
   prisma: PrismaClient,
   limit = 10,
@@ -21,6 +38,7 @@ export async function getHottestProducts(
     orderBy: [
       { heatRank: { sort: 'asc', nulls: 'last' } },
       { trendingRank: { sort: 'asc', nulls: 'last' } },
+      { savesCount: 'desc' },
       { createdAt: 'desc' },
     ],
     select: {
@@ -49,16 +67,18 @@ export async function getHottestProducts(
     },
   })
 
-  return products.map((product) => ({
+  return products.map((product, index) => ({
     id: product.id,
     slug: product.slug,
     name: product.name,
     logoUrl: product.logoUrl,
     description: product.description,
-    category: product.category,
+    category: normalizeCategory(product.displayCategory, product.category),
     displayCategory: product.displayCategory,
     pricingModel: product.pricingModel,
-    heatRank: product.heatRank ?? 0,
+    heatRank: product.heatRank,
+    hottestRank: index + 1,
+    isHottest: index < 3,
     trendingRank: product.trendingRank,
     savesCount: product.savesCount,
     likesCount: product.likesCount,

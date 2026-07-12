@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { FOUNDERS_SPOTLIGHT, type Founder } from "@/data/homepage";
+import type { Founder } from "@/data/homepage";
 import { HScroll, SectionHead, VerifiedBadge } from "./shared";
 
 const domainMap: Record<string, string> = {
@@ -66,12 +66,12 @@ function FounderCard({ founder }: { founder: Founder }) {
   );
 }
 
-export default function FounderSpotlight() {
+export default function FounderSpotlight({ founders }: { founders: Founder[] }) {
   return (
     <section className="mb-12">
       <SectionHead title="Founder Spotlight" href="/founders" label="View all founders →"/>
       <HScroll cardWidth={195}>
-        {FOUNDERS_SPOTLIGHT.map(f => <FounderCard key={f.id} founder={f}/>)}
+        {founders.map(f => <FounderCard key={f.id} founder={f}/>)}
       </HScroll>
     </section>
   );

@@ -1,8 +1,21 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { FUNDING_ROUNDS, type FundingRound } from "@/data/homepage";
+import type { FundingRound } from "@/data/homepage";
 import { HScroll, SectionHead } from "./shared";
+
+const CARD_ACCENTS = [
+   "#1a3a1a", // deep forest
+  "#4a0a2a", // deep magenta
+  "#003a4d", // deep teal
+  "#3d1a00", // deep amber
+  "#1a1a4d", // deep indigo
+  "#5c3020", // deep brown-red
+  "#0a3d6b", // deep blue
+  "#2e1566", // deep purple
+  "#004d3d", // deep green
+  "#6b2e10", // deep orange
+];
 
 function FundingCard({ r }: { r: FundingRound }) {
   const [logoFailed, setLogoFailed] = useState(false);
@@ -49,12 +62,14 @@ function FundingCard({ r }: { r: FundingRound }) {
   );
 }
 
-export default function FundingRounds() {
+export default function FundingRounds({ rounds }: { rounds: FundingRound[] }) {
   return (
     <section className="mb-12">
       <SectionHead title="Latest Funding Rounds" href="/startups/all?sort=Most+Funded" label="View all funding →"/>
       <HScroll cardWidth={210}>
-        {FUNDING_ROUNDS.map(r => <FundingCard key={r.id} r={r}/>)}
+        {rounds.map((r, idx) => (
+  <FundingCard key={r.id} r={{ ...r, accentColor: CARD_ACCENTS[idx % CARD_ACCENTS.length] }} />
+))}
       </HScroll>
     </section>
   );

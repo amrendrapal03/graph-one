@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { HERO_ORB_CARDS, HERO_SEARCH_PILLS } from "@/data/homepage";
+import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import { HERO_ORB_CARDS } from "@/data/homepage";
+import type { Startup } from "@/data/startups";
 
 /* ─── Square icon card ─────────────────────────────────────────── */
 function OrbCard({
@@ -74,9 +77,18 @@ function SearchPill({
 }
 
 /* ─── Main hero ────────────────────────────────────────────────── */
-export default function HeroSection() {
+export default function HeroSection({ mostSearched }: { mostSearched: Startup[] }) {
+
+  const router = useRouter();
+
   const CX = 180;
   const CY = 180;
+
+  const searchPills = mostSearched.slice(0, 5).map(s => ({
+  name: s.slug,
+  website: s.website,
+  label: s.name,
+}));
 
   /* 5 spoke angles */
   const angles = [-90, -18, 54, 126, 198];
@@ -98,11 +110,64 @@ export default function HeroSection() {
     { r: 225, angles: [18, 54, 90, 126, 162, 198, 234, 270, 306, 342], size: 2.5, opacity: 0.20 },
   ];
 
+  const [query, setQuery] = useState("");
+const [results, setResults] = useState<any>(null);
+const [showDropdown, setShowDropdown] = useState(false);
+const [loading, setLoading] = useState(false);
+const dropdownRef = useRef<HTMLDivElement>(null);
+
+useEffect(() => {
+  const handleClickOutside = (e: MouseEvent) => {
+    if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      setShowDropdown(false);
+    }
+  };
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => document.removeEventListener("mousedown", handleClickOutside);
+}, []);
+
+useEffect(() => {
+  if (query.trim().length < 2) { setResults(null); setShowDropdown(false); return; }
+  const timer = setTimeout(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/search?q=${encodeURIComponent(query.trim())}`);
+      const json = await res.json();
+      setResults(json);
+      setShowDropdown(true);
+    } catch { setResults(null); }
+    finally { setLoading(false); }
+  }, 300);
+  return () => clearTimeout(timer);
+}, [query]);
+
+const handleSearch = () => {
+  if (query.trim()) {
+    router.push(`/startups/all?q=${encodeURIComponent(query.trim())}`);
+    setShowDropdown(false);
+  }
+};
+
+const handleItemClick = (url: string) => {
+  router.push(url);
+  setShowDropdown(false);
+  setQuery("");
+};
+
+const flatResults = results ? [
+  ...(results.startups ?? []).slice(0, 2).map((i: any) => ({ ...i, type: "Startup", url: `/startups/${i.slug}`, badge: "Startup" })),
+  ...(results.products ?? []).slice(0, 1).map((i: any) => ({ ...i, type: "Product", url: `/products/${i.slug}`, badge: "Product" })),
+  ...(results.investors ?? []).slice(0, 1).map((i: any) => ({ ...i, type: "Investor", url: `/investors/${i.slug}`, badge: "Investor" })),
+  ...(results.founders ?? []).slice(0, 1).map((i: any) => ({ ...i, type: "Founder", url: `/founders/${i.slug}`, badge: "Founder" })),
+  ...(results.jobs ?? []).slice(0, 1).map((i: any) => ({ ...i, type: "Job", url: `/jobs/${i.slug}`, badge: "Job" })),
+  ...(results.news ?? []).slice(0, 2).map((i: any) => ({ ...i, type: "News", url: `/news/${i.slug}`, badge: "News" })),
+].slice(0, 5) : [];
+
   return (
-    <section className="relative overflow-hidden px-4 sm:px-6 lg:px-10 py-4 lg:py-6">
+    <section className="relative px-4 sm:px-6 lg:px-10 py-4 lg:py-6">
   <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6 items-center min-h-[380px]">
         {/* ── LEFT ─────────────────────────────────────────────────── */}
-        <div className="relative z-10 flex flex-col justify-center max-w-[580px]">
+        <div className="relative z-10 flex flex-col justify-center max-w-[580px] overflow-visible">
 
           <div
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold mb-5 tracking-wide w-fit"
@@ -122,32 +187,82 @@ export default function HeroSection() {
             funding and talent.
           </p>
 
-          <div className="flex items-center gap-3 bg-white border border-[#EBEBEB] rounded-2xl px-4 py-3 shadow-sm hover:border-[#D0D0D0] focus-within:border-[#FF5A5F] focus-within:ring-2 focus-within:ring-[#FF5A5F]/10 transition-all max-w-[560px] mb-5">
-            <svg width="17" height="17" fill="none" stroke="#9CA3AF" strokeWidth="1.8" viewBox="0 0 24 24" className="flex-shrink-0">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-            </svg>
-            <input
-              suppressHydrationWarning
-              type="text"
-              placeholder="Search companies, founders, investors, products or funding rounds..."
-              className="flex-1 outline-none bg-transparent text-[13px] text-[#222] placeholder-[#B0B0B0] min-w-0"
-            />
-            <button
-              suppressHydrationWarning
-              className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center hover:opacity-90 transition-opacity"
-              style={{ background: "#FF5A5F" }}
-              aria-label="Search"
-            >
-              <svg width="15" height="15" fill="none" stroke="white" strokeWidth="2.4" viewBox="0 0 24 24">
-                <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
-              </svg>
-            </button>
+          <div ref={dropdownRef} className="relative max-w-[560px] mb-5">
+  <div className="flex items-center gap-3 bg-white border border-[#EBEBEB] rounded-2xl px-4 py-3 shadow-sm hover:border-[#D0D0D0] focus-within:border-[#FF5A5F] focus-within:ring-2 focus-within:ring-[#FF5A5F]/10 transition-all">
+    <svg width="17" height="17" fill="none" stroke="#9CA3AF" strokeWidth="1.8" viewBox="0 0 24 24" className="flex-shrink-0">
+      <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+    </svg>
+    <input
+      suppressHydrationWarning
+      type="text"
+      placeholder="Search companies, founders, investors, products or funding rounds..."
+      className="flex-1 outline-none bg-transparent text-[13px] text-[#222] placeholder-[#B0B0B0] min-w-0"
+      value={query}
+      onChange={e => setQuery(e.target.value)}
+      onKeyDown={e => e.key === "Enter" && handleSearch()}
+    />
+    <button
+      suppressHydrationWarning
+      className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center hover:opacity-90 transition-opacity"
+      style={{ background: "#FF5A5F" }}
+      aria-label="Search"
+      onClick={handleSearch}
+    >
+      <svg width="15" height="15" fill="none" stroke="white" strokeWidth="2.4" viewBox="0 0 24 24">
+        <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+      </svg>
+    </button>
+  </div>
+
+  {showDropdown && (
+  <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-[#E8E8E8] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.12)] overflow-hidden z-50"
+    style={{ animation: "fadeIn 0.15s ease-out" }}>
+    {loading && (
+      <div className="px-5 py-4 text-[12px] text-[#9CA3AF]">Searching...</div>
+    )}
+    {!loading && flatResults.length === 0 && (
+      <div className="px-5 py-8 text-center">
+        <p className="text-[13.5px] font-bold text-[#222]">No results found for &quot;{query}&quot;</p>
+        <p className="text-[12px] text-[#717171] mt-1">Double check your spelling or try another keyword.</p>
+      </div>
+    )}
+    {!loading && flatResults.length > 0 && (
+      <div className="py-2">
+        {flatResults.map((item: any, idx: number) => (
+          <div key={idx} onClick={() => handleItemClick(item.url)}
+            className="flex items-center justify-between px-4 py-3 cursor-pointer transition-all border-l-[3.5px] border-transparent hover:bg-[#FFF0F2] hover:border-[#FF5A5F]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#F3F4F6] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {item.logoUrl ? (
+                  <img src={item.logoUrl} alt="" width={32} height={32} style={{ objectFit: "contain" }} />
+                ) : (
+                  <img src={`https://www.google.com/s2/favicons?sz=64&domain=${item.slug}.com`} alt="" width={20} height={20} style={{ objectFit: "contain" }} />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-[#222] truncate leading-tight">
+                  {item.name ?? item.title}
+                </p>
+                <p className="text-[11px] text-[#717171] truncate mt-0.5 max-w-[380px]">
+                  {item.description ?? item.summary ?? item.category ?? ""}
+                </p>
+              </div>
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#9CA3AF] bg-[#F3F4F6] px-2 py-0.5 rounded-full flex-shrink-0 ml-3">
+              {item.badge}
+            </span>
           </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
+</div>
 
           <div className="flex flex-col gap-2.5">
   <span className="text-[12px] font-semibold text-[#9CA3AF]">Most searched</span>
   <div className="flex items-center gap-2 flex-wrap">
-    {HERO_SEARCH_PILLS.map((pill) => (
+    {searchPills.map((pill) => (
       <SearchPill
         key={pill.name}
         name={pill.name}
@@ -338,14 +453,18 @@ export default function HeroSection() {
       </div>
 
       <style jsx global>{`
-        @keyframes floatY {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-8px); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          * { animation: none !important; }
-        }
-      `}</style>
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; }
+  }
+`}</style>
     </section>
   );
 }

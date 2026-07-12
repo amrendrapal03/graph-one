@@ -5,7 +5,7 @@ import { useState, useRef } from "react";
 import {
   ChevronLeft, ChevronRight,
 } from "lucide-react";
-import { BrandAmazon, BrandIconiq, BrandMicrosoft, BrandNEA, BrandThrive } from "./icons";
+import { BrandAmazon, BrandIconiq, BrandMicrosoft, BrandNEA, BrandThrive } from "@/components/funding/icons";
 
 function slugify(name: string) {
   return name
@@ -46,16 +46,33 @@ function Logo({
   );
 }
 
+// Curated brand logos — add new investors here as you build components for them.
+// Anyone not in this list automatically falls back to a favicon via <Logo />.
+const CURATED_INVESTOR_LOGOS: Record<string, React.ReactNode> = {
+  microsoft: <BrandMicrosoft />,
+  amazon: <BrandAmazon />,
+  thrive: <BrandThrive />,
+  "thrive capital": <BrandThrive />,
+  nea: <BrandNEA />,
+  iconiq: <BrandIconiq />,
+};
+
+function InvestorLogo({ name, website }: { name: string; website: string }) {
+  const curated = CURATED_INVESTOR_LOGOS[name.toLowerCase()];
+  if (curated) return <>{curated}</>;
+  return <Logo website={website} name={name} className="h-5 w-16" />;
+}
+
 export function RoundsAndFeed() {
   const rounds = [
-    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", lead: <BrandMicrosoft />, website: "https://openai.com" },
-    { name: "Anthropic", amt: "$4B", series: "Series E", date: "Mar 2025", lead: <BrandAmazon />, website: "https://anthropic.com" },
-    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", lead: <BrandThrive />, website: "https://cursor.com" },
-    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", lead: <BrandNEA />, website: "https://perplexity.ai" },
-    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", lead: <BrandIconiq />, website: "https://elevenlabs.io" },
-    { name: "Harvey", amt: "$300M", series: "Series D", date: "Dec 2024", lead: <BrandNEA />, website: "https://www.harvey.ai" },
-    { name: "Mistral AI", amt: "$640M", series: "Series B", date: "Jun 2024", lead: <BrandThrive />, website: "https://mistral.ai" },
-    { name: "Synthesia", amt: "$180M", series: "Series C", date: "Nov 2024", lead: <BrandIconiq />, website: "https://synthesia.io" },
+    { name: "OpenAI", amt: "$40B", series: "Series F", date: "Mar 2025", leadName: "Microsoft", leadWebsite: "https://microsoft.com", website: "https://openai.com" },
+    { name: "Anthropic", amt: "$4B", series: "Series E", date: "Mar 2025", leadName: "Amazon", leadWebsite: "https://amazon.com", website: "https://anthropic.com" },
+    { name: "Cursor", amt: "$900M", series: "Series C", date: "Feb 2025", leadName: "Thrive Capital", leadWebsite: "https://thrivecap.com", website: "https://cursor.com" },
+    { name: "Perplexity", amt: "$500M", series: "Series D", date: "Jan 2025", leadName: "NEA", leadWebsite: "https://nea.com", website: "https://perplexity.ai" },
+    { name: "ElevenLabs", amt: "$180M", series: "Series C", date: "Jan 2025", leadName: "ICONIQ", leadWebsite: "https://iconiqcapital.com", website: "https://elevenlabs.io" },
+    { name: "Harvey", amt: "$300M", series: "Series D", date: "Dec 2024", leadName: "NEA", leadWebsite: "https://nea.com", website: "https://www.harvey.ai" },
+    { name: "Mistral AI", amt: "$640M", series: "Series B", date: "Jun 2024", leadName: "Thrive Capital", leadWebsite: "https://thrivecap.com", website: "https://mistral.ai" },
+    { name: "Synthesia", amt: "$180M", series: "Series C", date: "Nov 2024", leadName: "ICONIQ", leadWebsite: "https://iconiqcapital.com", website: "https://synthesia.io" },
   ];
   const feed = [
     { name: "Cursor", text: "$900M Series C", sub: "Thrive Capital led the round", time: "2h", website: "https://cursor.com" },
@@ -169,7 +186,7 @@ export function RoundsAndFeed() {
                 </p>
 
                 <div className="mt-1.5 flex h-5 items-center">
-                  {r.lead}
+                  <InvestorLogo name={r.leadName} website={r.leadWebsite} />
                 </div>
               </div>
             </Link>
@@ -237,7 +254,7 @@ export function RoundsAndFeed() {
                   </p>
 
                   <div className="mt-1.5 flex h-5 items-center">
-                    {r.lead}
+                    <InvestorLogo name={r.leadName} website={r.leadWebsite} />
                   </div>
                 </div>
               </Link>

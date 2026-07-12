@@ -1,12 +1,10 @@
 "use client";
-
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, FormEvent } from "react";
-import globe from "@/assets/globe.png";
 import { Search, Rocket, DollarSign, BadgeCheck } from "lucide-react";
 import { popularSearches, heroStats } from "@/data/funding";
 import { TrendBadge, MiniSpark } from "./shared";
+import { GlobeSvg } from "@/components/funding/icons";
 
 function Globe() {
   return (
@@ -16,20 +14,7 @@ function Globe() {
     >
       {/* Globe */}
       <div className="relative aspect-square w-full max-w-[460px]">
-        <Image
-          src={globe}
-          alt=""
-          fill
-          priority
-          draggable={false}
-          sizes="
-            (min-width:1536px) 520px,
-            (min-width:1280px) 480px,
-            (min-width:1024px) 42vw,
-            100vw
-          "
-          className="select-none object-contain opacity-95"
-        />
+        <GlobeSvg className="h-full w-full select-none opacity-95" />
       </div>
 
       {/* Rocket */}
@@ -37,7 +22,7 @@ function Globe() {
         className="
           absolute
           top-8
-          right-8
+          right-12
           flex
           h-10
           w-10
@@ -86,7 +71,7 @@ function Globe() {
         className="
           absolute
           bottom-10
-          right-5
+          right-10
           flex
           h-10
           w-10

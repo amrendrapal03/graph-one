@@ -1,22 +1,18 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { StagePreSeed, StageSeed, StageGrowth, StageSeriesA, StageSeriesB, StageIPO } from "./icons";
-import capInfra from "@/assets/sectors/infrastructure.jpg";
-import capAgents from "@/assets/sectors/agents.jpg";
-import capCoding from "@/assets/sectors/coding.jpg";
-import capSearch from "@/assets/sectors/search.jpg";
-import capHealth from "@/assets/sectors/healthcare.jpg";
-import capRobotics from "@/assets/sectors/robotics.jpg";
+import { StagePreSeed, StageSeed, StageGrowth, StageSeriesA, StageSeriesB,
+  StageIPO, ArtInfra, ArtAgents, ArtCoding, ArtSearch, ArtHealth, ArtRobotics } 
+  from "@/components/funding/icons";
+import { MiniSpark } from "./shared";
 
 export function CapitalAndStages() {
   const capital = [
-    { name: "AI Infrastructure", slug: "ai-infrastructure", amt: "$12.1B", delta: "28% vs last year", img: capInfra },
-    { name: "AI Agents", slug: "ai-agents", amt: "$8.4B", delta: "32% vs last year", img: capAgents },
-    { name: "AI Coding", slug: "ai-coding", amt: "$4.3B", delta: "24% vs last year", img: capCoding },
-    { name: "AI Search", slug: "ai-search", amt: "$3.8B", delta: "18% vs last year", img: capSearch },
-    { name: "AI Healthcare", slug: "ai-healthcare", amt: "$2.9B", delta: "22% vs last year", img: capHealth },
-    { name: "AI Robotics", slug: "ai-robotics", amt: "$1.7B", delta: "15% vs last year", img: capRobotics },
+    { name: "AI Infrastructure", slug: "ai-infrastructure", amt: "$12.1B", delta: "28% vs last year", Art: ArtInfra },
+    { name: "AI Agents", slug: "ai-agents", amt: "$8.4B", delta: "32% vs last year", Art: ArtAgents },
+    { name: "AI Coding", slug: "ai-coding", amt: "$4.3B", delta: "24% vs last year", Art: ArtCoding },
+    { name: "AI Search", slug: "ai-search", amt: "$3.8B", delta: "18% vs last year", Art: ArtSearch },
+    { name: "AI Healthcare", slug: "ai-healthcare", amt: "$2.9B", delta: "22% vs last year", Art: ArtHealth },
+    { name: "AI Robotics", slug: "ai-robotics", amt: "$1.7B", delta: "15% vs last year", Art: ArtRobotics },
   ];
 
   const stages = [
@@ -29,10 +25,10 @@ export function CapitalAndStages() {
   ];
 
   const movement = [
-    { name: "AI Agents", slug: "ai-agents", amt: "$2.3B", d: "34%", up: true },
-    { name: "AI Coding", slug: "ai-coding", amt: "$1.4B", d: "18%", up: true },
-    { name: "AI Healthcare", slug: "ai-healthcare", amt: "$320M", d: "12%", up: false },
-    { name: "AI Infrastructure", slug: "ai-infrastructure", amt: "$5.1B", d: "41%", up: true },
+    { name: "AI Agents", slug: "ai-agents", amt: "$2.3B", d: "34%", up: true, data: [8, 10, 9, 13, 12, 20] },
+    { name: "AI Coding", slug: "ai-coding", amt: "$1.4B", d: "18%", up: true, data: [10, 12, 11, 15, 14, 18] },
+    { name: "AI Healthcare", slug: "ai-healthcare", amt: "$320M", d: "12%", up: false, data: [18, 14, 16, 10, 8, 4] },
+    { name: "AI Infrastructure", slug: "ai-infrastructure", amt: "$5.1B", d: "41%", up: true, data: [4, 10, 8, 16, 14, 22] },
   ];
 
   return (
@@ -59,13 +55,9 @@ export function CapitalAndStages() {
               href={`/funding/categories/${c.slug}`}
               className="group relative block h-full min-h-[140px] overflow-hidden rounded-[10px] cursor-pointer"
             >
-              <Image
-                src={c.img}
-                alt={c.name}
-                fill
-                sizes="(min-width:1280px) 180px, (min-width:1024px) 16vw, 33vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+              <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+                <c.Art />
+              </div>
 
               <div
                 className="absolute inset-0"
@@ -152,7 +144,7 @@ export function CapitalAndStages() {
               <Link
                 key={m.name}
                 href={`/funding/trends/${m.slug}`}
-                className="flex min-w-0 flex-col justify-center rounded-md p-1 -m-1 transition-colors hover:bg-white/60"
+                className="flex min-w-0 flex-col justify-center overflow-hidden rounded-md p-1 -m-1 transition-colors hover:bg-white/60"
               >
                 <div className="min-h-[2.2em] text-[11px] leading-tight text-[#6B6B73]">
                   {m.name}
@@ -160,36 +152,21 @@ export function CapitalAndStages() {
 
                 <div className="mt-1 text-[15px] font-bold leading-tight">{m.amt}</div>
 
-                <div className="flex flex-wrap items-center">
-                  <div
-                    className={`mt-1 flex shrink-0 items-center gap-1 text-[12px] font-semibold ${
-                      m.up ? "text-[#1E8A4B]" : "text-[#FF5A4E]"
-                    }`}
-                  >
-                    {m.up ? (
-                      <ArrowUpRight size={11} className="shrink-0" />
-                    ) : (
-                      <ArrowDownRight size={11} className="shrink-0" />
-                    )}
-                    {m.d}
-                  </div>
+                <div
+                  className={`mt-1 flex shrink-0 items-center gap-1 text-[12px] font-semibold ${
+                    m.up ? "text-[#1E8A4B]" : "text-[#FF5A4E]"
+                  }`}
+                >
+                  {m.up ? (
+                    <ArrowUpRight size={11} className="shrink-0" />
+                  ) : (
+                    <ArrowDownRight size={11} className="shrink-0" />
+                  )}
+                  {m.d}
+                </div>
 
-                  <svg
-                    viewBox="0 0 100 24"
-                    className="mt-1 ml-2 h-[18px] w-full min-w-[40px] flex-1"
-                    preserveAspectRatio="none"
-                  >
-                    <polyline
-                      fill="none"
-                      stroke={m.up ? "#1E8A4B" : "#FF5A4E"}
-                      strokeWidth="1.75"
-                      points={
-                        m.up
-                          ? "0,20 20,14 40,16 60,8 80,10 100,4"
-                          : "0,6 20,10 40,8 60,14 80,16 100,20"
-                      }
-                    />
-                  </svg>
+                <div className="mt-2 min-w-0 w-full overflow-hidden">
+                  <MiniSpark data={m.data} color={m.up ? "#1E8A4B" : "#FF5A4E"} />
                 </div>
               </Link>
             ))}

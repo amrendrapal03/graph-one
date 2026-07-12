@@ -385,10 +385,18 @@ export class RankingCronService {
     if (planned.startups > 0) {
       const t0 = Date.now()
       try {
+        const startupIds = startupUpdates.map((item) => item.id)
+        const startupRanks = startupUpdates.map((item) => item.trendRank)
+
         const txnResults: any = await prisma.$transaction([
-          ...startupUpdates.map((item) =>
-            prisma.startup.update({ where: { id: item.id }, data: { trendRank: item.trendRank, lastRankedAt: now } }),
-          ),
+          prisma.$executeRaw`
+            UPDATE "Startup" AS s
+            SET "trendRank" = data.rank, "lastRankedAt" = ${now}
+            FROM (
+              SELECT * FROM unnest(${startupIds}::text[], ${startupRanks}::int[]) AS t(id, rank)
+            ) AS data
+            WHERE s.id = data.id
+          `,
           prisma.rankSnapshot.createMany({ data: startupSnapshots }),
         ])
 
@@ -406,10 +414,18 @@ export class RankingCronService {
     if (planned.founders > 0) {
       const t0 = Date.now()
       try {
+        const founderIds = founderUpdates.map((item) => item.id)
+        const founderRanks = founderUpdates.map((item) => item.spotlightRank)
+
         const txnResults: any = await prisma.$transaction([
-          ...founderUpdates.map((item) =>
-            prisma.founder.update({ where: { id: item.id }, data: { spotlightRank: item.spotlightRank, lastRankedAt: now } }),
-          ),
+          prisma.$executeRaw`
+            UPDATE "founders" AS f
+            SET "spotlightRank" = data.rank, "lastRankedAt" = ${now}
+            FROM (
+              SELECT * FROM unnest(${founderIds}::text[], ${founderRanks}::int[]) AS t(id, rank)
+            ) AS data
+            WHERE f.id = data.id
+          `,
           prisma.rankSnapshot.createMany({ data: founderSnapshots }),
         ])
 
@@ -427,10 +443,18 @@ export class RankingCronService {
     if (planned.products > 0) {
       const t0 = Date.now()
       try {
+        const productIds = productUpdates.map((item) => item.id)
+        const productRanks = productUpdates.map((item) => item.heatRank)
+
         const txnResults: any = await prisma.$transaction([
-          ...productUpdates.map((item) =>
-            prisma.product.update({ where: { id: item.id }, data: { heatRank: item.heatRank, lastRankedAt: now } }),
-          ),
+          prisma.$executeRaw`
+            UPDATE "products" AS p
+            SET "heatRank" = data.rank, "lastRankedAt" = ${now}
+            FROM (
+              SELECT * FROM unnest(${productIds}::text[], ${productRanks}::int[]) AS t(id, rank)
+            ) AS data
+            WHERE p.id = data.id
+          `,
           prisma.rankSnapshot.createMany({ data: productSnapshots }),
         ])
 
@@ -448,10 +472,18 @@ export class RankingCronService {
     if (planned.investors > 0) {
       const t0 = Date.now()
       try {
+        const investorIds = investorUpdates.map((item) => item.id)
+        const investorRanks = investorUpdates.map((item) => item.topInvestorRank)
+
         const txnResults: any = await prisma.$transaction([
-          ...investorUpdates.map((item) =>
-            prisma.investor.update({ where: { id: item.id }, data: { topInvestorRank: item.topInvestorRank, lastRankedAt: now } }),
-          ),
+          prisma.$executeRaw`
+            UPDATE "investors" AS i
+            SET "topInvestorRank" = data.rank, "lastRankedAt" = ${now}
+            FROM (
+              SELECT * FROM unnest(${investorIds}::text[], ${investorRanks}::int[]) AS t(id, rank)
+            ) AS data
+            WHERE i.id = data.id
+          `,
           prisma.rankSnapshot.createMany({ data: investorSnapshots }),
         ])
 

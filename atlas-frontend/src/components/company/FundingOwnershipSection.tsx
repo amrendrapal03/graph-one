@@ -25,7 +25,8 @@ function useIsMobile(breakpoint = 768) {
   return isMobile;
 }
 
-function parseAmountToM(s: string) {
+function parseAmountToM(s: string | undefined) {
+  if (!s) return 0;
   const n = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
   if (s.includes("B")) return n * 1000;
   if (s.includes("K")) return n / 1000;

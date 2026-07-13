@@ -168,6 +168,8 @@ export type HomepageStats = {
   startup_growth_pct:  number
   founder_growth_pct:  number
   investor_growth_pct: number
+  news_count:          number  // ← ADD
+  news_growth_pct:     number  // ← ADD
 }
 
 export type HomepageMostSearched = {

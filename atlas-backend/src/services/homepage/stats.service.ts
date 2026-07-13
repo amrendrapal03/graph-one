@@ -15,6 +15,8 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
     investorThisMonth,
     fundingAgg,
     distinctCountries,
+    newsTotal,           // ← ADD
+    newsThisMonth,       // ← ADD
   ] = await Promise.all([
     prisma.startup.count(),
     prisma.startup.count({ where: { createdAt: { gte: startOfMonth } } }),
@@ -34,6 +36,8 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
       select: { country: true },
       distinct: ['country'],
     }),
+     prisma.newsArticle.count(),                                              // ← ADD
+    prisma.newsArticle.count({ where: { createdAt: { gte: startOfMonth } } }),
   ])
 
   const growthPct = (monthly: number, total: number) =>
@@ -48,6 +52,8 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
     startup_growth_pct:  growthPct(startupThisMonth, startupTotal),
     founder_growth_pct:  growthPct(founderThisMonth, founderTotal),
     investor_growth_pct: growthPct(investorThisMonth, investorTotal),
+    news_count:          newsTotal,           // ← ADD
+    news_growth_pct:     growthPct(newsThisMonth, newsTotal), // ← ADD
   }
 }
 
@@ -81,9 +87,16 @@ export async function getMostSearched(prisma: PrismaClient, limit: number): Prom
   slug:          s.slug,
   logoUrl:       s.logoUrl ?? null,
   category:      s.primaryCategory?.name ?? null,
-  totalFunding:  s.totalFundingUsd
-                   ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
-                   : null,
+  // totalFunding:  s.totalFundingUsd
+  //                  ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
+  //                  : null,
+  totalFunding: s.totalFundingUsd
+  ? s.totalFundingUsd >= 1e9
+    ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
+    : s.totalFundingUsd >= 1e6
+    ? `$${(s.totalFundingUsd / 1e6).toFixed(0)}M`
+    : `$${s.totalFundingUsd.toLocaleString()}`
+  : null,
   employeeRange: s.employeeRange ?? null,
   openJobsCount: s._count.jobs,
 }))

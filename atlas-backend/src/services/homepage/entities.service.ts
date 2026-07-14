@@ -24,6 +24,8 @@ export async function getTrendingStartups(prisma: PrismaClient, limit = 10): Pro
       shortDescription: true,
       tagline: true,
       companyStage: true,
+      totalFundingUsd: true,
+      employeeRange: true,
       trendRank: true,
       lastRankedAt: true,
       hqLocation: {
@@ -40,6 +42,15 @@ export async function getTrendingStartups(prisma: PrismaClient, limit = 10): Pro
           slug: true,
         },
       },
+      _count: {
+        select: {
+          jobs: {
+            where: {
+              status: 'ACTIVE'
+            }
+          }
+        }
+      }
     },
   })
 
@@ -51,6 +62,9 @@ export async function getTrendingStartups(prisma: PrismaClient, limit = 10): Pro
     shortDescription: startup.shortDescription,
     tagline: startup.tagline,
     companyStage: startup.companyStage,
+    totalFundingUsd: startup.totalFundingUsd ? startup.totalFundingUsd.toString() : null,
+    employeeRange: startup.employeeRange,
+    openJobsCount: startup._count.jobs,
     trendRank: startup.trendRank ?? 0,
     lastRankedAt: startup.lastRankedAt ? startup.lastRankedAt.toISOString() : null,
     hqLocation: startup.hqLocation
@@ -131,7 +145,16 @@ export async function getFounderSpotlight(prisma: PrismaClient, limit = 10): Pro
       { lastRankedAt: { sort: 'desc', nulls: 'last' } },
       { createdAt: 'desc' },
     ],
-    include: {
+    select: {
+      id: true,
+      fullName: true,
+      currentRole: true,
+      linkedinUrl: true,
+      twitterUrl: true,
+      personalWebsite: true,
+      lastVerifiedAt: true,
+      educationJson: true,
+      careerHistoryJson: true,
       location: {
         select: {
           city: true,
@@ -142,7 +165,7 @@ export async function getFounderSpotlight(prisma: PrismaClient, limit = 10): Pro
       startupLinks: {
         where: { isCurrent: true },
         take: 1,
-        include: {
+        select: {
           startup: {
             select: {
               id: true,
@@ -155,28 +178,36 @@ export async function getFounderSpotlight(prisma: PrismaClient, limit = 10): Pro
     },
   })
 
-  return founders.map((founder) => ({
-    id: founder.id,
-    slug: founder.slug,
-    fullName: founder.fullName,
-    bio: founder.bio,
-    currentRole: founder.currentRole,
-    spotlightRank: founder.spotlightRank ?? 0,
-    lastRankedAt: founder.lastRankedAt ? founder.lastRankedAt.toISOString() : null,
-    location: founder.location
-      ? {
-          city: founder.location.city,
-          country: founder.location.country,
-          region: founder.location.region,
-        }
-      : null,
-    topStartup: founder.startupLinks[0]?.startup
-      ? {
-          id: founder.startupLinks[0].startup.id,
-          name: founder.startupLinks[0].startup.name,
-          slug: founder.startupLinks[0].startup.slug,
-        }
-      : null,
-    startupCount: founder.startupLinks.length,
-  }))
+  return founders.map((founder) => {
+    // Get photoUrl from linkedinUrl, twitterUrl, or personalWebsite
+    const photoUrl = founder.linkedinUrl || founder.twitterUrl || founder.personalWebsite || null
+
+    // Get location string
+    const location = founder.location
+      ? `${founder.location.city || ''} ${founder.location.country || ''} ${founder.location.region || ''}`.trim()
+      : ''
+
+    // Get verified status
+    const verified = !!founder.lastVerifiedAt
+
+    // Get initBg from education or career history
+    const initBg = (founder.educationJson as any)?.[0]?.school || (founder.educationJson as any)?.[0]?.degree ||
+      (founder.careerHistoryJson as any)?.[0]?.company || (founder.careerHistoryJson as any)?.[0]?.role || null
+
+    // Get company from current startup link
+    const company = founder.startupLinks[0]?.startup?.name || null
+    const companySlug = founder.startupLinks[0]?.startup?.slug || null
+
+    return {
+      id: founder.id,
+      name: founder.fullName,
+      role: founder.currentRole || '',
+      photoUrl,
+      location,
+      verified,
+      initBg,
+      company,
+      companySlug,
+    }
+  })
 }

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { TRENDING_EXTENDED } from "@/data/startups";
+import type { Startup } from "@/data/startups";
 
 const cardBgs = [
   "linear-gradient(135deg, #FFF8EE 0%, #FFF0D6 100%)",
@@ -15,10 +15,10 @@ const statColors = [
   "#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#0EA5E9", "#EC4899",
 ];
 
-export default function TrendingStartups() {
-  const items = TRENDING_EXTENDED.slice(0, 7);
+export default function TrendingStartups({ startups }: { startups: Startup[] }) {
+  const items = startups.slice(0, 7);
   const featured = items[0];
-  const rest = items.slice(1);
+  const rest = items.slice(1, 7);
 
   return (
     <section
@@ -136,7 +136,7 @@ export default function TrendingStartups() {
               {[
                 { label: "Funding", value: featured.totalFunding ?? "$13B+" },
                 { label: "Employees", value: featured.employees ?? "4,000+" },
-                { label: "Open Jobs", value: "125" },
+                { label: "Open Jobs", value: featured.open_job_count ? `${featured.open_job_count}` : "—" },
               ].map((stat, si) => (
                 <div key={stat.label} className="text-center">
                   <div className="w-7 h-7 rounded-lg mx-auto mb-1 flex items-center justify-center"
@@ -160,48 +160,51 @@ export default function TrendingStartups() {
         </Link>
 
         {/* 6 small cards */}
-        {rest.map((s, i) => (
+        {rest.map((s, i) => {
+          const color = statColors[i % statColors.length];
+          const bg    = cardBgs[i % cardBgs.length];
+          return (
           <Link key={s.id} href={`/startups/${s.slug}`}
             className="rounded-3xl overflow-hidden hover:shadow-xl hover:scale-[1.015] transition-all duration-300 flex flex-col relative"
             style={{
-              background: `linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.72)), ${cardBgs[i]}`,
-              minHeight: 210,
-              border: `1px solid ${statColors[i]}40`,
+                background: `linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.72)), ${bg}`,
+                minHeight: 210,
+                border: `1px solid ${color}40`,
               backdropFilter: "blur(22px)",
               WebkitBackdropFilter: "blur(22px)",
               boxShadow: "0 18px 45px rgba(0,0,0,.04)",
             }}>
             <div className="absolute inset-0 pointer-events-none"
-              style={{ background: `radial-gradient(ellipse 80% 60% at 50% 30%, ${statColors[i]}22 0%, transparent 70%)` }}/>
+                style={{ background: `radial-gradient(ellipse 80% 60% at 50% 30%, ${color}22 0%, transparent 70%)` }}/>
             <svg className="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 300 220">
               <path d="M20 110C80 40 220 50 280 120" stroke="white" strokeWidth="2" fill="none"/>
               <path d="M10 160C100 200 200 180 290 90" stroke="white" strokeWidth="1.5" fill="none"/>
             </svg>
-            <div className="absolute top-4 right-5 w-2 h-2 rounded-full opacity-30" style={{ background: statColors[i] }}/>
-            <div className="absolute top-8 left-6 w-1.5 h-1.5 rounded-full opacity-20" style={{ background: statColors[i] }}/>
+            <div className="absolute top-4 right-5 w-2 h-2 rounded-full opacity-30" style={{ background: color }}/>
+              <div className="absolute top-8 left-6 w-1.5 h-1.5 rounded-full opacity-20" style={{ background: color }}/>
 
             <div className="flex flex-col items-center pt-5 pb-3 px-4 flex-1 relative z-10">
               <div className="w-[60px] h-[60px] rounded-2xl bg-white shadow-lg flex items-center justify-center overflow-hidden mb-4"
-                style={{ border: `1.5px solid ${statColors[i]}20` }}>
+                style={{ background: `${color}18`, color: color }}>
                 <img src={`https://www.google.com/s2/favicons?sz=128&domain=${s.website}`} alt={s.name} width={60} height={60} style={{ objectFit: "contain" }}/>
               </div>
               <p className="text-[15px] font-bold text-[#111] text-center leading-tight mb-2">{s.name}</p>
               <span className="inline-block text-[10px] font-bold px-3 py-1 rounded-full"
-                style={{ background: `${statColors[i]}18`, color: statColors[i] }}>
+                style={{ background: `${color}18`, color: color }}>
                 {s.category}
               </span>
             </div>
 
-            <div className="grid grid-cols-3 mx-3 mb-5 relative z-10" style={{ borderTop: `1px solid ${statColors[i]}15`, paddingTop: "18px" }}>
+            <div className="grid grid-cols-3 mx-3 mb-5 relative z-10" style={{ borderTop: `1px solid ${color}15`, paddingTop: "18px" }}>
               {[
                 { label: "Funding", value: s.totalFunding ?? "$1B+", icon: <><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></> },
                 { label: "Employees", value: s.employees ?? "500+", icon: <><circle cx="12" cy="7" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></> },
-                { label: "Open Jobs", value: "20", icon: <><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></> },
+                { label: "Open Jobs", value: s.open_job_count ? `${s.open_job_count}` : "—", icon:<><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></> },
               ].map((stat, si) => (
                 <div key={stat.label} className="flex flex-col items-center py-2.5 gap-1"
-                  style={{ borderRight: si < 2 ? `1px solid ${statColors[i]}20` : "none" }}>
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: `${statColors[i]}18` }}>
-                    <svg width="12" height="12" fill="none" stroke={statColors[i]} strokeWidth="2" viewBox="0 0 24 24">{stat.icon}</svg>
+                  style={{ borderRight: si < 2 ? `1px solid ${color}20` : "none" }}>
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: `${color}18` }}>
+                    <svg width="12" height="12" fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24">{stat.icon}</svg>
                   </div>
                   <p className="text-[13px] font-black text-[#111] leading-none">{stat.value}</p>
                   <p className="text-[9px] text-[#9CA3AF] leading-none">{stat.label}</p>
@@ -209,7 +212,8 @@ export default function TrendingStartups() {
               ))}
             </div>
           </Link>
-        ))}
+        );
+        })}
       </div>
 
       {/* CTA banner */}

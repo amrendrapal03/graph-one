@@ -208,8 +208,8 @@ export default function Sidebar() {
         {NAV_CONTRIBUTE.map((item) => {
           const IconComp = Icons[item.icon as IconName];
           return (
-            <Link
-              key={item.href}
+          <Link
+              key={item.label}
               href={item.href}
               className="flex items-center gap-3 px-3 py-[8px] rounded-xl mb-2 text-[14px] font-medium text-[#374151] bg-transparent hover:bg-[#F7F7F7] transition-colors"
             >

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { LATEST_JOBS_EXTENDED } from "@/data/homepage";
+import type { Job } from "@/data/homepage";
 import { WhiteLogo } from "./shared";
 
 const CATEGORY_KEYS = ["all", "engineering", "research", "product", "design", "data"] as const;
@@ -18,9 +18,9 @@ const CATEGORY_LABELS: Record<CategoryKey, string> = {
 
 const CATEGORY_KEYWORDS: Record<CategoryKey, string[]> = {
   all:         [],
-  engineering: ["engineer", "engineering", "infrastructure", "backend", "frontend", "platform", "devops", "software"],
-  research:    ["research", "scientist", "pretraining", "alignment", "rl"],
-  product:     ["product", "pm", "manager", "growth", "strategy"],
+  engineering: ["engineer", "engineering", "infrastructure", "backend", "frontend", "platform", "devops", "software", "av engineering", "vehicle sw", "ml performance"],
+  research:    ["research", "scientist", "pretraining", "alignment", "rl", "wayve labs", "research scientist"],
+  product:     ["product", "pm", "manager", "growth", "strategy", "product & delivery"],
   design:      ["design", "ux", "ui", "creative"],
   data:        ["data", "analytics", "ml", "machine learning", "ai engineer", "spark", "sql"],
 };
@@ -41,13 +41,12 @@ function toJobSlug(title: string, company: string, id: string): string {
   return `/jobs/${slugify(title)}-${slugify(company)}-${id}`;
 }
 
-export default function LatestJobsSection() {
-  const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
+export default function LatestJobsSection({ jobs }: { jobs: Job[] }) {  const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort]         = useState<SortOption>("Most recent");
 
   const filteredJobs = useMemo(() => {
-    const capped = LATEST_JOBS_EXTENDED.slice(0, MAX_ROWS);
+const capped = jobs.slice(0, MAX_ROWS);
     const filtered = activeCategory === "all" ? capped : (() => {
       const kws = CATEGORY_KEYWORDS[activeCategory];
       return capped.filter(j =>
@@ -80,11 +79,10 @@ export default function LatestJobsSection() {
   }, [activeCategory, sort]);
 
   const counts = useMemo<Record<CategoryKey, number>>(() => {
-    const pool = LATEST_JOBS_EXTENDED.slice(0, MAX_ROWS);
-    const out = { all: pool.length } as Record<CategoryKey, number>;
+    const out = { all: jobs.length } as Record<CategoryKey, number>;
     (["engineering", "research", "product", "design", "data"] as CategoryKey[]).forEach(key => {
       const kws = CATEGORY_KEYWORDS[key];
-      out[key] = pool.filter(j =>
+      out[key] = jobs.filter(j =>
         kws.some(kw =>
           j.title.toLowerCase().includes(kw) ||
           (j.tags ?? []).some(t => t.toLowerCase().includes(kw))
@@ -92,7 +90,7 @@ export default function LatestJobsSection() {
       ).length;
     });
     return out;
-  }, []);
+  }, [jobs]);
 
   return (
     <section className="mb-14">
@@ -264,8 +262,6 @@ export default function LatestJobsSection() {
   );
 }
 
-// ── Single job row ────────────────────────────────────────────
-type Job = (typeof LATEST_JOBS_EXTENDED)[number];
 
 function JobRow({ job, divider }: { job: Job; divider: boolean }) {
   const slug = toJobSlug(job.title, job.company, job.id);

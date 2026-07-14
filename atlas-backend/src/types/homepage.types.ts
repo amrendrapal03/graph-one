@@ -87,9 +87,14 @@ export type HomepageInvestor = {
   name: string
   logoUrl?: string | null
   investorType: string
+  aum: string | null
+  aiInvestments: number
+  totalDeployed: string | null
+  topInvestorRank: number | null
+  growthPct: number | null
+  portfolio: { name: string; logoUrl: string | null }[]
   websiteUrl?: string | null
   portfolioCount: number
-  topInvestorRank: number
   lastRankedAt: string | null
   hqLocation?: {
     city?: string | null

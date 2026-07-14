@@ -93,6 +93,15 @@ export async function getHottestProducts(
   }))
 }
 
+function formatCurrency(amount: bigint | number): string {
+  const value = typeof amount === 'bigint' ? Number(amount) : amount
+  if (value === 0) return '$0'
+  if (value >= 1e9) return `$${(value / 1e9).toFixed(1).replace(/\.0$/, '')}B`
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1).replace(/\.0$/, '')}M`
+  if (value >= 1e3) return `$${(value / 1e3).toFixed(1).replace(/\.0$/, '')}K`
+  return `$${value}`
+}
+
 export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise<HomepageInvestor[]> {
   const investors = await prisma.investor.findMany({
     where: {
@@ -121,27 +130,111 @@ export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise
           region: true,
         },
       },
+      portfolioEntries: {
+        where: { isActive: true },
+        take: 4,
+        orderBy: { firstInvestedAt: 'desc' },
+        select: {
+          startup: {
+            select: {
+              name: true,
+              logoUrl: true,
+            },
+          },
+        },
+      },
+      _count: {
+        select: {
+          portfolioEntries: {
+            where: { isActive: true },
+          },
+        },
+      },
+      fundingParticipations: {
+        select: {
+          fundingRound: {
+            select: {
+              amountUsd: true,
+            },
+          },
+        },
+      },
     },
   })
 
-  return investors.map((investor) => ({
-    id: investor.id,
-    slug: investor.slug,
-    name: investor.name,
-    logoUrl: investor.logoUrl,
-    investorType: investor.investorType,
-    websiteUrl: investor.websiteUrl,
-    portfolioCount: investor.portfolioCount,
-    topInvestorRank: investor.topInvestorRank ?? 0,
-    lastRankedAt: investor.lastRankedAt ? investor.lastRankedAt.toISOString() : null,
-    hqLocation: investor.hqLocation
-      ? {
-          city: investor.hqLocation.city,
-          country: investor.hqLocation.country,
-          region: investor.hqLocation.region,
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).getTime()
+  const investorIds = investors.map((i) => i.id)
+  const snapshots = await prisma.rankSnapshot.findMany({
+    where: {
+      entityType: 'INVESTOR',
+      entityId: { in: investorIds },
+    },
+    orderBy: { snapshotAt: 'desc' },
+  })
+
+  const snapshotsByInvestor = snapshots.reduce((acc, snap) => {
+    if (!acc[snap.entityId]) acc[snap.entityId] = []
+    acc[snap.entityId]!.push(snap)
+    return acc
+  }, {} as Record<string, typeof snapshots>)
+
+  return investors.map((investor) => {
+    let growthPct: number | null = null
+    const invSnaps = snapshotsByInvestor[investor.id] || []
+    if (invSnaps.length >= 2) {
+      const currentSnap = invSnaps[0]!
+      let closestSnap = invSnaps[1]!
+      let minDiff = Math.abs(closestSnap.snapshotAt.getTime() - thirtyDaysAgo)
+
+      for (let i = 2; i < invSnaps.length; i++) {
+        const snapI = invSnaps[i]!
+        const diff = Math.abs(snapI.snapshotAt.getTime() - thirtyDaysAgo)
+        if (diff < minDiff) {
+          minDiff = diff
+          closestSnap = snapI
         }
-      : null,
-  }))
+      }
+
+      if (closestSnap.score > 0) {
+        growthPct = Number((((currentSnap.score - closestSnap.score) / closestSnap.score) * 100).toFixed(1))
+      }
+    }
+
+    let totalDeployedBigInt = 0n
+    for (const p of investor.fundingParticipations) {
+      if (p.fundingRound?.amountUsd) {
+        totalDeployedBigInt += BigInt(p.fundingRound.amountUsd)
+      }
+    }
+    const totalDeployed = totalDeployedBigInt > 0n ? formatCurrency(totalDeployedBigInt) : null
+
+    return {
+      id: investor.id,
+      slug: investor.slug,
+      name: investor.name,
+      logoUrl: investor.logoUrl,
+      investorType: investor.investorType,
+      aum: null, // Known gap: NOT AVAILABLE in schema
+      aiInvestments: investor._count.portfolioEntries,
+      totalDeployed,
+      topInvestorRank: investor.topInvestorRank,
+      growthPct,
+      portfolio: investor.portfolioEntries.map((pe) => ({
+        name: pe.startup.name,
+        logoUrl: pe.startup.logoUrl,
+      })),
+      websiteUrl: investor.websiteUrl,
+      portfolioCount: investor.portfolioCount,
+      lastRankedAt: investor.lastRankedAt ? investor.lastRankedAt.toISOString() : null,
+      hqLocation: investor.hqLocation
+        ? {
+            city: investor.hqLocation.city,
+            country: investor.hqLocation.country,
+            region: investor.hqLocation.region,
+          }
+        : null,
+    }
+  })
 }
 
 export async function getLatestNews(prisma: PrismaClient, limit = 5): Promise<HomepageNews[]> {

@@ -25,7 +25,8 @@ function useIsMobile(breakpoint = 768) {
   return isMobile;
 }
 
-function parseAmountToM(s: string) {
+function parseAmountToM(s: string | undefined) {
+  if (!s) return 0;
   const n = parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
   if (s.includes("B")) return n * 1000;
   if (s.includes("K")) return n / 1000;
@@ -89,6 +90,9 @@ export default function FundingOwnershipSection({
 }: Props) {
   const isMobile = useIsMobile();
 
+  // Guard: if both sides are empty, render nothing
+if (!fundingRounds?.length && !ownership?.length) return null;
+
   return (
     <div style={{
       height: "100%",
@@ -128,40 +132,52 @@ export default function FundingOwnershipSection({
         <>
           {/* Headers row */}
           <div style={{ display: "flex", gap: 0, marginBottom: 16, flexShrink: 0 }}>
-            <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Funding Timeline
-              </span>
-              <button style={{
-                display: "flex", alignItems: "center", gap: 4,
-                background: "none", border: "none", padding: 0,
-                cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
-              }}>
-                View funding history →
-              </button>
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
-                Ownership Structure
-              </span>
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", display: "flex", alignItems: "center", justifyContent: "space-between", paddingRight: 18 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Funding Timeline
+    </span>
+    <button style={{
+      display: "flex", alignItems: "center", gap: 4,
+      background: "none", border: "none", padding: 0,
+      cursor: "pointer", fontSize: 11, fontWeight: 600, color: CORAL,
+    }}>
+      View funding history →
+    </button>
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1 }}>
+    <span style={{ fontSize: 15, fontWeight: 700, color: "#111827", letterSpacing: "-0.01em" }}>
+      Ownership Structure
+    </span>
+  </div>
+)}
           </div>
 
           {/* Content row */}
           <div style={{ flex: 1, minHeight: 0, display: "flex", gap: 0 }}>
-            <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
-            </div>
-            <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-              <OwnershipView
-                data={ownership}
-                companyLogoUrl={companyLogoUrl}
-                companyName={companyName}
-                isMobile={isMobile}
-              />
-            </div>
+            {fundingRounds?.length > 0 && (
+  <div style={{ flex: "0 0 55%", minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <FundingView rounds={fundingRounds} stats={fundingStats} isMobile={isMobile} compact />
+  </div>
+)}
+{fundingRounds?.length > 0 && ownership?.length > 0 && (
+  <div style={{ width: 1, background: "#F0F0F0", margin: "0 18px", flexShrink: 0 }} />
+)}
+{ownership?.length > 0 && (
+  <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+    <OwnershipView
+      data={ownership}
+      companyLogoUrl={companyLogoUrl}
+      companyName={companyName}
+      isMobile={isMobile}
+    />
+  </div>
+)}
           </div>
         </>
       )}
@@ -181,6 +197,8 @@ function FundingView({
   const values = rounds.map((r) => parseAmountToM(r.amount));
   const rawMax = Math.max(...values, 0);
   const { ticks, niceMax } = getNiceTicks(rawMax, 4);
+
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const W = isMobile ? 300 : 360;
   const H = isMobile ? 150 : 160;
@@ -263,20 +281,129 @@ function FundingView({
           <path d={fillD} fill="url(#fogFill)" />
           <path d={pathD} fill="none" stroke={CORAL} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           {rounds.map((r, i) => {
-            const x = xScale(i); const y = yScale(values[i]);
-            const isLast = i === rounds.length - 1;
-            return (
-              <g key={i}>
-                <text x={x} y={y - 8} textAnchor="middle" fontSize={isLast ? 10 : 8.5} fontWeight="700" fill="#111827" fontFamily="Inter, sans-serif">
-                  {r.amount}
-                </text>
-                <circle cx={x} cy={y} r={isLast ? 5 : 4} fill="#fff" stroke={CORAL} strokeWidth={2} />
-                <text x={x} y={PAD.top + chartH + 15} textAnchor="middle" fontSize={8.5} fill="#9CA3AF" fontFamily="Inter, sans-serif">
-                  {r.year}
-                </text>
-              </g>
-            );
-          })}
+  const x = xScale(i);
+  const y = yScale(values[i]);
+  const isLast = i === rounds.length - 1;
+  const isHov = hoveredIdx === i;
+
+  // Clamp tooltip so it never overflows left/right
+  const tipW = 64;
+  const tipX = Math.min(Math.max(x - tipW / 2, PAD.left), W - PAD.right - tipW);
+
+  return (
+    <g key={i}>
+      {/* Hover glow behind dot */}
+      <circle
+        cx={x} cy={y}
+        r={isHov ? 18 : 0}
+        fill={CORAL}
+        opacity={isHov ? 0.08 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
+      />
+      <circle
+        cx={x} cy={y}
+        r={isHov ? 10 : 0}
+        fill={CORAL}
+        opacity={isHov ? 0.13 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
+      />
+
+      {/* Dot */}
+      <circle
+        cx={x} cy={y}
+        r={isHov ? 6 : (isLast ? 5 : 4)}
+        fill="#fff"
+        stroke={CORAL}
+        strokeWidth={isHov ? 2.5 : 2}
+        style={{ transition: "r 0.2s ease, stroke-width 0.2s ease" }}
+      />
+
+      {/* Tooltip — above dot normally, below if too close to top */}
+{(() => {
+  const spaceAbove = y - PAD.top;
+  const showBelow = spaceAbove < 60;
+  const tipY = showBelow ? y + 14 : y - 52;
+  const caretPoints = showBelow
+    ? `${x - 5},${y + 14} ${x + 5},${y + 14} ${x},${y + 7}`
+    : `${x - 5},${y - 21} ${x + 5},${y - 21} ${x},${y - 14}`;
+  const line1Y = showBelow ? tipY + 14 : tipY + 14;
+  const line2Y = showBelow ? tipY + 26 : tipY + 26;
+
+  return (
+    <g style={{
+      opacity: isHov ? 1 : 0,
+      transition: "opacity 0.2s ease",
+      pointerEvents: "none",
+    }}>
+      <polygon points={caretPoints} fill="#0D1117" />
+      <rect
+        x={tipX} y={tipY}
+        width={tipW} height={32}
+        rx={7}
+        fill="#0D1117"
+      />
+      <text
+        x={tipX + tipW / 2} y={line1Y}
+        textAnchor="middle"
+        fontSize={10} fontWeight="700"
+        fill={CORAL}
+        fontFamily="Inter, sans-serif"
+      >
+        {r.amount}
+      </text>
+      <text
+        x={tipX + tipW / 2} y={line2Y}
+        textAnchor="middle"
+        fontSize={8.5}
+        fill="#9CA3AF"
+        fontFamily="Inter, sans-serif"
+      >
+        {r.round} · {r.year}
+      </text>
+    </g>
+  );
+})()}
+
+      {/* Amount label (visible when not hovered) */}
+      <text
+        x={x} y={y - 10}
+        textAnchor="middle"
+        fontSize={isLast ? 10 : 8.5}
+        fontWeight="700"
+        fill="#111827"
+        fontFamily="Inter, sans-serif"
+        style={{
+          opacity: isHov ? 0 : 1,
+          transition: "opacity 0.15s ease",
+        }}
+      >
+        {r.amount}
+      </text>
+
+      {/* Year label */}
+      <text
+        x={x} y={PAD.top + chartH + 15}
+        textAnchor="middle"
+        fontSize={8.5}
+        fill={isHov ? CORAL : "#9CA3AF"}
+        fontFamily="Inter, sans-serif"
+        style={{ transition: "fill 0.2s ease" }}
+      >
+        {r.year}
+      </text>
+
+      {/* Wide invisible hit area */}
+      <rect
+        x={x - 22} y={PAD.top}
+        width={44} height={chartH + 20}
+        fill="transparent"
+        style={{ cursor: "pointer" }}
+        onMouseEnter={() => setHoveredIdx(i)}
+        onMouseLeave={() => setHoveredIdx(null)}
+      />
+    </g>
+  );
+})}
         </svg>
       </div>
 

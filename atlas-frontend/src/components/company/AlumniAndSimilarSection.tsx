@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import Link from "next/link";
 import type { AlumniCompany, SimilarCompany } from "@/data/companyProfile";
 
 const CORAL        = "#FF5A5F";
@@ -159,19 +160,21 @@ function CompanyCard({ logoUrl, name, pillLabel, index }: {
 }) {
   const color = paletteColor(index);
   return (
-    <div
-      className="alm-card"
-      style={{
-        width: CARD_W,
-        minWidth: CARD_W,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        textAlign: "center",
-        cursor: "pointer",
-        flexShrink: 0,
-      }}
-    >
+    <Link
+  href={`/startups/${name.toLowerCase().replace(/\s+/g, "-")}`}
+  className="alm-card"
+  style={{
+    width: CARD_W,
+    minWidth: CARD_W,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center",
+    cursor: "pointer",
+    flexShrink: 0,
+    textDecoration: "none",
+  }}
+>
       <HexLogo src={logoUrl} name={name} size={90} color={color} />
 
       <span
@@ -195,7 +198,7 @@ function CompanyCard({ logoUrl, name, pillLabel, index }: {
       <div style={{ marginTop: 6 }}>
         <Pill label={pillLabel} color={color} />
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -309,43 +312,51 @@ interface Props {
 }
 
 export default function AlumniAndSimilarSection({ alumniCompanies, similarCompanies }: Props) {
+  if (!alumniCompanies?.length && !similarCompanies?.length) return null;
+
   const alumniRef  = useRef<HTMLDivElement>(null);
   const similarRef = useRef<HTMLDivElement>(null);
 
   return (
     <div
       className="alm-grid"
-      style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24, alignItems: "stretch" }}
+      style={{
+        display: "grid",
+        gridTemplateColumns: alumniCompanies?.length && similarCompanies?.length ? "1fr 1fr" : "1fr",
+        gap: 16,
+        marginTop: 24,
+        alignItems: "stretch",
+      }}
     >
-      <style>{`
-        @media (max-width: 900px) {
-          .alm-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
+      <style>{`@media (max-width: 900px) { .alm-grid { grid-template-columns: 1fr !important; } }`}</style>
 
-      <SectionShell
-        title="Alumni Companies"
-        viewAllLabel="View all alumni"
-        scrollRef={alumniRef}
-        onLeft={()  => alumniRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
-        onRight={() => alumniRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
-      >
-        {alumniCompanies.map((item, i) => (
-          <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.categoryPill} />
-        ))}
-      </SectionShell>
+      {alumniCompanies?.length > 0 && (
+        <SectionShell
+          title="Alumni Companies"
+          viewAllLabel="View all alumni"
+          scrollRef={alumniRef}
+          onLeft={()  => alumniRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
+          onRight={() => alumniRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
+        >
+          {alumniCompanies.map((item, i) => (
+            <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.categoryPill} />
+          ))}
+        </SectionShell>
+      )}
 
-      <SectionShell
-        title="Similar Companies"
-        viewAllLabel="View all →"
-        scrollRef={similarRef}
-        onLeft={()  => similarRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
-        onRight={() => similarRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
-      >
-        {similarCompanies.map((item, i) => (
-          <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.category} />
-        ))}
-      </SectionShell>
+      {similarCompanies?.length > 0 && (
+        <SectionShell
+          title="Similar Companies"
+          viewAllLabel="View all →"
+          scrollRef={similarRef}
+          onLeft={()  => similarRef.current?.scrollBy({ left: -SCROLL_BY, behavior: "smooth" })}
+          onRight={() => similarRef.current?.scrollBy({ left:  SCROLL_BY, behavior: "smooth" })}
+        >
+          {similarCompanies.map((item, i) => (
+            <CompanyCard key={i} index={i} logoUrl={item.logoUrl} name={item.name} pillLabel={item.category} />
+          ))}
+        </SectionShell>
+      )}
     </div>
   );
 }

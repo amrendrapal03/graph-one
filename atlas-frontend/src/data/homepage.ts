@@ -7,6 +7,99 @@ export type Founder = {
   verified: boolean;
 };
 
+// ── Hero Section ──────────────────────────────────────────────
+export type HeroOrbCard = {
+  website: string;
+  label: string;
+  slug: string;
+  delay: string;
+  style: React.CSSProperties;
+  size?: number;
+};
+
+export type HeroSearchPill = {
+  name: string;
+  website: string;
+  label: string;
+};
+
+export const HERO_ORB_CARDS: HeroOrbCard[] = [
+  { website: "openai.com",      label: "OpenAI",     slug: "openai",     size: 82, delay: "0s",   style: { left: 139, top: -5 } },
+  { website: "cursor.com",      label: "Cursor",     slug: "cursor",     size: 82, delay: "0.5s", style: { right: -5, top: 115 } },
+  { website: "perplexity.ai",   label: "Perplexity", slug: "perplexity", size: 82, delay: "1s",   style: { right: 20, bottom: 20 } },
+  { website: "midjourney.com",  label: "Midjourney", slug: "midjourney", size: 82, delay: "1.5s", style: { left: 20, bottom: 20 } },
+  { website: "anthropic.com",   label: "Anthropic",  slug: "anthropic",  size: 82, delay: "2s",   style: { left: -5, top: 105 } },
+];
+
+export const HERO_SEARCH_PILLS: HeroSearchPill[] = [
+  { name: "databricks", website: "databricks.com", label: "Databricks" },
+  { name: "notion",     website: "notion.so",      label: "Notion"     },
+  { name: "pinecone",   website: "pinecone.io",    label: "Pinecone"   },
+  { name: "weaviate",   website: "weaviate.io",    label: "Weaviate"   },
+  { name: "langchain",  website: "langchain.com",  label: "LangChain"  },
+];
+
+// ── Stats Section ─────────────────────────────────────────────
+export type Stat = {
+  value: string;
+  label: string;
+  growth: string;
+  color: string;
+  iconPath: string; // SVG path(s) as a string — we pick icon by id
+  iconType: "building" | "person" | "trending" | "dollar" | "news" | "globe";
+};
+
+export const HOMEPAGE_STATS: Stat[] = [
+  {
+    value: "32,480+",
+    label: "AI Companies",
+    growth: "+2.7% this month",
+    color: "#FF5A5F",
+    iconPath: "",
+    iconType: "building",
+  },
+  {
+    value: "8,920+",
+    label: "Founders",
+    growth: "+3.1% this month",
+    color: "#3B82F6",
+    iconPath: "",
+    iconType: "person",
+  },
+  {
+    value: "6,210+",
+    label: "Investors",
+    growth: "+8.0% this month",
+    color: "#10B981",
+    iconPath: "",
+    iconType: "trending",
+  },
+  {
+    value: "$202B+",
+    label: "Funding Tracked",
+    growth: "+75% YoY 2025",
+    color: "#F59E0B",
+    iconPath: "",
+    iconType: "dollar",
+  },
+  {
+    value: "18,240+",
+    label: "News & Updates",
+    growth: "+4.2% this month",
+    color: "#8B5CF6",
+    iconPath: "",
+    iconType: "news",
+  },
+  {
+    value: "98",
+    label: "Countries Covered",
+    growth: "Global reach",
+    color: "#0EA5E9",
+    iconPath: "",
+    iconType: "globe",
+  },
+];
+
 export const FOUNDERS_SPOTLIGHT: Founder[] = [
   {
     id: "sam-altman", name: "Sam Altman", role: "Co-founder & CEO",
@@ -78,20 +171,26 @@ export type Product = {
   description: string; category: string;
   categoryColor: string; logoBg: string;
   logoColor: string; logoInitial: string;
+  isHottest?: boolean;
+  hottestRank?: number;
 };
 
 export const TOP_PRODUCTS: Product[] = [
-  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",       companySlug: "openai",       website: "chat.openai.com",   description: "Advanced reasoning, natural conversations, and real-time information.",  category: "Chat",          categoryColor: "#3B82F6", logoBg: "#000000", logoColor: "#fff", logoInitial: "C" },
-  { id: "claude",      name: "Claude 3.5",     company: "Anthropic",    companySlug: "anthropic",    website: "claude.ai",         description: "State-of-the-art model for complex tasks and long context understanding.", category: "Chat",          categoryColor: "#FF5A5F", logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C" },
-  { id: "midjourney", name: "Midjourney", company: "Midjourney", companySlug: "midjourney", website: "midjourney.com", description: "Create stunning, artistic images from simple text descriptions.", category: "Image", categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "M" },
-  { id: "gemini",      name: "Gemini 1.5 Pro", company: "Google",       companySlug: "deepmind",     website: "gemini.google.com", description: "Multimodal AI for deep reasoning across text, code, image and video.",   category: "Multimodal",    categoryColor: "#4285F4", logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G" },
-  { id: "sora",        name: "Sora",           company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate realistic videos from text with advanced motion understanding.", category: "Video",         categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "S" },
-  { id: "dalle3",      name: "DALL·E 3",       company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate high-quality images with incredible detail and creativity.",     category: "Image",         categoryColor: "#10B981", logoBg: "#000000", logoColor: "#fff", logoInitial: "D" },
-  { id: "copilot2",    name: "GitHub Copilot", company: "GitHub",       companySlug: "github",       website: "github.com",        description: "AI pair programmer that helps you code smarter, not harder.",             category: "Code",          categoryColor: "#22C55E", logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" },
-  { id: "elevenlabs-p",name: "ElevenLabs",     company: "ElevenLabs",   companySlug: "elevenlabs",   website: "elevenlabs.io",     description: "Generate lifelike AI voices for speech, dubbing, and voiceovers.",       category: "Voice",         categoryColor: "#F59E0B", logoBg: "#000000", logoColor: "#fff", logoInitial: "E" },
-  { id: "runway-gen3", name: "Runway Gen-3",   company: "Runway",       companySlug: "runway",       website: "runwayml.com",      description: "Next-gen video generation and editing with powerful AI tools.",           category: "Video",         categoryColor: "#EC4899", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R" },
-  { id: "perplexity-p",name: "Perplexity AI",  company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",     description: "AI-powered search that gives you accurate answers with sources.",         category: "Search",        categoryColor: "#0EA5E9", logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P" },
+  { id: "chatgpt",     name: "ChatGPT",        company: "OpenAI",       companySlug: "openai",       website: "chat.openai.com",   description: "Advanced reasoning, natural conversations, and real-time information.",  category: "Chat",          categoryColor: "#3B82F6", logoBg: "#000000", logoColor: "#fff", logoInitial: "C", hottestRank: 1,  isHottest: true, },
+  { id: "claude",      name: "Claude 3.5",     company: "Anthropic",    companySlug: "anthropic",    website: "claude.ai",         description: "State-of-the-art model for complex tasks and long context understanding.", category: "Chat",          categoryColor: "#FF5A5F", logoBg: "#CC785C", logoColor: "#fff", logoInitial: "C",hottestRank: 2,  isHottest: true, },
+  { id: "midjourney", name: "Midjourney", company: "Midjourney", companySlug: "midjourney", website: "midjourney.com", description: "Create stunning, artistic images from simple text descriptions.", category: "Image", categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "M",hottestRank: 3,  isHottest: true, },
+  { id: "gemini",      name: "Gemini 1.5 Pro", company: "Google",       companySlug: "deepmind",     website: "gemini.google.com", description: "Multimodal AI for deep reasoning across text, code, image and video.",   category: "Multimodal",    categoryColor: "#4285F4", logoBg: "#4285F4", logoColor: "#fff", logoInitial: "G",hottestRank: 4,  isHottest: true, },
+  { id: "sora",        name: "Sora",           company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate realistic videos from text with advanced motion understanding.", category: "Video",         categoryColor: "#8B5CF6", logoBg: "#000000", logoColor: "#fff", logoInitial: "S",hottestRank: 5,  isHottest: true, },
+  { id: "dalle3",      name: "DALL·E 3",       company: "OpenAI",       companySlug: "openai",       website: "openai.com",        description: "Generate high-quality images with incredible detail and creativity.",     category: "Image",         categoryColor: "#10B981", logoBg: "#000000", logoColor: "#fff", logoInitial: "D",hottestRank: 6,  isHottest: true, },
+  { id: "copilot2",    name: "GitHub Copilot", company: "GitHub",       companySlug: "github",       website: "github.com",        description: "AI pair programmer that helps you code smarter, not harder.",             category: "Code",          categoryColor: "#22C55E", logoBg: "#24292E", logoColor: "#fff", logoInitial: "G" ,hottestRank: 7,  isHottest: true,},
+  { id: "elevenlabs-p",name: "ElevenLabs",     company: "ElevenLabs",   companySlug: "elevenlabs",   website: "elevenlabs.io",     description: "Generate lifelike AI voices for speech, dubbing, and voiceovers.",       category: "Voice",         categoryColor: "#F59E0B", logoBg: "#000000", logoColor: "#fff", logoInitial: "E",hottestRank: 8,  isHottest: true, },
+  { id: "runway-gen3", name: "Runway Gen-3",   company: "Runway",       companySlug: "runway",       website: "runwayml.com",      description: "Next-gen video generation and editing with powerful AI tools.",           category: "Video",         categoryColor: "#EC4899", logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R",hottestRank: 9,  isHottest: true, },
+  { id: "perplexity-p",name: "Perplexity AI",  company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",     description: "AI-powered search that gives you accurate answers with sources.",         category: "Search",        categoryColor: "#0EA5E9", logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P",hottestRank: 10, isHottest: true,  },
 ];
+
+export const HOTTEST_PRODUCTS = TOP_PRODUCTS
+  .filter(p => p.isHottest)
+  .sort((a, b) => (a.hottestRank ?? 99) - (b.hottestRank ?? 99));
 
 // ── Investors ─────────────────────────────────────────────────
 export type Investor = {
@@ -101,7 +200,6 @@ export type Investor = {
   logoBg: string; logoColor: string;
   logoInitial: string; website: string;
   notable: string;
-  cardGradient: string;
   portfolio: { name: string; domain: string }[];
 };
 
@@ -111,7 +209,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$85B+", aiInvestments: 156, portfolioCompanies: 156, totalRaised: "$18B+",
     logoBg: "#111111", logoColor: "#fff", logoInitial: "S",
     website: "sequoiacap.com", notable: "OpenAI, Harvey, Hugging Face",
-    cardGradient: "linear-gradient(145deg, #052E16 0%, #14532D 60%, #083B20 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "Stripe", domain: "stripe.com" },
       { name: "NVIDIA", domain: "nvidia.com" }, { name: "Discord", domain: "discord.com" },
@@ -122,7 +219,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$90B+", aiInvestments: 212, portfolioCompanies: 212, totalRaised: "$21.8B+",
     logoBg: "#000000", logoColor: "#fff", logoInitial: "A",
     website: "a16z.com", notable: "OpenAI, Anthropic, Mistral",
-    cardGradient: "linear-gradient(145deg, #050D1A 0%, #0F2444 60%, #071530 100%)",
     portfolio: [
       { name: "Anthropic", domain: "anthropic.com" }, { name: "Airbnb", domain: "airbnb.com" },
       { name: "Notion", domain: "notion.so" }, { name: "Pinterest", domain: "pinterest.com" },
@@ -133,7 +229,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$8B+", aiInvestments: 4812, portfolioCompanies: 4812, totalRaised: "$8B+",
     logoBg: "#E55A00", logoColor: "#fff", logoInitial: "Y",
     website: "ycombinator.com", notable: "OpenAI, Stripe, Airbnb",
-    cardGradient: "linear-gradient(145deg, #7C2500 0%, #C43D00 50%, #E55A00 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "GitHub", domain: "github.com" },
       { name: "Brex", domain: "brex.com" }, { name: "Rippling", domain: "rippling.com" },
@@ -144,7 +239,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$3.6B+", aiInvestments: 87, portfolioCompanies: 87, totalRaised: "$3.6B+",
     logoBg: "#0D1E36", logoColor: "#fff", logoInitial: "G",
     website: "gv.com", notable: "Waymo, Character.AI, Figma",
-    cardGradient: "linear-gradient(145deg, #040810 0%, #0D1E36 55%, #081526 100%)",
     portfolio: [
       { name: "Waymo", domain: "waymo.com" }, { name: "Character.AI", domain: "character.ai" },
       { name: "Figma", domain: "figma.com" }, { name: "Looker", domain: "looker.com" },
@@ -155,7 +249,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$58B+", aiInvestments: 145, portfolioCompanies: 145, totalRaised: "$6B+",
     logoBg: "#2A2000", logoColor: "#D4A843", logoInitial: "T",
     website: "tigerglobal.com", notable: "Databricks, Scale AI, Stripe",
-    cardGradient: "linear-gradient(145deg, #100D00 0%, #2A2000 55%, #1A1500 100%)",
     portfolio: [
       { name: "Coinbase", domain: "coinbase.com" }, { name: "Discord", domain: "discord.com" },
       { name: "Klarna", domain: "klarna.com" }, { name: "Databricks", domain: "databricks.com" },
@@ -166,7 +259,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$25B+", aiInvestments: 112, portfolioCompanies: 112, totalRaised: "$9B+",
     logoBg: "#FF4B00", logoColor: "#fff", logoInitial: "L",
     website: "lsvp.com", notable: "Hippocratic AI, Abridge, Snapchat",
-    cardGradient: "linear-gradient(145deg, #0F0100 0%, #3D0800 55%, #1F0400 100%)",
     portfolio: [
       { name: "Snapchat", domain: "snapchat.com" }, { name: "Affirm", domain: "affirm.com" },
       { name: "Epic Games", domain: "epicgames.com" }, { name: "Abridge", domain: "abridge.com" },
@@ -177,7 +269,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$20B+", aiInvestments: 89, portfolioCompanies: 89, totalRaised: "$900M+",
     logoBg: "#0052CC", logoColor: "#fff", logoInitial: "A",
     website: "accel.com", notable: "Scale AI, Decagon, H Company",
-    cardGradient: "linear-gradient(145deg, #000D2B 0%, #00246B 55%, #001845 100%)",
     portfolio: [
       { name: "Scale AI", domain: "scale.com" }, { name: "Atlassian", domain: "atlassian.com" },
       { name: "Slack", domain: "slack.com" }, { name: "Webflow", domain: "webflow.com" },
@@ -188,7 +279,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$30B+", aiInvestments: 98, portfolioCompanies: 98, totalRaised: "$1.4B+",
     logoBg: "#6C3483", logoColor: "#fff", logoInitial: "G",
     website: "generalcatalyst.com", notable: "Adept AI, Ema, Lindy",
-    cardGradient: "linear-gradient(145deg, #1A0030 0%, #3D1060 55%, #250845 100%)",
     portfolio: [
       { name: "Stripe", domain: "stripe.com" }, { name: "Airbnb", domain: "airbnb.com" },
       { name: "Snap", domain: "snap.com" }, { name: "Gusto", domain: "gusto.com" },
@@ -199,7 +289,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$15B+", aiInvestments: 74, portfolioCompanies: 74, totalRaised: "$800M+",
     logoBg: "#E74C3C", logoColor: "#fff", logoInitial: "K",
     website: "khoslaventures.com", notable: "OpenAI, Aikon, Nabla",
-    cardGradient: "linear-gradient(145deg, #1A0000 0%, #4A0A0A 55%, #300505 100%)",
     portfolio: [
       { name: "OpenAI", domain: "openai.com" }, { name: "Square", domain: "squareup.com" },
       { name: "DoorDash", domain: "doordash.com" }, { name: "Impossible", domain: "impossiblefoods.com" },
@@ -210,7 +299,6 @@ export const TOP_INVESTORS: Investor[] = [
     aum: "$1B+", aiInvestments: 50, portfolioCompanies: 50, totalRaised: "$500M+",
     logoBg: "#76B900", logoColor: "#fff", logoInitial: "N",
     website: "nvidia.com", notable: "Cohere, CoreWeave, Recursion",
-    cardGradient: "linear-gradient(145deg, #0A1500 0%, #1E3800 55%, #142500 100%)",
     portfolio: [
       { name: "Cohere", domain: "cohere.com" }, { name: "CoreWeave", domain: "coreweave.com" },
       { name: "Recursion", domain: "recursion.com" }, { name: "Inflection", domain: "inflection.ai" },
@@ -226,74 +314,211 @@ export type TrendingInvestor = {
 };
 
 export const TRENDING_INVESTORS: TrendingInvestor[] = [
-  { id: "first-round", name: "First Round",        website: "firstround.com",      logoInitial: "F", logoBg: "#1A1A1A", growth: "24%", growthColor: "#FF5A5F" },
-  { id: "lux",         name: "Lux Capital",         website: "luxcapital.com",       logoInitial: "L", logoBg: "#1A1A1A", growth: "19%", growthColor: "#FF5A5F" },
-  { id: "boldstart",   name: "Boldstart",           website: "boldstart.vc",         logoInitial: "B", logoBg: "#5B21B6", growth: "17%", growthColor: "#FF5A5F" },
-  { id: "concept",     name: "Concept Ventures",    website: "conceptventures.vc",   logoInitial: "C", logoBg: "#047857", growth: "16%", growthColor: "#FF5A5F" },
-  { id: "gcatalyst",   name: "General Catalyst",    website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "15%", growthColor: "#FF5A5F" },
+  { id: "first-round", name: "First Round",       website: "firstround.com",      logoInitial: "F", logoBg: "#1A1A1A", growth: "24%", growthColor: "#FF5A5F" },
+  { id: "lux",         name: "Lux Capital",        website: "luxcapital.com",       logoInitial: "L", logoBg: "#1A1A1A", growth: "19%", growthColor: "#FF5A5F" },
+  { id: "boldstart",   name: "Boldstart",          website: "boldstart.vc",         logoInitial: "B", logoBg: "#5B21B6", growth: "17%", growthColor: "#FF5A5F" },
+  { id: "concept",     name: "Concept Ventures",   website: "conceptventures.vc",   logoInitial: "C", logoBg: "#047857", growth: "16%", growthColor: "#FF5A5F" },
+  { id: "gcatalyst",   name: "General Catalyst",   website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "15%", growthColor: "#FF5A5F" },
+  { id: "sequoia",     name: "Sequoia Capital",    website: "sequoiacap.com",       logoInitial: "S", logoBg: "#111111", growth: "14%", growthColor: "#FF5A5F" },
+  { id: "a16z",        name: "a16z",               website: "a16z.com",             logoInitial: "A", logoBg: "#000000", growth: "13%", growthColor: "#FF5A5F" },
+  { id: "yc",          name: "Y Combinator",       website: "ycombinator.com",      logoInitial: "Y", logoBg: "#E55A00", growth: "12%", growthColor: "#FF5A5F" },
+  { id: "lightspeed",  name: "Lightspeed VP",      website: "lsvp.com",             logoInitial: "L", logoBg: "#FF4B00", growth: "11%", growthColor: "#FF5A5F" },
+  { id: "accel",       name: "Accel",              website: "accel.com",            logoInitial: "A", logoBg: "#0052CC", growth: "10%", growthColor: "#FF5A5F" },
+  { id: "khosla",      name: "Khosla Ventures",    website: "khoslaventures.com",   logoInitial: "K", logoBg: "#E74C3C", growth: "9%",  growthColor: "#FF5A5F" },
+  { id: "tiger",       name: "Tiger Global",       website: "tigerglobal.com",      logoInitial: "T", logoBg: "#2A2000", growth: "8%",  growthColor: "#FF5A5F" },
+  { id: "gv",          name: "Google Ventures",    website: "gv.com",               logoInitial: "G", logoBg: "#0D1E36", growth: "7%",  growthColor: "#FF5A5F" },
+  { id: "gc",          name: "General Catalyst",   website: "generalcatalyst.com",  logoInitial: "G", logoBg: "#6C3483", growth: "6%",  growthColor: "#FF5A5F" },
+  { id: "nvidia-nv",   name: "NVIDIA Ventures",    website: "nvidia.com",           logoInitial: "N", logoBg: "#76B900", growth: "5%",  growthColor: "#FF5A5F" },
+];
+
+// ── Investor Stats Bar ────────────────────────────────────────
+export type InvestorStat = {
+  value: string;
+  label: string;
+  growth: string;
+  iconType: "people" | "dollar" | "trending" | "globe" | "star";
+};
+
+export const INVESTOR_STATS: InvestorStat[] = [
+  { value: "2,341",  label: "Active Investors",      growth: "↑ 12% vs last 30 days", iconType: "people"   },
+  { value: "$48.7B", label: "Capital Deployed",       growth: "↑ 18% vs last 30 days", iconType: "dollar"   },
+  { value: "1,284",  label: "AI Companies Backed",    growth: "↑ 15% vs last 30 days", iconType: "trending" },
+  { value: "45",     label: "Countries Represented",  growth: "",                        iconType: "globe"    },
+  { value: "28",     label: "Global Unicorns Backed", growth: "",                        iconType: "star"     },
 ];
 
 // ── News ──────────────────────────────────────────────────────
 export type NewsItem = {
-  id: string; tag: string; tagColor: string;
-  title: string; date: string; source: string;
-  sourceInitial: string; sourceBg: string;
-  sourceLogo: string; featured?: boolean;
-  featuredImage?: string;
+  id: string;
+  tag: string;
+  tagColor: string;           // "green" | "coral" | "blue" | "purple" | "orange"
+  title: string;
+  description?: string;       // shown only on featured card
+  date: string;               // display string  e.g. "May 28, 2026"
+  timeAgo: string;            // e.g. "2h ago"
+  source: string;             // publisher name
+  sourceInitial: string;
+  sourceBg: string;
+  sourceLogo: string;         // domain for Google favicon API
+  featured?: boolean;         // the big left-column hero card
+  featuredImage?: string;     // hero image URL
+  sourceUrl?: string;
+  editorsPick?: boolean;      // right-column curated items
+  editorsPickImage?: string;  // thumbnail for editor's picks
 };
 
 export const NEWS_ITEMS: NewsItem[] = [
+  // ── Featured (left hero) ────────────────────────────────────
   {
-    id: "anthropic-h",  tag: "FUNDING",   tagColor: "green",
-    title: "Anthropic Raises $65B Series H at $965B Valuation — Most Valuable Private AI Company",
-    date: "May 28, 2026", source: "Anthropic", sourceInitial: "A", sourceBg: "#CC785C",
-    sourceLogo: "anthropic.com", featured: true,
-    featuredImage: "https://img.magnific.com/premium-photo/brain-with-word-all-written-it_1281602-20959.jpg?w=996",
+    id: "openai-65b",
+    tag: "TOP STORY",
+    tagColor: "coral",
+    title: "OpenAI in talks to raise $6.5B at $150B valuation",
+    description:
+      "The new funding round, led by Thrive Capital, would further accelerate OpenAI's research and product roadmap.",
+    date: "May 28, 2026",
+    timeAgo: "2h ago",
+    source: "TechCrunch",
+    sourceInitial: "T",
+    sourceBg: "#1DA462",
+    sourceLogo: "techcrunch.com",
+    sourceUrl: "https://techcrunch.com/2024/09/27/openai-is-raising-a-6-5-billion-funding-round/",
+    featured: true,
+    featuredImage:
+      "https://the-decoder.com/wp-content/uploads/2023/10/openai_AI_chip-1200x800.png",
+  },
+ 
+  // ── Middle feed (5 items) ────────────────────────────────────
+  {
+    id: "anthropic-claude35",
+    tag: "PRODUCT LAUNCH",
+    tagColor: "coral",
+    title: "Anthropic launches Claude 3.5 Sonnet with major reasoning upgrades",
+    date: "May 27, 2026",
+    timeAgo: "4h ago",
+    source: "Anthropic",
+    sourceInitial: "A",
+    sourceBg: "#CC785C",
+    sourceLogo: "anthropic.com",
+    sourceUrl: "https://www.anthropic.com/news/claude-3-5-sonnet",
   },
   {
-    id: "openai-122b",  tag: "FUNDING",   tagColor: "green",
-    title: "OpenAI Closes $122B Round at $852B Valuation Led by SoftBank",
-    date: "Apr 2, 2026",  source: "OpenAI",    sourceInitial: "O", sourceBg: "#000000", sourceLogo: "openai.com",
+    id: "xai-6b",
+    tag: "FUNDING",
+    tagColor: "green",
+    title: "xAI reportedly raising $6B in new funding round",
+    date: "May 27, 2026",
+    timeAgo: "6h ago",
+    source: "Bloomberg",
+    sourceInitial: "B",
+    sourceBg: "#000000",
+    sourceLogo: "bloomberg.com",
+    sourceUrl: "https://www.bloomberg.com/news/articles/2024-11-19/elon-musk-s-xai-raises-5-billion-in-new-funding-round",
   },
   {
-    id: "xai-20b",      tag: "FUNDING",   tagColor: "green",
-    title: "xAI Raises $20B Series E — Total Funding Now $42.7B",
-    date: "Jan 6, 2026",  source: "xAI",       sourceInitial: "X", sourceBg: "#111111", sourceLogo: "x.ai",
+    id: "msft-phi3",
+    tag: "PARTNERSHIP",
+    tagColor: "blue",
+    title: "Microsoft integrates Phi-3 models across Azure AI services",
+    date: "May 26, 2026",
+    timeAgo: "8h ago",
+    source: "Microsoft Blog",
+    sourceInitial: "M",
+    sourceBg: "#0078D4",
+    sourceLogo: "microsoft.com",
+    sourceUrl: "https://azure.microsoft.com/en-us/blog/introducing-phi-3-redefining-whats-possible-with-slms/",
   },
   {
-    id: "claude-opus48",tag: "PRODUCT",   tagColor: "coral",
-    title: "Anthropic Launches Claude Opus 4.8 — Now #1 AI Model on Intelligence Index",
-    date: "May 14, 2026", source: "Anthropic", sourceInitial: "A", sourceBg: "#CC785C", sourceLogo: "anthropic.com",
+    id: "deepmind-gemma",
+    tag: "RESEARCH",
+    tagColor: "purple",
+    title: "Google DeepMind unveils new model that rivals GPT-4o",
+    date: "May 26, 2026",
+    timeAgo: "12h ago",
+    source: "DeepMind",
+    sourceInitial: "D",
+    sourceBg: "#4285F4",
+    sourceLogo: "deepmind.com",
+    sourceUrl: "https://deepmind.google/technologies/gemini/",
   },
   {
-    id: "gpt55",        tag: "PRODUCT",   tagColor: "coral",
-    title: "OpenAI Releases GPT-5.5 with Enhanced Reasoning and Creative Writing",
-    date: "Apr 10, 2026", source: "OpenAI",    sourceInitial: "O", sourceBg: "#000000", sourceLogo: "openai.com",
+    id: "nvidia-nemotron",
+    tag: "PRODUCT LAUNCH",
+    tagColor: "coral",
+    title: "NVIDIA launches Nemotron-4 340B for enterprise AI",
+    date: "May 25, 2026",
+    timeAgo: "16h ago",
+    source: "NVIDIA Blog",
+    sourceInitial: "N",
+    sourceBg: "#76B900",
+    sourceLogo: "nvidia.com",
+    sourceUrl: "https://blogs.nvidia.com/blog/nemotron-4-synthetic-data-generation-llm-training/",
+  },
+ 
+  // ── Editor's picks (right column, 4 items) ───────────────────
+  {
+    id: "ep-autonomous",
+    tag: "TRENDING",
+    tagColor: "coral",
+    title: "The rise of autonomous AI agents in enterprise",
+    date: "May 26, 2026",
+    timeAgo: "1d ago",
+    source: "Forbes",
+    sourceInitial: "F",
+    sourceBg: "#1A1A1A",
+    sourceLogo: "forbes.com",
+    sourceUrl: "https://www.forbes.com/sites/forbestechcouncil/2024/03/12/the-rise-of-ai-agents/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=300&q=80&fit=crop",
   },
   {
-    id: "gemini31",     tag: "PRODUCT",   tagColor: "blue",
-    title: "Google DeepMind Ships Gemini 3.1 Pro — Leads GPQA Diamond at 94.3%",
-    date: "Feb 18, 2026", source: "DeepMind",  sourceInitial: "D", sourceBg: "#4285F4", sourceLogo: "deepmind.com",
+    id: "ep-compute",
+    tag: "INSIGHTS",
+    tagColor: "blue",
+    title: "Why AI compute demand is accelerating in 2024",
+    date: "May 25, 2026",
+    timeAgo: "1d ago",
+    source: "Sequoia",
+    sourceInitial: "S",
+    sourceBg: "#111111",
+    sourceLogo: "sequoiacap.com",
+    sourceUrl: "https://www.sequoiacap.com/article/ais-600b-question/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1518770660439-4636190af475?w=300&q=80&fit=crop",
   },
   {
-    id: "deepseek-r1",  tag: "RESEARCH",  tagColor: "purple",
-    title: "DeepSeek-R1 Open Model Breakthrough — RL-Based Reasoning Rivals Proprietary Models",
-    date: "Jan 22, 2025", source: "DeepSeek",  sourceInitial: "D", sourceBg: "#0A6EBD", sourceLogo: "deepseek.com",
+    id: "ep-cohere",
+    tag: "FUNDING",
+    tagColor: "green",
+    title: "Cohere closes $500M at a $5.5B valuation",
+    date: "May 24, 2026",
+    timeAgo: "2d ago",
+    source: "The Verge",
+    sourceInitial: "V",
+    sourceBg: "#FA4533",
+    sourceLogo: "theverge.com",
+    sourceUrl: "https://www.theverge.com/2024/7/22/24203560/cohere-series-d-funding-500-million",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=300&q=80&fit=crop",
   },
   {
-    id: "harvey-d",     tag: "FUNDING",   tagColor: "green",
-    title: "Harvey Raises $300M Series D at $3B Valuation Led by Sequoia",
-    date: "Feb 12, 2025", source: "Harvey",    sourceInitial: "H", sourceBg: "#1C1C1E", sourceLogo: "harvey.ai",
-  },
-  {
-    id: "cognition-1b", tag: "FUNDING",   tagColor: "green",
-    title: "Cognition AI Raises $1B+ Series D for Devin AI Software Engineer",
-    date: "Mar 5, 2026",  source: "Cognition", sourceInitial: "C", sourceBg: "#5F27CD", sourceLogo: "cognition.ai",
-  },
-  {
-    id: "cursor-s",     tag: "PRODUCT",   tagColor: "coral",
-    title: "Cursor Surpasses 1M Paying Developers After Series C at $9B Valuation",
-    date: "Jan 15, 2026", source: "Cursor",    sourceInitial: "C", sourceBg: "#181818", sourceLogo: "cursor.com",
+    id: "ep-state-ai",
+    tag: "ANALYSIS",
+    tagColor: "purple",
+    title: "State of AI startups: Q2 2024 report",
+    date: "May 23, 2026",
+    timeAgo: "2d ago",
+    source: "CB Insights",
+    sourceInitial: "C",
+    sourceBg: "#FF6B35",
+    sourceLogo: "cbinsights.com",
+    sourceUrl: "https://www.cbinsights.com/research/report/state-of-ai/",
+    editorsPick: true,
+    editorsPickImage:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=300&q=80&fit=crop",
   },
 ];
 
@@ -318,25 +543,182 @@ export const RESEARCH_PAPERS: Paper[] = [
   { id: "phi4",        tag: "EFFICIENT AI",     title: "Phi-4: Small Language Models with Large Capabilities via Synthetic Data Training",               date: "Dec 12, 2024", org: "Microsoft",       orgLogo: "microsoft.com",  orgInitial: "M", orgBg: "#0078D4", likes: 1760, bookmarks: 134 },
 ];
 
-// ── Jobs ──────────────────────────────────────────────────────
+// ── Jobs 
 export type Job = {
   id: string; title: string; company: string;
   companySlug: string; website: string;
   logoBg: string; logoColor: string; logoInitial: string;
-  location: string; type: string; salary: string; isNew: boolean;
+  location: string; type: string; salary: string;
+  isNew: boolean;
+  // NEW fields for LatestJobsSection design:
+  postedAgo: string;        // e.g. "2h ago"
+  activelyHiring: boolean;  // shows green dot badge
+  featured?: boolean;       // shows "Featured" badge
+  tags: string[];           // skill tags shown as pills
 };
 
-export const LATEST_JOBS: Job[] = [
-  { id: "j1",  title: "ML Research Engineer",      company: "OpenAI",       companySlug: "openai",       website: "openai.com",      logoBg: "#000000", logoColor: "#fff", logoInitial: "O", location: "San Francisco, USA", type: "Full-time", salary: "$300K–$500K", isNew: true  },
-  { id: "j2",  title: "AI Safety Researcher",       company: "Anthropic",    companySlug: "anthropic",    website: "anthropic.com",   logoBg: "#CC785C", logoColor: "#fff", logoInitial: "A", location: "San Francisco, USA", type: "Full-time", salary: "$280K–$420K", isNew: true  },
-  { id: "j3",  title: "Software Engineer, AI",      company: "Cursor",       companySlug: "cursor",       website: "cursor.com",      logoBg: "#181818", logoColor: "#fff", logoInitial: "C", location: "Remote",             type: "Full-time", salary: "$180K–$260K", isNew: true  },
-  { id: "j4",  title: "Data Scientist",             company: "Scale AI",     companySlug: "scale-ai",     website: "scale.com",       logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "S", location: "San Francisco, USA", type: "Full-time", salary: "$160K–$220K", isNew: false },
-  { id: "j5",  title: "AI Product Manager",         company: "Perplexity",   companySlug: "perplexity",   website: "perplexity.ai",   logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P", location: "San Francisco, USA", type: "Full-time", salary: "$180K–$260K", isNew: true  },
-  { id: "j6",  title: "Research Scientist — LLM",   company: "Mistral AI",   companySlug: "mistral",      website: "mistral.ai",      logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M", location: "Paris, France",      type: "Full-time", salary: "€150K–€220K", isNew: true  },
-  { id: "j7",  title: "Backend Engineer, Infra",    company: "Databricks",   companySlug: "databricks",   website: "databricks.com",  logoBg: "#E8360C", logoColor: "#fff", logoInitial: "D", location: "Remote",             type: "Full-time", salary: "$170K–$240K", isNew: false },
-  { id: "j8",  title: "AI Engineer",                company: "Hugging Face", companySlug: "hugging-face", website: "huggingface.co",  logoBg: "#FFD21E", logoColor: "#111", logoInitial: "H", location: "New York, USA",      type: "Full-time", salary: "$160K–$230K", isNew: true  },
-  { id: "j9",  title: "ML Platform Engineer",       company: "Together AI",  companySlug: "together-ai",  website: "together.ai",     logoBg: "#6C5CE7", logoColor: "#fff", logoInitial: "T", location: "Remote",             type: "Full-time", salary: "$150K–$210K", isNew: true  },
-  { id: "j10", title: "Computer Vision Researcher", company: "Runway",       companySlug: "runway",       website: "runwayml.com",    logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R", location: "New York, USA",      type: "Full-time", salary: "$200K–$300K", isNew: false },
+export const LATEST_JOBS_EXTENDED: Job[] = [
+  {
+    id: "j1",
+    title: "Staff Software Engineer, ML Infrastructure",
+    company: "OpenAI",
+    companySlug: "openai",
+    website: "openai.com",
+    logoBg: "#000000", logoColor: "#fff", logoInitial: "O",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$180K–$250K",
+    isNew: true,
+    postedAgo: "2h ago",
+    activelyHiring: true,
+    featured: true,
+    tags: ["Python", "C++", "Kubernetes", "PyTorch", "Distributed Systems"],
+  },
+  {
+    id: "j2",
+    title: "ML Engineer, Claude Training",
+    company: "Anthropic",
+    companySlug: "anthropic",
+    website: "anthropic.com",
+    logoBg: "#CC785C", logoColor: "#fff", logoInitial: "A",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$160K–$220K",
+    isNew: true,
+    postedAgo: "3h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Machine Learning", "NLP", "PyTorch", "AWS"],
+  },
+  {
+    id: "j3",
+    title: "Backend Engineer (AI Features)",
+    company: "Cursor",
+    companySlug: "cursor",
+    website: "cursor.com",
+    logoBg: "#181818", logoColor: "#fff", logoInitial: "C",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$140K–$190K",
+    isNew: true,
+    postedAgo: "5h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["TypeScript", "Rust", "PostgreSQL", "gRPC", "Docker"],
+  },
+  {
+    id: "j4",
+    title: "Senior Data Engineer (AI Platform)",
+    company: "Databricks",
+    companySlug: "databricks",
+    website: "databricks.com",
+    logoBg: "#E8360C", logoColor: "#fff", logoInitial: "D",
+    location: "Seattle, WA, USA",
+    type: "Full-time",
+    salary: "$150K–$210K",
+    isNew: false,
+    postedAgo: "6h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Spark", "SQL", "Delta Lake", "AWS"],
+  },
+  {
+    id: "j5",
+    title: "Research Scientist, Pretraining",
+    company: "Mistral AI",
+    companySlug: "mistral",
+    website: "mistral.ai",
+    logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M",
+    location: "Paris, France",
+    type: "Full-time",
+    salary: "€120K–€180K",
+    isNew: true,
+    postedAgo: "8h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Python", "Deep Learning", "Hugging Face", "PyTorch", "Linux"],
+  },
+  {
+    id: "j6",
+    title: "AI Product Manager",
+    company: "Perplexity",
+    companySlug: "perplexity",
+    website: "perplexity.ai",
+    logoBg: "#1DB8A8", logoColor: "#fff", logoInitial: "P",
+    location: "San Francisco, CA, USA",
+    type: "Full-time",
+    salary: "$180K–$240K",
+    isNew: true,
+    postedAgo: "10h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Product Strategy", "LLMs", "Search", "Analytics"],
+  },
+  // extra rows (shown on scroll / "show more")
+  {
+    id: "j7",
+    title: "Research Scientist — LLM",
+    company: "Mistral AI",
+    companySlug: "mistral",
+    website: "mistral.ai",
+    logoBg: "#FF6B35", logoColor: "#fff", logoInitial: "M",
+    location: "Paris, France",
+    type: "Full-time",
+    salary: "€150K–€220K",
+    isNew: true,
+    postedAgo: "12h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["LLMs", "PyTorch", "RLHF", "Research"],
+  },
+  {
+    id: "j8",
+    title: "AI Engineer",
+    company: "Hugging Face",
+    companySlug: "hugging-face",
+    website: "huggingface.co",
+    logoBg: "#FFD21E", logoColor: "#111", logoInitial: "H",
+    location: "New York, USA",
+    type: "Full-time",
+    salary: "$160K–$230K",
+    isNew: true,
+    postedAgo: "14h ago",
+    activelyHiring: true,
+    featured: false,
+    tags: ["Transformers", "Python", "Open Source", "NLP"],
+  },
+  {
+    id: "j9",
+    title: "ML Platform Engineer",
+    company: "Together AI",
+    companySlug: "together-ai",
+    website: "together.ai",
+    logoBg: "#6C5CE7", logoColor: "#fff", logoInitial: "T",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$150K–$210K",
+    isNew: true,
+    postedAgo: "1d ago",
+    activelyHiring: false,
+    featured: false,
+    tags: ["Inference", "CUDA", "Python", "Kubernetes"],
+  },
+  {
+    id: "j10",
+    title: "Computer Vision Researcher",
+    company: "Runway",
+    companySlug: "runway",
+    website: "runwayml.com",
+    logoBg: "#1A1A2E", logoColor: "#fff", logoInitial: "R",
+    location: "New York, USA",
+    type: "Full-time",
+    salary: "$200K–$300K",
+    isNew: false,
+    postedAgo: "2d ago",
+    activelyHiring: false,
+    featured: false,
+    tags: ["Computer Vision", "PyTorch", "Video AI", "C++"],
+  },
 ];
 
 // ── Funding rounds (homepage dark cards) ─────────────────────

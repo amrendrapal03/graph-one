@@ -173,7 +173,11 @@ export default function CompanyOverview({ data }: Props) {
               overflow: "hidden", flexShrink: 0,
             }}
           >
-            <img src={data.logoUrl} alt={data.name} style={{ width: 90, height: 90, objectFit: "contain" }} />
+            <img
+  src={data.logoUrl || `https://www.google.com/s2/favicons?domain=${data.website?.replace(/https?:\/\//, "")}&sz=128`}
+  alt={data.name}
+  style={{ width: 90, height: 90, objectFit: "contain" }}
+/>
           </div>
 
           {/* Info */}
@@ -232,10 +236,12 @@ export default function CompanyOverview({ data }: Props) {
 
         {/* Category pills */}
         <div className="ovw-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 22, paddingBottom: 24 }}>
-          {data.categoryPills.map((pill) => (
-            <Link
-              key={pill}
-              href={`/startups/all?category=${encodeURIComponent(pill)}`}
+          {data.categoryPills
+  .filter((pill) => !pill.startsWith("{"))
+  .map((pill) => (
+  <Link
+    key={pill}
+    href={`/startups/all?category=${encodeURIComponent(pill)}`}
               className="ovw-pill"
               style={{
                 padding: "4px 13px",

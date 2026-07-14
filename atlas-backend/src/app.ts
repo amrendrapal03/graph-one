@@ -12,7 +12,7 @@ import { newsletterRoutes } from './modules/newsletter/index.js'
 import { searchRouter } from './modules/search/search.router.js'
 import { investorRoutes } from './modules/investor/investor.routes.js'
 import { founderRoutes } from './modules/founder/founder.routes.js'
-import { startupRoutes } from './modules/startups/startup.routes.js'
+import { startupRoutes, adminStartupsApp } from './modules/startups/startup.routes.js'
 import { ingestionRoutes } from './modules/ingestion/ingestion.router.js'
 import { buildUsersModule } from './modules/users/index.js'
 import { buildAlertsModule } from './modules/alerts/index.js'
@@ -20,8 +20,19 @@ import { categoriesApp } from './modules/categories/categories.routes.js'
 import { jobsApp, adminJobsApp } from './modules/jobs/jobs.routes.js'
 import { adminProductApp, productApp } from './modules/products/product.routes.js'
 import { savedJobsApp } from './modules/saved-jobs/saved-jobs.routes.js'
-import { fundingRouter } from "./modules/funding-events/funding.routes.js";
-import { companyProfileRoutes } from "./modules/company-profile/company-profile.routes.js";
+import { fundingRouter } from './modules/funding-events/funding.routes.js'
+import { companyProfileRoutes } from './modules/company-profile/company-profile.routes.js'
+import { trendingStartupsRoute } from './routes/homepage/trending-startups.route.js'
+import { fundingRoundsRoute } from './routes/homepage/funding-rounds.route.js'
+import { foundersRoute } from './routes/homepage/founders.route.js'
+import { watchlistRouter } from './modules/watchlist/watchlist.router.js'
+import { productsRoute } from './routes/homepage/products.route.js'
+import { investorsRoute } from './routes/homepage/investors.route.js'
+import { newsRoute } from './routes/homepage/news.route.js'
+import { jobsRoute } from './routes/homepage/jobs.route.js'
+import { papersRoute } from './routes/homepage/papers.route.js'
+import { statsRoute } from './routes/homepage/stats.route.js'
+import { mostSearchedRoute } from './routes/homepage/most-searched.route.js'
 
 type Variables = {
   prisma: PrismaClient
@@ -104,6 +115,7 @@ app.route('/api/v1/news', newsRoutes)
 app.route('/api/v1/news', commentsRoutes)
 app.route('/api/v1/newsletter', newsletterRoutes)
 app.route('/api/v1/startups', startupRoutes)
+app.route('/api/v1/admin/startups', adminStartupsApp)
 app.route('/api/v1/investors', investorRoutes)
 app.route('/api/v1/founders', founderRoutes)
 app.route('/api/v1/search', searchRouter)
@@ -111,12 +123,23 @@ app.route('/api', buildAdminReviewModule())
 app.route('/api/v1/ingestion', ingestionRoutes)
 app.route('/api/v1/categories', categoriesApp)
 app.route('/api/v1/jobs', jobsApp)
- app.route('/api/v1/admin/jobs', adminJobsApp)
+app.route('/api/v1/admin/jobs', adminJobsApp)
 app.route('/api/v1/products', productApp)
 app.route('/api/v1/admin/products', adminProductApp)
 app.route('/api/v1/saved-jobs', savedJobsApp)
 app.route('/api/v1/funding', fundingRouter)
 app.route('/api/v1/companies', companyProfileRoutes)
+app.route('/api/v1/homepage/trending-startups', trendingStartupsRoute)
+app.route('/api/v1/homepage/funding-rounds', fundingRoundsRoute)
+app.route('/api/v1/homepage/founders', foundersRoute)
+app.route('/api/v1/watchlist', watchlistRouter)
+app.route('/api/v1/homepage/products', productsRoute)
+app.route('/api/v1/homepage/investors', investorsRoute)
+app.route('/api/v1/homepage/news', newsRoute)
+app.route('/api/v1/homepage/jobs', jobsRoute)
+app.route('/api/v1/homepage/papers', papersRoute)
+app.route('/api/v1/homepage/stats', statsRoute)
+app.route('/api/v1/homepage/most-searched', mostSearchedRoute)
 
 
 export { app }

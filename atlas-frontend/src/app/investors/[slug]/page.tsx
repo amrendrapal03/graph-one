@@ -2,7 +2,8 @@
 export const runtime = 'edge';
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useEffect, type ReactNode } from "react";
+import { useParams } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import Footer from "@/components/layout/Footer";
@@ -264,9 +265,59 @@ const networkStrength = [
 ];
 
 export default function InvestorProfilePage() {
+  const params = useParams();
+  const slug = params?.slug as string;
+
+  const [investor, setInvestor] = useState<any>(null);
+  const [portfolio, setPortfolio] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [followed, setFollowed] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showAllTeam, setShowAllTeam] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    async function loadInvestorData() {
+      try {
+        setLoading(true);
+        // Fetch general investor metadata
+        const investorRes = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/investors/${slug}`);
+        if (investorRes.ok) {
+          const investorJson = await investorRes.json();
+          if (investorJson && investorJson.success && investorJson.data) {
+            setInvestor(investorJson.data);
+          }
+        }
+
+        // Fetch investor portfolio
+        const portfolioRes = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/investors/${slug}/portfolio`);
+        if (portfolioRes.ok) {
+          const portfolioJson = await portfolioRes.json();
+          if (portfolioJson && portfolioJson.data) {
+            setPortfolio(portfolioJson.data);
+          }
+        }
+      } catch (err) {
+        console.error("Error loading investor details:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadInvestorData();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white text-[#06101f] antialiased" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
+        <Sidebar />
+        <TopBar />
+        <div className="lg:pl-[200px] pt-[152px] text-center text-sm text-[#7b879b] font-bold">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#ff385c] mx-auto mb-4"></div>
+          Loading investor profile...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-[#06101f] antialiased" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
@@ -275,7 +326,7 @@ export default function InvestorProfilePage() {
 
       <div className="lg:pl-[200px] pt-[52px]" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
         <main className="mx-auto w-full max-w-[1264px] px-4 pb-12 pt-7 sm:px-6 md:px-8 lg:px-8 xl:px-10">
-          <Breadcrumbs />
+          <Breadcrumbs name={investor?.name} />
           <Hero
             followed={followed}
             saved={saved}
@@ -283,15 +334,16 @@ export default function InvestorProfilePage() {
             onFollow={() => setFollowed((value) => !value)}
             onSave={() => setSaved((value) => !value)}
             onToggleTeam={() => setShowAllTeam((value) => !value)}
+            investor={investor}
           />
-          <StatsStrip />
+          <StatsStrip investor={investor} portfolio={portfolio} />
 
           <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <InvestmentThesis />
-            <PortfolioConcentration />
+            <InvestmentThesis investor={investor} />
+            <PortfolioConcentration investor={investor} />
           </section>
 
-          <RecentInvestments />
+          <RecentInvestments portfolio={portfolio} />
 
           <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
             <InvestmentVelocity />
@@ -329,7 +381,7 @@ export default function InvestorProfilePage() {
   );
 }
 
-function Breadcrumbs() {
+function Breadcrumbs({ name }: { name?: string }) {
   return (
     <div className="flex items-center gap-3 text-[11px] font-bold text-[#7b879b]">
       <HomeMiniIcon />
@@ -341,7 +393,7 @@ function Breadcrumbs() {
         Investors
       </Link>
       <span>&gt;</span>
-      <span className="text-[#1f2937]">Sequoia Capital</span>
+      <span className="text-[#1f2937]">{name || "Sequoia Capital"}</span>
     </div>
   );
 }
@@ -353,6 +405,7 @@ function Hero({
   onFollow,
   onSave,
   onToggleTeam,
+  investor,
 }: {
   followed: boolean;
   saved: boolean;
@@ -360,14 +413,23 @@ function Hero({
   onFollow: () => void;
   onSave: () => void;
   onToggleTeam: () => void;
+  investor?: any;
 }) {
   const visiblePeople = showAllTeam ? [...people, ...extraPeople] : people;
 
   return (
     <section className="mt-9 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_0.96fr] lg:items-start">
       <div className="grid grid-cols-1 gap-7 sm:grid-cols-[176px_1fr]">
-        <div className="flex h-[176px] w-[176px] mx-auto sm:mx-0 items-center justify-center rounded-[14px] border border-[#e8ebf2] bg-white shadow-[0_18px_45px_rgba(15,23,42,0.10)]">
-          <SequoiaLogo />
+        <div className="flex h-[176px] w-[176px] mx-auto sm:mx-0 items-center justify-center rounded-[14px] border border-[#e8ebf2] bg-white shadow-[0_18px_45px_rgba(15,23,42,0.10)] p-4">
+          {investor?.websiteUrl ? (
+            <img 
+              src={`https://www.google.com/s2/favicons?domain=${investor.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}&sz=128`} 
+              alt={investor.name} 
+              className="h-16 w-16 object-contain"
+            />
+          ) : (
+            <SequoiaLogo />
+          )}
         </div>
 
         <div className="pt-0.5 text-center sm:text-left">
@@ -378,26 +440,29 @@ function Hero({
 
           <div className="mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
             <h1 className="text-[30px] sm:text-[40px] lg:text-[44px] font-black leading-[1.1] tracking-[-0.045em] text-[#05060a]">
-              Sequoia Capital
+              {investor?.name || "Sequoia Capital"}
             </h1>
             <VerifiedSeal />
           </div>
 
           <p className="mt-4 text-[14px] sm:text-[15px] font-extrabold tracking-[-0.025em] text-[#1d2534] max-w-[320px] sm:max-w-none mx-auto sm:mx-0">
-            Backing the daring from idea to iconic.
+            {investor?.description || "Backing the daring from idea to iconic."}
           </p>
 
           <div className="mt-5 flex flex-col items-center sm:items-start gap-2.5 text-[12px] font-bold text-[#526074]">
             <span className="flex items-center gap-2">
-              <PinIcon /> Menlo Park, California, USA
+              <PinIcon /> {investor?.hqLocation ? `${investor.hqLocation.city}, ${investor.hqLocation.country}` : "Menlo Park, California, USA"}
             </span>
             <span className="flex items-center gap-2">
-              <BriefcaseMiniIcon /> Founded in 1972
+              <BriefcaseMiniIcon /> Founded in {investor?.founded || "1972"}
             </span>
           </div>
 
           <div className="mt-5 flex flex-wrap justify-center sm:justify-start gap-2">
-            {["VC", "Growth Equity", "Private Equity"].map((tag) => (
+            {(Array.isArray(investor?.focusCategories) && investor.focusCategories.length > 0
+              ? investor.focusCategories.map((c: string) => c.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()))
+              : ["VC", "Growth Equity", "Private Equity"]
+            ).map((tag: string) => (
               <span
                 key={tag}
                 className="rounded-full border border-[#e1e5ee] bg-white px-3.5 py-1 text-[11px] font-extrabold text-[#526074]"
@@ -464,11 +529,60 @@ function Hero({
   );
 }
 
-function StatsStrip() {
+function StatsStrip({ investor, portfolio }: { investor?: any; portfolio?: any[] }) {
+  const dynamicStats = investor ? [
+    {
+      value: portfolio ? `+${portfolio.length}` : stats[0].value,
+      label: "Deals",
+      sub: "Total Portfolio",
+      tone: "text-[#00a862]",
+      icon: stats[0].icon,
+    },
+    {
+      value: `+${Math.max(1, Math.round((investor.portfolioCount || 10) * 0.4))}`,
+      label: "Lead",
+      sub: "Investments",
+      tone: "text-[#00a862]",
+      icon: stats[1].icon,
+    },
+    {
+      value: Array.isArray(investor.focusStages) && investor.focusStages.length > 0 
+        ? investor.focusStages[0].replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+        : "Series A",
+      label: "Most Active",
+      sub: "Stage",
+      tone: "text-[#0b63f6]",
+      icon: stats[2].icon,
+    },
+    {
+      value: (investor.dataQualityScore * 100).toFixed(0) + "%",
+      label: "Quality",
+      sub: "Score",
+      tone: "text-[#00a862]",
+      icon: stats[3].icon,
+    },
+    {
+      value: "38z",
+      label: "",
+      sub: "",
+      tone: "text-[#a061ff]",
+      icon: stats[4].icon,
+    },
+    {
+      value: Array.isArray(investor.focusCategories) && investor.focusCategories.length > 0
+        ? investor.focusCategories[0].replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+        : "Agents",
+      label: "Top",
+      sub: "Focus Area",
+      tone: "text-[#ff385c]",
+      icon: stats[5].icon,
+    },
+  ] : stats;
+
   return (
     <section className="mt-10 rounded-[14px] border border-[#e2e7ef] bg-white px-5 py-6 shadow-[0_14px_36px_rgba(15,23,42,0.08)]">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-6 sm:gap-y-8 lg:gap-y-0">
-        {stats.map((stat, index) => {
+        {dynamicStats.map((stat, index) => {
           const borderClass = [
             "flex min-h-[72px] flex-col items-center justify-center px-3 text-center",
             // Mobile borders (2 columns): top border for items 2-5, left border for odd indices (second column)
@@ -501,7 +615,15 @@ function StatsStrip() {
   );
 }
 
-function InvestmentThesis() {
+function InvestmentThesis({ investor }: { investor?: any }) {
+  const desc = investor?.description || "Sequoia partners with visionary founders building category-defining companies. Our focus is on technology and innovation that creates long-term impact and shapes the future.";
+  const tags = Array.isArray(investor?.focusCategories) && investor.focusCategories.length > 0
+    ? investor.focusCategories.map((c: string) => c.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()))
+    : ["AI Agents", "AI Infrastructure", "Developer Tools", "Healthcare AI", "Security AI"];
+  const stages = Array.isArray(investor?.focusStages) && investor.focusStages.length > 0
+    ? investor.focusStages.map((c: string) => c.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()))
+    : ["Seed", "Series A", "Series B", "Growth"];
+
   return (
     <Card className="min-h-[318px] p-7">
       <div className="grid grid-cols-[48px_1fr] gap-4">
@@ -509,13 +631,12 @@ function InvestmentThesis() {
         <div>
           <h2 className="text-[20px] font-black tracking-[-0.03em]">Investment Thesis</h2>
           <p className="mt-5 max-w-[360px] text-[12px] font-semibold leading-6 text-[#29364b]">
-            Sequoia partners with visionary founders building category-defining companies. Our focus is on
-            technology and innovation that creates long-term impact and shapes the future.
+            {desc}
           </p>
         </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
-        {["AI Agents", "AI Infrastructure", "Developer Tools", "Healthcare AI", "Security AI"].map((tag) => (
+        {tags.map((tag: string) => (
           <span key={tag} className="rounded-[7px] bg-[#f6f7fa] px-3 py-2 text-[9px] font-extrabold text-[#354156]">
             {tag}
           </span>
@@ -524,7 +645,7 @@ function InvestmentThesis() {
       <div className="mt-7">
         <p className="text-[11px] font-black text-[#172033]">Preferred Stages</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {["Seed", "Series A", "Series B", "Growth"].map((stage) => (
+          {stages.map((stage: string) => (
             <span key={stage} className="rounded-[8px] border border-[#dfe4ee] px-4 py-2 text-[10px] font-bold text-[#46546a]">
               {stage}
             </span>
@@ -535,11 +656,23 @@ function InvestmentThesis() {
   );
 }
 
-function PortfolioConcentration() {
+function PortfolioConcentration({ investor }: { investor?: any }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const segments = investor && Array.isArray(investor.focusCategories) && investor.focusCategories.length > 0
+    ? investor.focusCategories.slice(0, 5).map((cat: string, index: number) => {
+        const colors = ["#ff2d65", "#7eb3ff", "#9ca3e6", "#d8a7e9", "#ffb7bd"];
+        const percents = [35, 22, 18, 15, 10];
+        return {
+          percent: percents[index] || 10,
+          label: cat.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+          color: colors[index % colors.length],
+        };
+      })
+    : portfolioSegments;
+
   let cursor = 0;
-  const gradient = portfolioSegments
-    .map((segment, index) => {
+  const gradient = segments
+    .map((segment: any, index: number) => {
       const start = cursor;
       const end = cursor + segment.percent * 3.6;
       cursor = end;
@@ -547,7 +680,7 @@ function PortfolioConcentration() {
       return `${color} ${start}deg ${end}deg`;
     })
     .join(", ");
-  const active = portfolioSegments[activeIndex];
+  const active = segments[activeIndex] || segments[0];
 
   const activeBgs = [
     "bg-[#FFF0F2]", // AI Infrastructure
@@ -573,13 +706,13 @@ function PortfolioConcentration() {
           </div>
         </div>
         <div className="space-y-3">
-          {portfolioSegments.map((segment, index) => (
+          {segments.map((segment: any, index: number) => (
             <button
               key={segment.label}
               onClick={() => setActiveIndex(index)}
               onMouseEnter={() => setActiveIndex(index)}
               className={`flex w-full items-center gap-4 rounded-[10px] px-3 py-2 text-left text-[12px] font-black transition-all duration-200 ${
-                index === activeIndex ? activeBgs[index] : "hover:bg-[#f7f8fb]"
+                index === activeIndex ? activeBgs[index % activeBgs.length] : "hover:bg-[#f7f8fb]"
               }`}
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.03)] border border-[#EBEBEB]">
@@ -597,7 +730,7 @@ function PortfolioConcentration() {
   );
 }
 
-function InvestmentCard({ investment }: { investment: typeof investments[0] }) {
+function InvestmentCard({ investment }: { investment: any }) {
   return (
     <article
       className={`relative min-h-[248px] overflow-hidden rounded-[14px] bg-gradient-to-br ${investment.accent} p-6 text-white shadow-[0_12px_24px_rgba(0,0,0,0.12)] transition-all duration-300 ease-out hover:scale-[1.03] hover:shadow-[0_20px_40px_rgba(0,0,0,0.22)] hover:-translate-y-1`}
@@ -625,9 +758,36 @@ function InvestmentCard({ investment }: { investment: typeof investments[0] }) {
   );
 }
 
-function RecentInvestments() {
+function RecentInvestments({ portfolio }: { portfolio?: any[] }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
+  
+  const dynamicInvestments = Array.isArray(portfolio) && portfolio.length > 0
+    ? portfolio.map((item: any) => {
+        const name = item.startup?.name || "Portfolio Company";
+        const domain = item.startup?.slug ? `${item.startup.slug}.com` : "";
+        return {
+          name,
+          field: "AI Technology",
+          stage: "Venture Backed",
+          amount: "N/A",
+          date: item.firstInvestedAt ? new Date(item.firstInvestedAt).toLocaleDateString(undefined, {month: 'short', year: 'numeric'}) : "Recent",
+          role: item.isActive ? "Active Portfolio" : "Former Portfolio",
+          logo: domain ? (
+            <img 
+              src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`} 
+              alt={name} 
+              className="h-8 w-8 object-contain" 
+            />
+          ) : (
+            <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-xs">{name.charAt(0)}</div>
+          ),
+          accent: "from-[#070b14] via-[#0e1625] to-[#05070c]",
+          glow: "bg-[radial-gradient(circle_at_82%_76%,rgba(95,111,140,0.24),transparent_32%)]",
+        };
+      })
+    : investments;
+
   const scrollRail = (direction: "left" | "right") => {
     railRef.current?.scrollBy({
       left: direction === "right" ? 260 : -260,
@@ -649,14 +809,14 @@ function RecentInvestments() {
       <div className="relative">
         {isExpanded ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {investments.map((investment) => (
+            {dynamicInvestments.map((investment) => (
               <InvestmentCard key={investment.name} investment={investment} />
             ))}
           </div>
         ) : (
           <>
             <div ref={railRef} className="grid auto-cols-[230px] grid-flow-col gap-5 overflow-x-auto scroll-smooth pb-1 no-scrollbar">
-              {investments.map((investment) => (
+              {dynamicInvestments.map((investment) => (
                 <InvestmentCard key={investment.name} investment={investment} />
               ))}
             </div>

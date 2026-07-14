@@ -6,6 +6,8 @@ import { JobsController } from './jobs.controller.js'
 import { requireAdmin } from '../auth/admin.middleware.js'
 import type { Env } from '../../config/db.js'
 import type { PrismaClient } from '@prisma/client'
+import { RankingCronService } from '../cron/ranking.service.js'
+import { runStartupMetricsSnapshot } from '../company-profile/snapshot-job.js'
 
 type JobsRouterEnv = {
   Bindings: Env
@@ -80,3 +82,33 @@ adminJobsApp.use('*', requireAdmin)
  * Useful for forcing a refresh after bulk data imports.
  */
 adminJobsApp.post('/compute-trending', JobsController.computeTrending)
+
+/**
+ * POST /api/v1/admin/jobs/run-ranking
+ * Manually triggers the ranking cron job.
+ */
+adminJobsApp.post('/run-ranking', async (c) => {
+  const prisma = c.var.prisma
+  try {
+    await RankingCronService.run(prisma)
+    return c.json({ success: true, message: 'Ranking job completed' }, 200)
+  } catch (error) {
+    console.error('[AdminJobs] Error running ranking job:', error)
+    return c.json({ error: 'Failed to run ranking job', code: 'INTERNAL_SERVER_ERROR' }, 500)
+  }
+})
+
+/**
+ * POST /api/v1/admin/jobs/run-metrics-snapshot
+ * Manually triggers the daily startup metrics snapshot job.
+ */
+adminJobsApp.post('/run-metrics-snapshot', async (c) => {
+  const prisma = c.var.prisma
+  try {
+    await runStartupMetricsSnapshot(prisma)
+    return c.json({ success: true, message: 'Metrics snapshot job completed' }, 200)
+  } catch (error) {
+    console.error('[AdminJobs] Error running metrics snapshot job:', error)
+    return c.json({ error: 'Failed to run metrics snapshot job', code: 'INTERNAL_SERVER_ERROR' }, 500)
+  }
+})

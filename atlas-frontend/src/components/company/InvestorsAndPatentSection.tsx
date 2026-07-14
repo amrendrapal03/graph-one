@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import Link from "next/link";
 import type {
   InvestorsByRound,
   Investor,
@@ -183,6 +184,8 @@ function PatentTrendChart({ trend, totalPatents, isMobile }: { trend: PatentTren
   const innerW = chartW - pad.left - pad.right;
   const innerH = chartH - pad.top - pad.bottom;
 
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
   const cumulative = useMemo(() => {
     let running = 0;
     return trend.map((p) => { running += p.applications; return { year: p.year, total: running }; });
@@ -233,13 +236,103 @@ function PatentTrendChart({ trend, totalPatents, isMobile }: { trend: PatentTren
         ))}
         {areaPath && <path d={areaPath} fill="url(#patGrad)" />}
         {linePath && <path d={linePath} fill="none" stroke="#FF5A5F" strokeWidth={2} />}
-        {pts.map((p, i) => (
-          <g key={i}>
-            <circle cx={p.x} cy={p.y} r={3} fill="#fff" stroke="#FF5A5F" strokeWidth={1.8} />
-            <text x={p.x} y={p.y - 8} fontSize={9} fontWeight={600} fill="#0D1117" textAnchor="middle">{p.total}</text>
-            <text x={p.x} y={chartH - 2} fontSize={9} fill="#C0C0C0" textAnchor="middle">{p.year}</text>
-          </g>
-        ))}
+        {pts.map((p, i) => {
+  const isHov = hoveredIdx === i;
+
+  const tipW = 60;
+  const tipX = Math.min(
+    Math.max(p.x - tipW / 2, pad.left),
+    chartW - pad.right - tipW
+  );
+
+  return (
+    <g key={i}>
+      {/* Glow rings */}
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 16 : 0}
+        fill="#FF5A5F"
+        opacity={isHov ? 0.07 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
+      />
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 9 : 0}
+        fill="#FF5A5F"
+        opacity={isHov ? 0.12 : 0}
+        style={{ transition: "r 0.25s ease, opacity 0.25s ease" }}
+      />
+
+      {/* Dot */}
+      <circle
+        cx={p.x} cy={p.y}
+        r={isHov ? 5 : 3}
+        fill="#fff"
+        stroke="#FF5A5F"
+        strokeWidth={isHov ? 2.2 : 1.8}
+        style={{ transition: "r 0.2s ease, stroke-width 0.2s ease" }}
+      />
+
+      {/* Tooltip */}
+      <g style={{
+        opacity: isHov ? 1 : 0,
+        transform: isHov ? "translateY(0px)" : "translateY(4px)",
+        transition: "opacity 0.2s ease, transform 0.2s ease",
+        pointerEvents: "none",
+      }}>
+        <rect
+          x={tipX} y={p.y - 50}
+          width={tipW} height={30}
+          rx={7}
+          fill="#0D1117"
+        />
+        <polygon
+          points={`${p.x - 5},${p.y - 21} ${p.x + 5},${p.y - 21} ${p.x},${p.y - 14}`}
+          fill="#0D1117"
+        />
+        <text
+          x={tipX + tipW / 2} y={p.y - 37}
+          textAnchor="middle"
+          fontSize={10} fontWeight={700}
+          fill="#FF5A5F"
+          fontFamily="Inter, sans-serif"
+        >
+          {p.total} patents
+        </text>
+        <text
+          x={tipX + tipW / 2} y={p.y - 25}
+          textAnchor="middle"
+          fontSize={8.5}
+          fill="#9CA3AF"
+          fontFamily="Inter, sans-serif"
+        >
+          {p.year}
+        </text>
+      </g>
+
+      {/* Year label */}
+      <text
+        x={p.x} y={chartH - 2}
+        fontSize={9}
+        fill={isHov ? "#FF5A5F" : "#C0C0C0"}
+        textAnchor="middle"
+        style={{ transition: "fill 0.2s ease" }}
+      >
+        {p.year}
+      </text>
+
+      {/* Hit area */}
+      <rect
+        x={p.x - 18} y={pad.top}
+        width={36} height={innerH + 20}
+        fill="transparent"
+        style={{ cursor: "pointer" }}
+        onMouseEnter={() => setHoveredIdx(i)}
+        onMouseLeave={() => setHoveredIdx(null)}
+      />
+    </g>
+  );
+})}
       </svg>
     </div>
   );
@@ -282,22 +375,24 @@ function InvestorCard({ inv, index }: { inv: FlatInvestor; index: number }) {
   const amount = bestInvestment(inv);
 
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        background: hovered ? "#FFF8F8" : "#fff",
-        border: `1px solid ${hovered ? "#FFCDD0" : "#EBEBEB"}`,
-        borderRadius: 14,
-        padding: "14px 16px",
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        cursor: "default",
-        transition: "all 0.18s ease",
-        minWidth: 0,
-      }}
-    >
+    <Link
+  href={`/investors/${inv.name.toLowerCase().replace(/\s+/g, "-")}`}
+  onMouseEnter={() => setHovered(true)}
+  onMouseLeave={() => setHovered(false)}
+  style={{
+    background: hovered ? "#FFF8F8" : "#fff",
+    border: `1px solid ${hovered ? "#FFCDD0" : "#EBEBEB"}`,
+    borderRadius: 14,
+    padding: "14px 16px",
+    display: "flex",
+    alignItems: "center",
+    gap: 14,
+    cursor: "pointer",
+    transition: "all 0.18s ease",
+    minWidth: 0,
+    textDecoration: "none",
+  }}
+>
       <div
         style={{
           width: 48,
@@ -337,7 +432,7 @@ function InvestorCard({ inv, index }: { inv: FlatInvestor; index: number }) {
           {amount}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -368,6 +463,9 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
   const VISIBLE_ROWS = isMobile ? 4 : 3;
   const scrollAreaHeight = VISIBLE_ROWS * CARD_HEIGHT + (VISIBLE_ROWS - 1) * GAP;
 
+
+  const hasPatentData = patentStats && patentStats.totalPatents > 0;
+if (!flatInvestors.length && !hasPatentData) return null;
   return (
     <>
       <style>{`
@@ -427,7 +525,8 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
 
       <div className="ips-outer">
         {/* ── LEFT: INVESTORS ─────────────────── */}
-        <div className="ips-panel">
+        {flatInvestors.length > 0 && (
+          <div className="ips-panel">
           {/* Header */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexShrink: 0 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0D1117", margin: 0 }}>Investors</h2>
@@ -439,6 +538,7 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
               View all investors →
             </span>
           </div>
+          
 
           {/* Filter pills */}
           <div
@@ -493,9 +593,11 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
             </div>
           </div>
         </div>
+        )}
 
         {/* ── RIGHT: PATENT INTELLIGENCE ──────── */}
-        <div className="ips-panel">
+        {hasPatentData && (
+  <div className="ips-panel">
           <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0D1117", margin: "0 0 14px 0", flexShrink: 0 }}>
             Patent Intelligence
           </h2>
@@ -514,6 +616,7 @@ export default function InvestorsAndPatentSection({ investors, patentStats, pate
             </div>
           </div>
         </div>
+        )}
       </div>
     </>
   );

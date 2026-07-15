@@ -237,6 +237,73 @@ export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise
   })
 }
 
+function getSourceLogo(sourceUrl: string, sourceName: string): string {
+  try {
+    const url = new URL(sourceUrl)
+    return url.hostname.replace(/^www\./i, '')
+  } catch (e) {
+    return sourceName.toLowerCase().replace(/\s+/g, '')
+  }
+}
+
+function getSourceInitial(sourceName: string): string {
+  return (sourceName.trim().charAt(0) || '?').toUpperCase()
+}
+
+const SOURCE_BG_PALETTE = [
+  '#3b82f6',
+  '#ef4444',
+  '#10b981',
+  '#f59e0b',
+  '#8b5cf6',
+  '#ec4899',
+  '#06b6d4',
+  '#f97316',
+]
+
+function getSourceBg(sourceName: string): string {
+  let hash = 0
+  for (let i = 0; i < sourceName.length; i++) {
+    hash = sourceName.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  const index = Math.abs(hash) % SOURCE_BG_PALETTE.length
+  return SOURCE_BG_PALETTE[index]!
+}
+
+const NEWS_TAG_MAP: Record<string, string> = {
+  funding: 'FUNDING',
+  investment: 'FUNDING',
+  raise: 'FUNDING',
+  series: 'FUNDING',
+  launch: 'PRODUCT LAUNCH',
+  release: 'PRODUCT LAUNCH',
+  ship: 'PRODUCT LAUNCH',
+  unveil: 'PRODUCT LAUNCH',
+  paper: 'RESEARCH',
+  study: 'RESEARCH',
+  benchmark: 'RESEARCH',
+  model: 'RESEARCH',
+  partnership: 'PARTNERSHIP',
+  collab: 'PARTNERSHIP',
+  integration: 'PARTNERSHIP',
+  opinion: 'ANALYSIS',
+  analysis: 'ANALYSIS',
+  'deep dive': 'ANALYSIS',
+  trending: 'TRENDING',
+}
+
+function deriveTag(tags: string[]): string {
+  for (const t of tags) {
+    const lowerTag = t.toLowerCase()
+    for (const [key, value] of Object.entries(NEWS_TAG_MAP)) {
+      if (lowerTag.includes(key)) {
+        return value
+      }
+    }
+  }
+  return 'TOP STORY'
+}
+
 export async function getLatestNews(prisma: PrismaClient, limit = 5): Promise<HomepageNews[]> {
   const articles = await prisma.newsArticle.findMany({
     where: {
@@ -267,10 +334,15 @@ export async function getLatestNews(prisma: PrismaClient, limit = 5): Promise<Ho
     imageUrl: article.imageUrl,
     sourceName: article.sourceName,
     sourceUrl: article.sourceUrl,
+    sourceLogo: getSourceLogo(article.sourceUrl, article.sourceName),
+    sourceBg: getSourceBg(article.sourceName),
+    sourceInitial: getSourceInitial(article.sourceName),
     publishedAt: article.publishedAt ? article.publishedAt.toISOString() : null,
     upvoteCount: article.upvoteCount,
     tags: article.tags,
+    tag: deriveTag(article.tags),
     isFeatured: index === 0,
+    isEditorsPick: index < 4,
   }))
 }
 

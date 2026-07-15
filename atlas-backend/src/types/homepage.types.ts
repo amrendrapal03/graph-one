@@ -111,10 +111,15 @@ export type HomepageNews = {
   imageUrl?: string | null
   sourceName: string
   sourceUrl: string
+  sourceLogo: string
+  sourceBg: string
+  sourceInitial: string
   publishedAt: string | null
   upvoteCount: number
   tags: string[]
+  tag: string
   isFeatured: boolean
+  isEditorsPick: boolean
 }
 
 export type HomepageJob = {

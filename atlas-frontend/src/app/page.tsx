@@ -16,6 +16,7 @@ import { fetchHomepageData } from "@/data/fetchHomepage";
 
 export default async function HomePage() {
   const data = await fetchHomepageData();
+  console.log("homepage data keys:", Object.entries(data).map(([k,v]) => `${k}:${Array.isArray(v) ? v.length : v}`));
   return (
     <div className="min-h-screen bg-white" style={{ maxWidth: "100vw", overflowX: "hidden" }}>
       <Sidebar />

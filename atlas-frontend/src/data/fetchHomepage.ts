@@ -74,7 +74,14 @@ export async function fetchHomepageData(): Promise<HomepageData> {
   `${BASE}/homepage/stats`,
   {}
 ).then(raw => {
-  if (!raw || !raw.startup_count) return HOMEPAGE_STATS;
+  if (
+  !raw ||
+  !raw.startup_count ||
+  !raw.founder_count ||
+  !raw.investor_count ||
+  !raw.total_funding_usd ||
+  !raw.countries_covered
+) return HOMEPAGE_STATS;
   return [
     { value: `${raw.startup_count.toLocaleString()}+`, label: "AI Companies",    growth: `+${raw.startup_growth_pct}% this month`, color: "#FF5A5F", iconPath: "", iconType: "building"  as const },
     { value: `${raw.founder_count.toLocaleString()}+`, label: "Founders",        growth: `+${raw.founder_growth_pct}% this month`, color: "#3B82F6", iconPath: "", iconType: "person"   as const },

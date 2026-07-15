@@ -370,7 +370,7 @@ export default function TopInvestors({ investors }: { investors: Investor[] }) {
                 <div className="flex flex-col bg-white">
                   <div className="grid grid-cols-2 divide-x divide-[#F0F0F0]" style={{ borderBottom: "1px solid #F0F0F0" }}>
                     <div style={{ padding: "10px 14px" }}>
-                      <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{inv.aiInvestments.toLocaleString()}</p>
+                      <p className="font-black text-[#111] leading-none" style={{ fontSize: 20 }}>{(inv.aiInvestments ?? 0).toLocaleString()}</p>
                       <p className="text-[#9CA3AF] mt-0.5" style={{ fontSize: 9 }}>Investments</p>
                     </div>
                     <div style={{ padding: "10px 14px" }}>
@@ -379,7 +379,7 @@ export default function TopInvestors({ investors }: { investors: Investor[] }) {
                     </div>
                   </div>
                   <div className="grid grid-cols-2">
-                    {inv.portfolio.map((co, pi) => (
+                    {(inv.portfolio ?? []).map((co, pi) => (
                       <div key={co.name} className="flex items-center gap-2"
                         style={{ padding: "8px 14px", borderBottom: pi < 2 ? "1px solid #F5F5F5" : "none", borderRight: pi % 2 === 0 ? "1px solid #F5F5F5" : "none" }}>
                         <div className="flex-shrink-0" style={{ width: 18, height: 18, background: "#F3F4F6", borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center" }}>

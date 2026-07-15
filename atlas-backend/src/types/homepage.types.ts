@@ -6,6 +6,9 @@ export type HomepageStartup = {
   shortDescription?: string | null
   tagline?: string | null
   companyStage?: string | null
+  totalFundingUsd?: string | null
+  employeeRange?: string | null
+  openJobsCount?: number
   trendRank: number
   lastRankedAt: string | null
   hqLocation?: {
@@ -43,23 +46,14 @@ export type HomepageFundingRound = {
 
 export type HomepageFounder = {
   id: string
-  slug: string
-  fullName: string
-  bio?: string | null
-  currentRole?: string | null
-  spotlightRank: number
-  lastRankedAt: string | null
-  location?: {
-    city?: string | null
-    country?: string | null
-    region?: string | null
-  } | null
-  topStartup?: {
-    id: string
-    name: string
-    slug: string
-  } | null
-  startupCount: number
+  name: string
+  role: string
+  photoUrl?: string | null
+  location: string
+  verified: boolean
+  initBg?: string | null
+  company?: string | null
+  companySlug?: string | null
 }
 
 export type HomepageProduct = {

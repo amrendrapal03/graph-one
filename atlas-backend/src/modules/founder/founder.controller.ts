@@ -14,6 +14,7 @@ import {
   deleteFounder,
   getFounderBySlug,
   getFounderStartups,
+  ingestFounder, 
   listFounders,
   updateFounder,
 } from './founder.service.js'
@@ -105,4 +106,17 @@ export const getFounderStartupsHandler = async (c: Context) => {
 
   c.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30')
   return c.json(result)
+}
+
+/**
+ * Handles bulk/single ingestions from data crawlers & pipelines.
+ */
+export const ingestFounderHandler = async (c: Context) => {
+  const prisma = c.var.prisma
+  const body = parseBody(createFounderSchema, await c.req.json())
+  
+  assertValidSlug(body.slug)
+
+  const founder = await ingestFounder(prisma, body)
+  return c.json({ success: true, data: founder }, 201)
 }

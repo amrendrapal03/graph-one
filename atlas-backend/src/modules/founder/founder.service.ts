@@ -479,3 +479,52 @@ export async function getFounderStartups(
     data: (rows as StartupFounderRow[]).map(toStartupLink),
   }
 }
+
+/**
+ * Ingests a founder record. If the founder exists, we update their details.
+ * If not, we create a new founder record.
+ */
+export async function ingestFounder(
+  prisma: PrismaClient,
+  input: CreateFounderInput,
+): Promise<FounderDetail> {
+  const mappedData = mapCreateData(input)
+
+  // Explicitly build the update payload to satisfy "exactOptionalPropertyTypes: true"
+  const updatePayload: Prisma.FounderUpdateInput = {
+    fullName: mappedData.fullName,
+  }
+
+  // Only assign optional fields if they are not undefined
+  if (mappedData.bio !== undefined) updatePayload.bio = mappedData.bio
+  if (mappedData.linkedinUrl !== undefined) updatePayload.linkedinUrl = mappedData.linkedinUrl
+  if (mappedData.twitterUrl !== undefined) updatePayload.twitterUrl = mappedData.twitterUrl
+  if (mappedData.personalWebsite !== undefined) updatePayload.personalWebsite = mappedData.personalWebsite
+  if (mappedData.currentRole !== undefined) updatePayload.currentRole = mappedData.currentRole
+  if (mappedData.educationJson !== undefined) updatePayload.educationJson = mappedData.educationJson
+  if (mappedData.careerHistoryJson !== undefined) updatePayload.careerHistoryJson = mappedData.careerHistoryJson
+  if (mappedData.status !== undefined) updatePayload.status = mappedData.status
+  if (mappedData.publishedAt !== undefined) updatePayload.publishedAt = mappedData.publishedAt
+
+  // Map locationId to Prisma's relation structure instead of using the raw ID
+  if (input.locationId !== undefined) {
+    updatePayload.location = input.locationId
+      ? { connect: { id: input.locationId } }
+      : { disconnect: true }
+  }
+
+  const founder = await prisma.founder.upsert({
+    where: { slug: input.slug },
+    update: updatePayload,
+    create: mappedData,
+    include: founderGraphInclude,
+  })
+
+  // Recalculates quality score, saves, indexes to search, and runs the outbox routine
+  const refreshed = await refreshFounderQualityAndSearch(prisma, founder.id, {
+    enqueue: true,
+    eventType: 'FOUNDER_PROFILE_UPDATED',
+  })
+
+  return toFounderDetail(refreshed)
+}

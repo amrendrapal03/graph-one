@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import type { HomepageStats, HomepageMostSearched } from '../../types/homepage.types.js'
-// ─── Stats ───────────────────────────────────────────────────────────────────────
+// ─── Stats ────────────────────────────────────────────────────────────────────
 
 export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageStats>  {
   const now = new Date()
@@ -15,8 +15,6 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
     investorThisMonth,
     fundingAgg,
     distinctCountries,
-    newsTotal,
-    newsThisMonth,
   ] = await Promise.all([
     prisma.startup.count(),
     prisma.startup.count({ where: { createdAt: { gte: startOfMonth } } }),
@@ -36,8 +34,6 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
       select: { country: true },
       distinct: ['country'],
     }),
-    prisma.newsArticle.count(),
-    prisma.newsArticle.count({ where: { createdAt: { gte: startOfMonth } } }),
   ])
 
   const growthPct = (monthly: number, total: number) =>
@@ -52,8 +48,6 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
     startup_growth_pct:  growthPct(startupThisMonth, startupTotal),
     founder_growth_pct:  growthPct(founderThisMonth, founderTotal),
     investor_growth_pct: growthPct(investorThisMonth, investorTotal),
-    news_count:          newsTotal,
-    news_growth_pct:     growthPct(newsThisMonth, newsTotal),
   }
 }
 
@@ -87,13 +81,9 @@ export async function getMostSearched(prisma: PrismaClient, limit: number): Prom
   slug:          s.slug,
   logoUrl:       s.logoUrl ?? null,
   category:      s.primaryCategory?.name ?? null,
-  totalFunding: s.totalFundingUsd
-  ? s.totalFundingUsd >= 1e9
-    ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
-    : s.totalFundingUsd >= 1e6
-    ? `$${(s.totalFundingUsd / 1e6).toFixed(0)}M`
-    : `$${s.totalFundingUsd.toLocaleString()}`
-  : null,
+  totalFunding:  s.totalFundingUsd
+                   ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
+                   : null,
   employeeRange: s.employeeRange ?? null,
   openJobsCount: s._count.jobs,
 }))

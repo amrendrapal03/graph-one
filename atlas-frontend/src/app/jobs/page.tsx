@@ -2527,7 +2527,15 @@ function JobsContent() {
       // 2. Fetch from the specific slug endpoint if not found locally
       try {
         console.log(`Job not found locally. Fetching specific job from Worker API for target: ${targetJobIdOrSlug}...`);
-        const res = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/jobs/${targetJobIdOrSlug}`);
+        let resolvedId = targetJobIdOrSlug;
+        if (targetJobIdOrSlug.length >= 36) {
+          const last36 = targetJobIdOrSlug.slice(-36);
+          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          if (uuidRegex.test(last36)) {
+            resolvedId = last36;
+          }
+        }
+        const res = await fetch(`https://graph-one-api.vcscorecard.workers.dev/api/v1/jobs/${resolvedId}`);
         if (res.ok && active) {
           const json = await res.json();
           if (json.success && json.data) {

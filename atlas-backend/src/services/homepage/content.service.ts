@@ -237,16 +237,16 @@ export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise
   })
 }
 
-function getSourceLogo(sourceUrl: string, sourceName: string): string {
+export function getSourceLogo(sourceUrl: string, sourceName: string): string {
   try {
     const url = new URL(sourceUrl)
     return url.hostname.replace(/^www\./i, '')
-  } catch (e) {
+  } catch {
     return sourceName.toLowerCase().replace(/\s+/g, '')
   }
 }
 
-function getSourceInitial(sourceName: string): string {
+export function getSourceInitial(sourceName: string): string {
   return (sourceName.trim().charAt(0) || '?').toUpperCase()
 }
 
@@ -261,7 +261,7 @@ const SOURCE_BG_PALETTE = [
   '#f97316',
 ]
 
-function getSourceBg(sourceName: string): string {
+export function getSourceBg(sourceName: string): string {
   let hash = 0
   for (let i = 0; i < sourceName.length; i++) {
     hash = sourceName.charCodeAt(i) + ((hash << 5) - hash)
@@ -270,35 +270,26 @@ function getSourceBg(sourceName: string): string {
   return SOURCE_BG_PALETTE[index]!
 }
 
-const NEWS_TAG_MAP: Record<string, string> = {
-  funding: 'FUNDING',
-  investment: 'FUNDING',
-  raise: 'FUNDING',
-  series: 'FUNDING',
-  launch: 'PRODUCT LAUNCH',
-  release: 'PRODUCT LAUNCH',
-  ship: 'PRODUCT LAUNCH',
-  unveil: 'PRODUCT LAUNCH',
-  paper: 'RESEARCH',
-  study: 'RESEARCH',
-  benchmark: 'RESEARCH',
-  model: 'RESEARCH',
-  partnership: 'PARTNERSHIP',
-  collab: 'PARTNERSHIP',
-  integration: 'PARTNERSHIP',
-  opinion: 'ANALYSIS',
-  analysis: 'ANALYSIS',
-  'deep dive': 'ANALYSIS',
-  trending: 'TRENDING',
+const NEWS_TAG_KEYWORDS: Record<string, string[]> = {
+  FUNDING: ['funding', 'investment', 'raise', 'series'],
+  'PRODUCT LAUNCH': ['launch', 'release', 'ship', 'unveil'],
+  RESEARCH: ['paper', 'study', 'benchmark', 'model'],
+  PARTNERSHIP: ['partnership', 'collab', 'integration'],
+  ANALYSIS: ['opinion', 'analysis', 'deep dive'],
+  TRENDING: ['trending'],
 }
 
-function deriveTag(tags: string[]): string {
-  for (const t of tags) {
-    const lowerTag = t.toLowerCase()
-    for (const [key, value] of Object.entries(NEWS_TAG_MAP)) {
-      if (lowerTag.includes(key)) {
-        return value
-      }
+function hasWholeWordMatch(text: string, keyword: string): boolean {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`\\b${escaped}\\b`, 'i')
+  return pattern.test(text)
+}
+
+export function deriveTag(tags: string[]): string {
+  const tagText = tags.join(' ').toLowerCase()
+  for (const [category, keywords] of Object.entries(NEWS_TAG_KEYWORDS)) {
+    if (keywords.some((keyword) => hasWholeWordMatch(tagText, keyword))) {
+      return category
     }
   }
   return 'TOP STORY'

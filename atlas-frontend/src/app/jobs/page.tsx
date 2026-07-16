@@ -16,14 +16,14 @@ const slugify = (text: string) => {
     .replace(/\-\-+/g, "-"); // Replace multiple - with single -
 };
 
-const getJobSlug = (title: string, company: string, id: string) => {
+export const getJobSlug = (title: string, company: string, id: string) => {
   const t = title ? slugify(title) : "job";
   const c = company ? slugify(company) : "company";
   return `${t}-${c}-${id}`;
 };
 
 // ─── Data Types ──────────────────────────────────────────────────────────────
-interface Job {
+export interface Job {
   id: string;
   title: string;
   company: string;
@@ -44,7 +44,7 @@ interface Job {
   category?: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
 }
 
-interface JobPosition {
+export interface JobPosition {
   id: string;
   title: string;
   type: string;
@@ -62,7 +62,7 @@ interface JobPosition {
   companySlug?: string | null;
 }
 
-interface CompanyHiring {
+export interface CompanyHiring {
   id: string;
   name: string;
   logo: React.ReactNode;
@@ -370,7 +370,7 @@ const JustAppraisedLogo = () => (
 );
 
 // ─── Main Dashboard Job Dataset ───
-const TRENDING_JOBS: Job[] = [
+export const TRENDING_JOBS: Job[] = [
   { id: "t1", title: "Principal Backend Engineer (Distributed Systems & Control Planes)", company: "SmartVerify.ai", logo: rowLogos.smartverify, workMode: "Remote only", location: "United States", extraLocations: "+1 more", salary: "$140K–$175K CAD", postedTime: "today" },
   { id: "t2", title: "Founding Software Engineer", company: "Lexi", logo: rowLogos.lexi, workMode: "In office", location: "Boston", extraLocations: "+1 more", salary: "$100K–$150K", equity: "0.1%–1.5%", postedTime: "today" },
   { id: "t3", title: "Frontend Engineer (Boston)", company: "General Medicine", logo: rowLogos.generalmedicine, workMode: "Boston", location: "Boston", salary: "$150K–$225K", postedTime: "today" },
@@ -378,7 +378,7 @@ const TRENDING_JOBS: Job[] = [
   { id: "t5", title: "Senior Account Manager", company: "VidMob", logo: rowLogos.vidmob, workMode: "Remote", location: "New York", salary: "$120K–$130K", postedTime: "today" },
 ];
 
-const ENGINEERING_JOBS: Job[] = [
+export const ENGINEERING_JOBS: Job[] = [
   { id: "e1", title: "Full-Stack Engineer (Boston)", company: "General Medicine", logo: rowLogos.generalmedicine, workMode: "Boston", location: "Boston", salary: "$150K–$225K", postedTime: "today" },
   { id: "e2", title: "Staff Frontend Engineer", company: "Crosby", logo: rowLogos.crosby, workMode: "In office", location: "New York City", salary: "$220k–$300k", postedTime: "today" },
   { id: "e3", title: "Senior Software Engineer (AI Agents)", company: "Traba", logo: rowLogos.traba, workMode: "New York City", location: "San Francisco", salary: "$200k–$240k", equity: "0.08%–0.16%", postedTime: "today" },
@@ -386,7 +386,7 @@ const ENGINEERING_JOBS: Job[] = [
   { id: "e5", title: "Senior Software Engineer", company: "Sardine", logo: rowLogos.sardine, workMode: "Remote", location: "United States", salary: "$170k–$170k", postedTime: "today" },
 ];
 
-const PRODUCT_JOBS: Job[] = [
+export const PRODUCT_JOBS: Job[] = [
   { id: "p1", title: "Associate, Business Operations - Product Management", company: "Jerry.ai", logo: rowLogos.jerry, workMode: "Remote", location: "Toronto", salary: "$110k–$140k", postedTime: "today" },
   { id: "p2", title: "Senior Product Manager (AI Agents)", company: "Traba", logo: rowLogos.traba, workMode: "New York City", location: "San Francisco", salary: "$180k–$210k", postedTime: "today" },
   { id: "p3", title: "Product Manager", company: "Skylight", logo: rowLogos.skylight, workMode: "Remote", location: "Remote", salary: "$200k–$240k", postedTime: "today" },
@@ -394,13 +394,13 @@ const PRODUCT_JOBS: Job[] = [
   { id: "p5", title: "Founding Head of Product", company: "Workshop Ventures", logo: rowLogos.workshop, workMode: "Remote only", location: "United States", salary: "$175k–$200k", postedTime: "3 days ago" },
 ];
 
-const DESIGN_JOBS: Job[] = [
+export const DESIGN_JOBS: Job[] = [
   { id: "d1", title: "Founding Designer — AI-Native Consumer Experience", company: "Product.ai", logo: rowLogos.productai, workMode: "In office", location: "Los Angeles", salary: "$225k–$300k", equity: "1.0%–5.0%", postedTime: "1 week ago" },
   { id: "d2", title: "Founding Designer", company: "kolo", logo: rowLogos.kolo, workMode: "Remote only", location: "Canada", extraLocations: "+3 more", salary: "$150k–$200k", equity: "0.5%–2.5%", postedTime: "2 weeks ago" },
 ];
 
 // ─── Company-Grouped Detailed Dataset for Directory Page ───
-const COMPANY_JOBS: CompanyHiring[] = [
+export const COMPANY_JOBS: CompanyHiring[] = [
   {
     id: "c1",
     name: "FutureFit AI",
@@ -1151,7 +1151,7 @@ const getCompanyDetails = (companyName: string) => {
   };
 };
 
-const getCompanyLogo = (companyName: string, logoUrl?: string | null, defaultLogo?: React.ReactNode) => {
+export const getCompanyLogo = (companyName: string, logoUrl?: string | null, defaultLogo?: React.ReactNode) => {
   const name = companyName.toLowerCase();
   if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
   if (name.includes("openai")) return rowLogos.openai;
@@ -1997,7 +1997,7 @@ function StartupCard({ name, logoElem, stats, tagline, websiteUrl }: {
   );
 }
 
-function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?: () => void }) {
+export function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?: () => void }) {
   const [saved, setSaved] = useState(false);
 
   const checkSavedStatus = () => {

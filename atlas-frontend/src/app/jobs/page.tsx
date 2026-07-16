@@ -28,6 +28,10 @@ interface Job {
   title: string;
   company: string;
   logo: React.ReactNode;
+  logoUrl?: string | null;
+  description?: string | null;
+  requirements?: string | null;
+  companySlug?: string | null;
   workMode: string;
   location: string;
   extraLocations?: string;
@@ -36,6 +40,8 @@ interface Job {
   postedTime: string;
   slug?: string;
   sourceUrl?: string;
+  type?: string;
+  category?: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
 }
 
 interface JobPosition {
@@ -50,6 +56,10 @@ interface JobPosition {
   category: "engineering" | "product" | "design" | "sales" | "marketing" | "other";
   slug?: string;
   sourceUrl?: string;
+  logoUrl?: string | null;
+  description?: string | null;
+  requirements?: string | null;
+  companySlug?: string | null;
 }
 
 interface CompanyHiring {
@@ -90,8 +100,8 @@ const EquityIcon = () => (
   </svg>
 );
 
-const HeartIcon = () => (
-  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
+const HeartIcon = ({ filled = false }: { filled?: boolean }) => (
+  <svg width="15" height="15" fill={filled ? "#f2135d" : "none"} stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
     <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
   </svg>
 );
@@ -685,8 +695,8 @@ const COMPANY_JOBS: CompanyHiring[] = [
 ];
 
 // ─── Bookmark / Folder Icon for Save button ───
-const BookmarkIcon = () => (
-  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
+const BookmarkIcon = ({ filled = false }: { filled?: boolean }) => (
+  <svg width="15" height="15" fill={filled ? "#f2135d" : "none"} stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" className="text-[#f2135d] flex-shrink-0">
     <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.022H6.407a2.22 2.22 0 00-2.222 2.222v15.734c0 .89 1.012 1.393 1.72 0.85l6.095-4.675 6.095 4.675c.708.543 1.72.04 1.72-0.85V5.244a2.22 2.22 0 00-2.222-2.222z"/>
   </svg>
 );
@@ -1141,7 +1151,7 @@ const getCompanyDetails = (companyName: string) => {
   };
 };
 
-const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
+const getCompanyLogo = (companyName: string, logoUrl?: string | null, defaultLogo?: React.ReactNode) => {
   const name = companyName.toLowerCase();
   if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
   if (name.includes("openai")) return rowLogos.openai;
@@ -1163,6 +1173,13 @@ const getCompanyLogo = (companyName: string, defaultLogo?: React.ReactNode) => {
     return (
       <div className="w-12 h-12 rounded-xl bg-[#00b090] flex items-center justify-center flex-shrink-0 shadow-sm select-none">
         <span className="text-[12px] font-black text-white font-sans tracking-tight">fictiv</span>
+      </div>
+    );
+  }
+  if (logoUrl) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-white border border-[#eaecf0] flex items-center justify-center flex-shrink-0 shadow-sm select-none overflow-hidden">
+        <img src={logoUrl} alt={companyName} className="w-full h-full object-contain p-1" />
       </div>
     );
   }
@@ -1211,7 +1228,11 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
         id: found.id,
         title: found.title,
         company: found.startup?.name || "Unknown Startup",
-        logo: getCompanyLogo(found.startup?.name || "Unknown Startup"),
+        logo: getCompanyLogo(found.startup?.name || "Unknown Startup", found.startup?.logoUrl),
+        logoUrl: found.startup?.logoUrl || null,
+        description: found.description || null,
+        requirements: found.requirements || null,
+        companySlug: found.startup?.slug || null,
         salary: salaryStr,
         location: locStr,
         postedTime,
@@ -1316,17 +1337,17 @@ const findJobById = (jobId: string, customJobs?: any[]) => {
 };;
 
 const getSimilarJobs = (category: string, currentJobId: string) => {
-  const allJobs: { id: string; company: string; logo: React.ReactNode; title: string; location: string }[] = [];
+  const allJobs: { id: string; company: string; logo: React.ReactNode; logoUrl?: string | null; title: string; location: string }[] = [];
   
-  TRENDING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
-  ENGINEERING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
-  PRODUCT_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
-  DESIGN_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, title: j.title, location: j.location }));
+  TRENDING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, logoUrl: j.logoUrl, title: j.title, location: j.location }));
+  ENGINEERING_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, logoUrl: j.logoUrl, title: j.title, location: j.location }));
+  PRODUCT_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, logoUrl: j.logoUrl, title: j.title, location: j.location }));
+  DESIGN_JOBS.forEach(j => allJobs.push({ id: j.id, company: j.company, logo: j.logo, logoUrl: j.logoUrl, title: j.title, location: j.location }));
   
   COMPANY_JOBS.forEach(c => {
     c.jobs.forEach(j => {
       if (j.category === category || category === "all") {
-        allJobs.push({ id: j.id, company: c.name, logo: c.logo, title: j.title, location: j.location });
+        allJobs.push({ id: j.id, company: c.name, logo: c.logo, logoUrl: j.logoUrl, title: j.title, location: j.location });
       }
     });
   });
@@ -1418,8 +1439,18 @@ interface JobDetailViewProps {
 }
 
 function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewProps) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(false);
+
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [jobId]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      setSaved(savedJobs.includes(jobId));
+    }
   }, [jobId]);
 
   const job = findJobById(jobId, apiJobs);
@@ -1441,7 +1472,21 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
   const similar = getSimilarJobs(job.category, job.id);
 
   const handleSave = () => {
-    alert(`Job "${job.title}" at ${job.company} saved!`);
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      let nextSaved = false;
+      let newSavedJobs = [];
+      if (savedJobs.includes(jobId)) {
+        newSavedJobs = savedJobs.filter((id: string) => id !== jobId);
+        nextSaved = false;
+      } else {
+        newSavedJobs = [...savedJobs, jobId];
+        nextSaved = true;
+      }
+      localStorage.setItem("atlas_saved_jobs", JSON.stringify(newSavedJobs));
+      setSaved(nextSaved);
+      window.dispatchEvent(new Event("storage"));
+    }
   };
 
   const handleApply = () => {
@@ -1450,6 +1495,11 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
     } else {
       alert(`Application submitted for "${job.title}" at ${job.company}!`);
     }
+  };
+
+  const handleViewCompany = () => {
+    const companySlug = job.companySlug || slugify(job.company);
+    router.push(`/startups/${companySlug}`);
   };
 
   return (
@@ -1472,7 +1522,7 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
         {/* Top Header Card */}
         <div className="bg-white border border-[#eaecf0] rounded-2xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
           <div className="flex items-start gap-4">
-            {getCompanyLogo(job.company, job.logo)}
+            {getCompanyLogo(job.company, job.logoUrl, job.logo)}
             <div className="flex-1 min-w-0">
               <div className="flex items-center flex-wrap gap-2">
                 <span className="text-[14px] font-bold text-[#475467] uppercase tracking-wide">{job.company}</span>
@@ -1533,10 +1583,14 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
           <div className="flex items-center gap-3 w-full md:w-auto flex-shrink-0 md:justify-end border-t border-[#f2f4f7] md:border-none pt-4 md:pt-0">
             <button 
               onClick={handleSave}
-              className="flex-1 md:flex-none h-11 px-5 flex items-center justify-center gap-2 border border-[#f2135d] text-[#f2135d] hover:bg-[#fff0f2] active:scale-[0.98] rounded-xl text-[13.5px] font-extrabold transition-all shadow-sm cursor-pointer bg-white"
+              className={`flex-1 md:flex-none h-11 px-5 flex items-center justify-center gap-2 border active:scale-[0.98] rounded-xl text-[13.5px] font-extrabold transition-all shadow-sm cursor-pointer ${
+                saved 
+                  ? "bg-[#fff0f2] border-[#ffd0db] text-[#f2135d]" 
+                  : "bg-white border-[#f2135d] text-[#f2135d] hover:bg-[#fff0f2]"
+              }`}
             >
-              <BookmarkIcon />
-              Save
+              <BookmarkIcon filled={saved} />
+              {saved ? "Saved" : "Save"}
             </button>
             <button 
               onClick={handleApply}
@@ -1606,36 +1660,60 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                   About the job
                 </h3>
                 
-                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
-                  Impact in This Role:
-                </h4>
-                <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6">
-                  {jobInfo.impact}
-                </p>
+                {job.description ? (
+                  <>
+                    <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                      Job Description:
+                    </h4>
+                    <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 whitespace-pre-line">
+                      {job.description}
+                    </p>
+                    
+                    {job.requirements && (
+                      <>
+                        <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                          Job Requirements:
+                        </h4>
+                        <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 whitespace-pre-line">
+                          {job.requirements}
+                        </p>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                      Impact in This Role:
+                    </h4>
+                    <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6">
+                      {jobInfo.impact}
+                    </p>
 
-                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
-                  Areas of Responsibility:
-                </h4>
-                <ul className="flex flex-col gap-2.5 mb-6">
-                  {jobInfo.responsibilities.map((r, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#f2135d] mt-2 flex-shrink-0"></span>
-                      <span>{r}</span>
-                    </li>
-                  ))}
-                </ul>
+                    <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                      Areas of Responsibility:
+                    </h4>
+                    <ul className="flex flex-col gap-2.5 mb-6">
+                      {jobInfo.responsibilities.map((r, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#f2135d] mt-2 flex-shrink-0"></span>
+                          <span>{r}</span>
+                        </li>
+                      ))}
+                    </ul>
 
-                <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
-                  Additional Information:
-                </h4>
-                <ul className="flex flex-col gap-2.5">
-                  {jobInfo.additionalInfo.map((a, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#98a2b3] mt-2 flex-shrink-0"></span>
-                      <span>{a}</span>
-                    </li>
-                  ))}
-                </ul>
+                    <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
+                      Additional Information:
+                    </h4>
+                    <ul className="flex flex-col gap-2.5">
+                      {jobInfo.additionalInfo.map((a, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-[14px] text-[#475467] font-medium leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#98a2b3] mt-2 flex-shrink-0"></span>
+                          <span>{a}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
 
               {/* Envelope bar at the bottom */}
@@ -1661,7 +1739,7 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
               </h3>
               
               <div className="flex items-center gap-3">
-                {getCompanyLogo(job.company, job.logo)}
+                {getCompanyLogo(job.company, job.logoUrl, job.logo)}
                 <div className="flex flex-col">
                   <span className="text-[15px] font-extrabold text-[#101828]">{job.company}</span>
                   <span className="text-[#16a34a] font-extrabold text-[10px] mt-0.5 inline-flex items-center gap-1">
@@ -1688,7 +1766,10 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                 ))}
               </div>
 
-              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+              <button 
+                onClick={handleViewCompany}
+                className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer"
+              >
                 Learn more about {job.company}
                 <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
@@ -1726,7 +1807,10 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                 </div>
               </div>
 
-              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+              <button 
+                onClick={handleViewCompany}
+                className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer"
+              >
                 View {job.company}&apos;s funding history
                 <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
@@ -1752,7 +1836,10 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                 ))}
               </div>
 
-              <button className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer">
+              <button 
+                onClick={handleViewCompany}
+                className="text-[12.5px] font-bold text-[#f2135d] hover:text-[#db0f52] transition-colors text-left flex items-center gap-1 mt-2 bg-transparent border-none cursor-pointer"
+              >
                 View the team
                 <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
@@ -1778,7 +1865,7 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                 className="bg-white border border-[#eaecf0] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#ffd0db] transition-all flex flex-col cursor-pointer group"
               >
                 <div className="flex items-start justify-between">
-                  {getCompanyLogo(s.company, s.logo)}
+                  {getCompanyLogo(s.company, s.logoUrl, s.logo)}
                   <span className="text-[#16a34a] font-extrabold text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] inline-flex items-center gap-0.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
                     Hiring
@@ -1911,6 +1998,42 @@ function StartupCard({ name, logoElem, stats, tagline, websiteUrl }: {
 }
 
 function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?: () => void }) {
+  const [saved, setSaved] = useState(false);
+
+  const checkSavedStatus = () => {
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      setSaved(savedJobs.includes(job.id));
+    }
+  };
+
+  useEffect(() => {
+    checkSavedStatus();
+    window.addEventListener("storage", checkSavedStatus);
+    return () => {
+      window.removeEventListener("storage", checkSavedStatus);
+    };
+  }, [job.id]);
+
+  const handleSaveClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      let nextSaved = false;
+      let newSavedJobs = [];
+      if (savedJobs.includes(job.id)) {
+        newSavedJobs = savedJobs.filter((id: string) => id !== job.id);
+        nextSaved = false;
+      } else {
+        newSavedJobs = [...savedJobs, job.id];
+        nextSaved = true;
+      }
+      localStorage.setItem("atlas_saved_jobs", JSON.stringify(newSavedJobs));
+      setSaved(nextSaved);
+      window.dispatchEvent(new Event("storage"));
+    }
+  };
+
   const handleApplyClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (job.sourceUrl) {
@@ -1970,8 +2093,15 @@ function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?
         </div>
       </div>
       <div className="flex items-center justify-end gap-2 flex-shrink-0 pl-[54px] sm:pl-0">
-        <button className="h-9 px-4 text-[12.5px] font-bold text-[#344054] bg-white border border-[#d0d5dd] rounded-lg hover:bg-[#f9fafb] transition-colors cursor-pointer">
-          Save
+        <button 
+          onClick={handleSaveClick}
+          className={`h-9 px-4 text-[12.5px] font-bold rounded-lg transition-colors cursor-pointer border ${
+            saved 
+              ? "text-[#f2135d] bg-[#fff0f2] border-[#ffd0db]" 
+              : "text-[#344054] bg-white border-[#d0d5dd] hover:bg-[#f9fafb]"
+          }`}
+        >
+          {saved ? "Saved" : "Save"}
         </button>
         <button 
           onClick={handleApplyClick}
@@ -1979,6 +2109,126 @@ function JobRow({ job, isLast, onClick }: { job: Job; isLast?: boolean; onClick?
         >
           Apply
         </button>
+      </div>
+    </div>
+  );
+}
+
+interface CompanyJobRowProps {
+  job: JobPosition;
+  companyName: string;
+  onJobClick: (jobId: string) => void;
+}
+
+function CompanyJobRow({ job, companyName, onJobClick }: CompanyJobRowProps) {
+  const [saved, setSaved] = useState(false);
+
+  const checkSavedStatus = () => {
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      setSaved(savedJobs.includes(job.id));
+    }
+  };
+
+  useEffect(() => {
+    checkSavedStatus();
+    window.addEventListener("storage", checkSavedStatus);
+    return () => {
+      window.removeEventListener("storage", checkSavedStatus);
+    };
+  }, [job.id]);
+
+  const handleSaveClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      let nextSaved = false;
+      let newSavedJobs = [];
+      if (savedJobs.includes(job.id)) {
+        newSavedJobs = savedJobs.filter((id: string) => id !== job.id);
+        nextSaved = false;
+      } else {
+        newSavedJobs = [...savedJobs, job.id];
+        nextSaved = true;
+      }
+      localStorage.setItem("atlas_saved_jobs", JSON.stringify(newSavedJobs));
+      setSaved(nextSaved);
+      window.dispatchEvent(new Event("storage"));
+    }
+  };
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-[#f2f4f7] last:border-b-0 gap-4">
+      {/* Job Info Details */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center flex-wrap gap-2">
+          <h4 
+            onClick={() => onJobClick(job.id)}
+            className="text-[15px] font-bold text-[#101828] hover:text-[#f2135d] cursor-pointer transition-colors leading-snug"
+          >
+            {job.title}
+          </h4>
+          <span className="px-2 py-0.5 bg-[#f2f4f7] border border-[#e4e7ec] rounded-md text-[11px] font-bold text-[#475467]">
+            {job.type}
+          </span>
+        </div>
+        
+        {/* Job Metadata Icons Row */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[12.5px] text-[#475467] font-semibold">
+          <div className="flex items-center gap-1">
+            <SalaryIcon />
+            <span>{job.salary}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <LocationIcon />
+            <span>{job.location}</span>
+          </div>
+          {job.experience && (
+            <div className="flex items-center gap-1">
+              <ExperienceIcon />
+              <span>{job.experience}</span>
+            </div>
+          )}
+          {job.equity && (
+            <div className="flex items-center gap-1">
+              <EquityIcon />
+              <span>{job.equity}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Job Actions */}
+      <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0 border-t border-dashed border-[#f2f4f7] sm:border-none pt-3 sm:pt-0">
+        <span className="text-[11.5px] font-bold text-[#98a2b3] sm:mr-2">
+          {job.postedTime}
+        </span>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={handleSaveClick}
+            className={`h-10 px-4 flex items-center justify-center gap-2 border rounded-xl text-[13px] font-extrabold transition-all shadow-sm cursor-pointer ${
+              saved 
+                ? "text-[#f2135d] bg-[#fff0f2] border-[#ffd0db]" 
+                : "text-[#344054] bg-white border-[#d0d5dd] hover:bg-[#f9fafb]"
+            }`}
+          >
+            <HeartIcon filled={saved} />
+            {saved ? "Saved" : "Save"}
+          </button>
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              if (job.sourceUrl) {
+                window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
+              } else {
+                alert(`Application submitted for "${job.title}" at ${companyName}!`);
+              }
+            }}
+            className="h-10 px-4 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer"
+          >
+            Apply
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -2045,6 +2295,23 @@ function JobsContent() {
 
   const searchParams = useSearchParams();
 
+  const handleNewsletterSignup = () => {
+    if (!email || !email.includes("@")) {
+      alert("Please enter a valid email address.");
+      return;
+    }
+    alert(`Subscribed! We will send you handpicked AI jobs at ${email}.`);
+    setEmail("");
+  };
+
+  const handleGoogleLogin = () => {
+    alert("Google authentication is currently in demo mode.");
+  };
+
+  const handleCreateAlert = () => {
+    alert("Job alert created! We will notify you of new opportunities.");
+  };
+
   const formatSalary = (min?: number | null, max?: number | null): string => {
     if (min && max) return `$${Math.round(min/1000)}k–$${Math.round(max/1000)}k`;
     if (min) return `$${Math.round(min/1000)}k+`;
@@ -2092,7 +2359,11 @@ function JobsContent() {
     id: job.id,
     title: job.title,
     company: job.startup?.name || "Unknown Startup",
-    logo: getCompanyLogo(job.startup?.name || "Unknown Startup"),
+    logo: getCompanyLogo(job.startup?.name || "Unknown Startup", job.startup?.logoUrl),
+    logoUrl: job.startup?.logoUrl || null,
+    description: job.description || null,
+    requirements: job.requirements || null,
+    companySlug: job.startup?.slug || null,
     workMode: job.isRemote ? "Remote" : "In office",
     location: job.location ? `${job.location.city || ''}, ${job.location.country}` : "Remote",
     salary: formatSalary(job.salaryMinUsd, job.salaryMaxUsd),
@@ -2152,7 +2423,7 @@ function JobsContent() {
       groupedCompanies[startupName] = {
         id: startup?.id || "unknown",
         name: startupName,
-        logo: getCompanyLogo(startupName),
+        logo: getCompanyLogo(startupName, startup?.logoUrl),
         tagline: startup?.shortDescription || `${startupName} is building the future of AI.`,
         size: startup?.employeeRange || "11-50 Employees",
         badges: [
@@ -2409,73 +2680,12 @@ function JobsContent() {
                       {/* Jobs Grouped inside Company Card */}
                       <div className="border-t border-[#f2f4f7] mt-5 pt-3 flex flex-col">
                         {company.jobs.map(job => (
-                          <div key={job.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 border-b border-[#f2f4f7] last:border-b-0 gap-4">
-                            {/* Job Info Details */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center flex-wrap gap-2">
-                                <h4 
-                                  onClick={() => handleJobClick(job.id, 'directory')}
-                                  className="text-[15px] font-bold text-[#101828] hover:text-[#f2135d] cursor-pointer transition-colors leading-snug"
-                                >
-                                  {job.title}
-                                </h4>
-                                <span className="px-2 py-0.5 bg-[#f2f4f7] border border-[#e4e7ec] rounded-md text-[11px] font-bold text-[#475467]">
-                                  {job.type}
-                                </span>
-                              </div>
-                              
-                              {/* Job Metadata Icons Row */}
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[12.5px] text-[#475467] font-semibold">
-                                <div className="flex items-center gap-1">
-                                  <SalaryIcon />
-                                  <span>{job.salary}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <LocationIcon />
-                                  <span>{job.location}</span>
-                                </div>
-                                {job.experience && (
-                                  <div className="flex items-center gap-1">
-                                    <ExperienceIcon />
-                                    <span>{job.experience}</span>
-                                  </div>
-                                )}
-                                {job.equity && (
-                                  <div className="flex items-center gap-1">
-                                    <EquityIcon />
-                                    <span>{job.equity}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Job Actions */}
-                            <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0 border-t border-dashed border-[#f2f4f7] sm:border-none pt-3 sm:pt-0">
-                              <span className="text-[11.5px] font-bold text-[#98a2b3] sm:mr-2">
-                                {job.postedTime}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <button className="h-10 px-4 flex items-center justify-center gap-2 border border-[#f2135d] text-[#f2135d] hover:bg-[#fff0f2] active:scale-[0.98] rounded-xl text-[13px] font-extrabold transition-all shadow-sm cursor-pointer bg-white">
-                                  <HeartIcon />
-                                  Save
-                                </button>
-                                <button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (job.sourceUrl) {
-                                      window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
-                                    } else {
-                                      alert(`Application submitted for "${job.title}" at ${company.name}!`);
-                                    }
-                                  }}
-                                  className="h-10 px-4 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white text-[13px] font-extrabold rounded-xl transition-all shadow-sm cursor-pointer"
-                                >
-                                  Apply
-                                </button>
-                              </div>
-                            </div>
-
-                          </div>
+                          <CompanyJobRow 
+                            key={job.id} 
+                            job={job} 
+                            companyName={company.name} 
+                            onJobClick={(id) => handleJobClick(id, 'directory')} 
+                          />
                         ))}
                       </div>
 
@@ -2784,14 +2994,20 @@ function JobsContent() {
                     placeholder="Enter your email"
                     className="w-full h-11 px-3.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] outline-none focus:border-[#f2135d] focus:ring-1 focus:ring-[#f2135d] transition-all bg-white"
                   />
-                  <button className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
+                  <button 
+                    onClick={handleNewsletterSignup}
+                    className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer"
+                  >
                     Sign up
                   </button>
                 </div>
 
                 <div className="text-center text-xs font-bold text-[#98a2b3] my-3.5">or</div>
 
-                <button className="w-full h-11 bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] active:scale-[0.98] text-[#344054] font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer mb-3.5">
+                <button 
+                  onClick={handleGoogleLogin}
+                  className="w-full h-11 bg-white border border-[#d0d5dd] hover:bg-[#f9fafb] active:scale-[0.98] text-[#344054] font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer mb-3.5"
+                >
                   <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -2864,7 +3080,7 @@ function JobsContent() {
                 <p className="text-[13px] text-[#475467] leading-relaxed mb-4 font-medium">
                   Get notified when new AI jobs match your interests and skills.
                 </p>
-                <button className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
+                <button onClick={handleCreateAlert} className="w-full h-11 bg-[#f2135d] hover:bg-[#db0f52] active:scale-[0.98] text-white font-extrabold text-[13.5px] rounded-xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
                   Create job alert
                 </button>
               </div>

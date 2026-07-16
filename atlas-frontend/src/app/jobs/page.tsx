@@ -1153,6 +1153,15 @@ const getCompanyDetails = (companyName: string) => {
 
 export const getCompanyLogo = (companyName: string, logoUrl?: string | null, defaultLogo?: React.ReactNode) => {
   const name = companyName.toLowerCase();
+  if (name.includes("razorpay")) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-[#0052e0] flex items-center justify-center flex-shrink-0 shadow-sm select-none border border-[#0047c2]/20">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-white">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+    );
+  }
   if (name.includes("smartverify")) return <SmartVerifyLogoDetail />;
   if (name.includes("openai")) return rowLogos.openai;
   if (name.includes("anthropic")) return <AnthropicLogo />;
@@ -1441,19 +1450,27 @@ interface JobDetailViewProps {
 function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewProps) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const job = findJobById(jobId, apiJobs);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [jobId]);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
+  const checkSavedStatus = () => {
+    if (typeof window !== "undefined" && job) {
       const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
-      setSaved(savedJobs.includes(jobId));
+      setSaved(savedJobs.includes(job.id));
     }
-  }, [jobId]);
+  };
 
-  const job = findJobById(jobId, apiJobs);
+  useEffect(() => {
+    checkSavedStatus();
+    window.addEventListener("storage", checkSavedStatus);
+    return () => {
+      window.removeEventListener("storage", checkSavedStatus);
+    };
+  }, [jobId, job]);
+
   if (!job) {
     return (
       <div className="min-h-screen bg-[#f8f9fb] flex items-center justify-center">
@@ -1472,15 +1489,15 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
   const similar = getSimilarJobs(job.category, job.id);
 
   const handleSave = () => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && job) {
       const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
       let nextSaved = false;
       let newSavedJobs = [];
-      if (savedJobs.includes(jobId)) {
-        newSavedJobs = savedJobs.filter((id: string) => id !== jobId);
+      if (savedJobs.includes(job.id)) {
+        newSavedJobs = savedJobs.filter((id: string) => id !== job.id);
         nextSaved = false;
       } else {
-        newSavedJobs = [...savedJobs, jobId];
+        newSavedJobs = [...savedJobs, job.id];
         nextSaved = true;
       }
       localStorage.setItem("atlas_saved_jobs", JSON.stringify(newSavedJobs));
@@ -1665,18 +1682,20 @@ function JobDetailView({ jobId, onBack, onJobSelect, apiJobs }: JobDetailViewPro
                     <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
                       Job Description:
                     </h4>
-                    <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 whitespace-pre-line">
-                      {job.description}
-                    </p>
+                    <div 
+                      className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 dynamic-html"
+                      dangerouslySetInnerHTML={{ __html: job.description }}
+                    />
                     
                     {job.requirements && (
                       <>
                         <h4 className="text-[15.5px] font-bold text-[#101828] leading-tight mb-2.5">
                           Job Requirements:
                         </h4>
-                        <p className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 whitespace-pre-line">
-                          {job.requirements}
-                        </p>
+                        <div 
+                          className="text-[14px] text-[#475467] font-medium leading-relaxed mb-6 dynamic-html"
+                          dangerouslySetInnerHTML={{ __html: job.requirements }}
+                        />
                       </>
                     )}
                   </>

@@ -6,22 +6,22 @@ import type {
   HomepageJob,
   HomepagePaper,
 } from '../../types/homepage.types.js'
+import { normalizeProductCategory } from '../../modules/products/product.service.js'
 
-const CATEGORY_MAP: Record<string, string> = {
-  'ai assistant': 'Chat',
-  'ai platform': 'Chat',
-  'developer tools': 'Code',
-  'generative ai': 'Multimodal',
-  'ai coding': 'Code',
-  'image generation': 'Image',
-  'video generation': 'Video',
-  'voice ai': 'Voice',
-  'search': 'Search',
-}
-
-function normalizeCategory(displayCategory: string | null, category: string | null): string {
-  const key = (displayCategory ?? category ?? '').toLowerCase()
-  return CATEGORY_MAP[key] ?? 'Multimodal'
+function toHomepageCategory(displayCategory: string | null, category: string | null): string {
+  const normalized = normalizeProductCategory(displayCategory ?? category)
+  const HOMEPAGE_CATEGORY_MAP: Record<string, string> = {
+    'Code': 'Code',
+    'Chat': 'Chat',
+    'Image': 'Image',
+    'Video': 'Video',
+    'Voice': 'Voice',
+    'Search': 'Search',
+    'Agents': 'Multimodal',
+    'Productivity': 'Multimodal',
+    'AI Tool': 'Multimodal',
+  }
+  return HOMEPAGE_CATEGORY_MAP[normalized] ?? 'Multimodal'
 }
 
 export async function getHottestProducts(
@@ -73,7 +73,7 @@ export async function getHottestProducts(
     name: product.name,
     logoUrl: product.logoUrl,
     description: product.description,
-    category: normalizeCategory(product.displayCategory, product.category),
+    category: toHomepageCategory(product.displayCategory, product.category),
     displayCategory: product.displayCategory,
     pricingModel: product.pricingModel,
     heatRank: product.heatRank,

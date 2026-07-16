@@ -65,7 +65,9 @@ export type HomepageProduct = {
   category?: string | null
   displayCategory?: string | null
   pricingModel?: string | null
-  heatRank: number
+  heatRank: number | null
+  hottestRank: number
+  isHottest: boolean
   trendingRank: number | null
   savesCount: number
   likesCount: number
@@ -85,9 +87,14 @@ export type HomepageInvestor = {
   name: string
   logoUrl?: string | null
   investorType: string
+  aum: string | null
+  aiInvestments: number
+  totalDeployed: string | null
+  topInvestorRank: number | null
+  growthPct: number | null
+  portfolio: { name: string; logoUrl: string | null }[]
   websiteUrl?: string | null
   portfolioCount: number
-  topInvestorRank: number
   lastRankedAt: string | null
   hqLocation?: {
     city?: string | null
@@ -104,10 +111,15 @@ export type HomepageNews = {
   imageUrl?: string | null
   sourceName: string
   sourceUrl: string
+  sourceLogo: string
+  sourceBg: string
+  sourceInitial: string
   publishedAt: string | null
   upvoteCount: number
   tags: string[]
+  tag: string
   isFeatured: boolean
+  isEditorsPick: boolean
 }
 
 export type HomepageJob = {

@@ -7,6 +7,7 @@ import {
   deleteFounderHandler,
   getFounderHandler,
   getFounderStartupsHandler,
+  ingestFounderHandler, 
   listFoundersHandler,
   updateFounderHandler,
 } from './founder.controller.js'
@@ -19,6 +20,9 @@ export const founderRoutes = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 founderRoutes.get('/', listFoundersHandler)
 founderRoutes.post('/', requireAdmin, createFounderHandler)
+
+founderRoutes.post('/ingest',  ingestFounderHandler)
+
 founderRoutes.get('/search', async (c) => {
   const prisma = c.var.prisma;
   const q = c.req.query('q') || '';

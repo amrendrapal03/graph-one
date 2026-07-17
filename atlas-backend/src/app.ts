@@ -26,6 +26,7 @@ import { fundingRoundsRoute } from './routes/homepage/funding-rounds.route.js'
 import { foundersRoute } from './routes/homepage/founders.route.js'
 import { productsRoute } from './routes/homepage/products.route.js'
 import { investorsRoute } from './routes/homepage/investors.route.js'
+import { investorStatsRoute } from './routes/homepage/investor-stats.route.js'
 import { newsRoute } from './routes/homepage/news.route.js'
 import { jobsRoute } from './routes/homepage/jobs.route.js'
 import { papersRoute } from './routes/homepage/papers.route.js'
@@ -131,6 +132,7 @@ app.route('/api/v1/homepage/funding-rounds', fundingRoundsRoute)
 app.route('/api/v1/homepage/founders', foundersRoute)
 app.route('/api/v1/homepage/products', productsRoute)
 app.route('/api/v1/homepage/investors', investorsRoute)
+app.route('/api/v1/homepage/investor-stats', investorStatsRoute)
 app.route('/api/v1/homepage/news', newsRoute)
 app.route('/api/v1/homepage/jobs', jobsRoute)
 app.route('/api/v1/homepage/papers', papersRoute)

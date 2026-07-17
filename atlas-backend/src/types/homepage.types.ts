@@ -87,6 +87,15 @@ export type HomepageProduct = {
   }
 }
 
+export type HomepageInvestorStats = {
+  activeInvestors: number
+  capitalDeployed: string
+  aiCompaniesBacked: number
+  aiCompaniesGrowthPct: number | null
+  countriesRepresented: number
+  globalUnicornsBacked: number
+}
+
 export type HomepageInvestor = {
   id: string
   slug: string

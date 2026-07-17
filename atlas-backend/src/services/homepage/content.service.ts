@@ -5,6 +5,7 @@ import type {
   HomepageNews,
   HomepageJob,
   HomepagePaper,
+  HomepageInvestorStats,
 } from '../../types/homepage.types.js'
 import { normalizeProductCategory } from '../../modules/products/product.service.js'
 
@@ -78,7 +79,7 @@ export async function getHottestProducts(
     pricingModel: product.pricingModel,
     heatRank: product.heatRank,
     hottestRank: index + 1,
-    isHottest: index < 3,
+    isHottest: index < 10,
     trendingRank: product.trendingRank,
     savesCount: product.savesCount,
     likesCount: product.likesCount,
@@ -235,6 +236,78 @@ export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise
         : null,
     }
   })
+}
+
+export async function getInvestorStats(prisma: PrismaClient): Promise<HomepageInvestorStats> {
+  const [
+    activeInvestors,
+    fundingRounds,
+    aiCompaniesBackedResult,
+    countriesRepresentedResult,
+    globalUnicornsBackedResult,
+  ] = await Promise.all([
+    prisma.investor.count({
+      where: {
+        status: { not: 'ARCHIVED' },
+        publishedAt: { not: null },
+      },
+    }),
+    prisma.fundingRound.findMany({
+      where: {
+        participants: {
+          some: {},
+        },
+      },
+      select: { amountUsd: true },
+    }),
+    prisma.investorPortfolio.findMany({
+      where: { isActive: true },
+      distinct: ['startupId'],
+      select: { startupId: true },
+    }),
+    prisma.investor.findMany({
+      where: { hqLocationId: { not: null } },
+      select: {
+        hqLocation: {
+          select: { country: true },
+        },
+      },
+    }).then(investors => {
+      const countries = new Set(
+        investors
+          .map(i => i.hqLocation?.country)
+          .filter(Boolean)
+      )
+      return countries.size
+    }),
+    prisma.startup.count({
+      where: {
+        latestValuationUsd: { gte: 1000000000 },
+        portfolioEntries: {
+          some: { isActive: true },
+        },
+      },
+    }),
+  ])
+
+  let totalDeployedBigInt = 0n
+  for (const round of fundingRounds) {
+    if (round.amountUsd) {
+      totalDeployedBigInt += BigInt(round.amountUsd)
+    }
+  }
+
+  // Known gap: no historical snapshot exists for distinct backed companies over time.
+  const aiCompaniesGrowthPct = null
+
+  return {
+    activeInvestors,
+    capitalDeployed: totalDeployedBigInt > 0n ? formatCurrency(totalDeployedBigInt) : '$0',
+    aiCompaniesBacked: aiCompaniesBackedResult.length,
+    aiCompaniesGrowthPct,
+    countriesRepresented: countriesRepresentedResult,
+    globalUnicornsBacked: globalUnicornsBackedResult,
+  }
 }
 
 export function getSourceLogo(sourceUrl: string, sourceName: string): string {

@@ -1,6 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Job } from "@/data/homepage";
 import { WhiteLogo } from "./shared";
 
@@ -264,7 +265,50 @@ const capped = jobs.slice(0, MAX_ROWS);
 
 
 function JobRow({ job, divider }: { job: Job; divider: boolean }) {
+  const router = useRouter();
   const slug = toJobSlug(job.title, job.company, job.id);
+  const [saved, setSaved] = useState(false);
+
+  const checkSavedStatus = () => {
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      setSaved(savedJobs.includes(job.id));
+    }
+  };
+
+  useEffect(() => {
+    checkSavedStatus();
+    window.addEventListener("storage", checkSavedStatus);
+    return () => {
+      window.removeEventListener("storage", checkSavedStatus);
+    };
+  }, [job.id]);
+
+  const handleSaveClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window !== "undefined") {
+      const savedJobs = JSON.parse(localStorage.getItem("atlas_saved_jobs") || "[]");
+      let nextSaved = false;
+      let newSavedJobs = [];
+      if (savedJobs.includes(job.id)) {
+        newSavedJobs = savedJobs.filter((id: string) => id !== job.id);
+        nextSaved = false;
+      } else {
+        newSavedJobs = [...savedJobs, job.id];
+        nextSaved = true;
+      }
+      localStorage.setItem("atlas_saved_jobs", JSON.stringify(newSavedJobs));
+      setSaved(nextSaved);
+      window.dispatchEvent(new Event("storage"));
+    }
+  };
+
+  const handleApplyClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(slug);
+  };
 
   return (
     <Link
@@ -357,7 +401,7 @@ function JobRow({ job, divider }: { job: Job; divider: boolean }) {
         {/* Apply + Bookmark — stop propagation so clicks don't bubble to Link */}
         <div className="flex-shrink-0 flex items-center gap-2">
           <button
-            onClick={e => e.preventDefault()}
+            onClick={handleApplyClick}
             className="px-4 py-2 rounded-xl text-[12px] font-bold transition-all"
             style={{ background: "#FF5A5F", color: "#fff" }}
             onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = "#e04e53")}
@@ -365,12 +409,16 @@ function JobRow({ job, divider }: { job: Job; divider: boolean }) {
             Apply
           </button>
           <button
-            onClick={e => e.preventDefault()}
+            onClick={handleSaveClick}
             className="w-8 h-8 flex items-center justify-center rounded-lg transition-all"
-            style={{ background: "transparent" }}
-            onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = "#F3F4F6")}
-            onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.background = "transparent")}>
-            <svg width="15" height="15" fill="none" stroke="#AAAAAA" strokeWidth="2.4" viewBox="0 0 24 24">
+            style={{ background: saved ? "#FFEBEF" : "transparent" }}
+            onMouseEnter={e => {
+              if (!saved) (e.currentTarget as HTMLButtonElement).style.background = "#F3F4F6";
+            }}
+            onMouseLeave={e => {
+              if (!saved) (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+            }}>
+            <svg width="15" height="15" fill={saved ? "#FF5A5F" : "none"} stroke={saved ? "#FF5A5F" : "#AAAAAA"} strokeWidth="2.4" viewBox="0 0 24 24">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
             </svg>
           </button>
@@ -435,7 +483,7 @@ function JobRow({ job, divider }: { job: Job; divider: boolean }) {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={e => e.preventDefault()}
+              onClick={handleApplyClick}
               className="px-3.5 py-1.5 rounded-lg text-[11px] font-bold transition-all"
               style={{ background: "#FF5A5F", color: "#fff" }}
               onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = "#e04e53")}
@@ -443,10 +491,10 @@ function JobRow({ job, divider }: { job: Job; divider: boolean }) {
               Apply
             </button>
             <button
-              onClick={e => e.preventDefault()}
-              className="w-7 h-7 flex items-center justify-center rounded-lg"
-              style={{ background: "#F3F4F6" }}>
-              <svg width="13" height="13" fill="none" stroke="#AAAAAA" strokeWidth="2.4" viewBox="0 0 24 24">
+              onClick={handleSaveClick}
+              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all"
+              style={{ background: saved ? "#FFEBEF" : "#F3F4F6" }}>
+              <svg width="13" height="13" fill={saved ? "#FF5A5F" : "none"} stroke={saved ? "#FF5A5F" : "#AAAAAA"} strokeWidth="2.4" viewBox="0 0 24 24">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
               </svg>
             </button>

@@ -51,3 +51,20 @@ body {
 @media (hover: none) {
   .carousel-arrow { opacity: 1 !important; pointer-events: auto !important; }
 }
+
+/* Dynamic HTML styling */
+.dynamic-html p {
+  margin-bottom: 12px;
+}
+.dynamic-html ul, .dynamic-html ol {
+  margin-left: 20px;
+  margin-bottom: 16px;
+  list-style-type: disc;
+}
+.dynamic-html li {
+  margin-bottom: 6px;
+}
+.dynamic-html strong, .dynamic-html b {
+  font-weight: 800;
+  color: #101828;
+}

@@ -3,20 +3,39 @@ import type { PrismaClient } from '@prisma/client'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
+const JOB_ENGAGEMENT_WINDOW_DAYS = 90
+
+// How far back we look when summing an investor's LEAD capital. Previously
+// this summed every lead participation the investor ever had, so the payload
+// (and CPU cost) grew with the lifetime of the platform. Bounding it is a
+// scoring-semantics decision — 2 years is a reasonable default, but product
+// should confirm whether "all-time lead capital" is actually the intended
+// signal, and if so, this should be replaced with a decayed/weighted metric
+// computed at the DB level instead of an unbounded fetch.
+const INVESTOR_LEAD_CAPITAL_LOOKBACK_DAYS = 730
+
 export const dampenScore = (value: number): number => Math.log1p(Math.max(0, value))
 
 export const normalizeScores = <T extends { score: number }>(items: T[]): Array<T & { normalizedScore: number }> => {
-  const scores = items.map((item) => item.score)
-  const minScore = Math.min(...scores)
-  const maxScore = Math.max(...scores)
+  if (items.length === 0) {
+    return []
+  }
+
+  let minScore = Number.POSITIVE_INFINITY
+  let maxScore = Number.NEGATIVE_INFINITY
+  for (const item of items) {
+    if (item.score < minScore) minScore = item.score
+    if (item.score > maxScore) maxScore = item.score
+  }
 
   if (maxScore <= minScore) {
     return items.map((item) => ({ ...item, normalizedScore: 50 }))
   }
 
+  const range = maxScore - minScore
   return items.map((item) => ({
     ...item,
-    normalizedScore: ((item.score - minScore) / (maxScore - minScore)) * 100,
+    normalizedScore: ((item.score - minScore) / range) * 100,
   }))
 }
 
@@ -64,6 +83,37 @@ type InvestorRankPayload = {
   }[]
 }
 
+const scoreStartup = (
+  startup: StartupWithRoundsJobs,
+  now: Date,
+  startupMentionMap: Map<string, number>,
+): { id: string; score: number } => {
+  const fundingScore = startup.fundingRounds.reduce((sum, round) => {
+    if (!round.announcedAt || round.amountUsd === null) {
+      return sum
+    }
+
+    const ageDays = Math.max(0, (now.getTime() - round.announcedAt.getTime()) / MS_PER_DAY)
+    const decay = Math.max(0, 1 - ageDays / 30)
+    return sum + dampenScore(Number(round.amountUsd) / 1_000_000) * decay
+  }, 0)
+
+  const mentionCount = startupMentionMap.get(startup.id) ?? 0
+  const mentionScore = Math.sqrt(mentionCount) * 8
+  const engagementScore = startup.jobs.reduce(
+    (sum, job) =>
+      sum +
+      Math.sqrt(Math.max(0, job.viewCount)) * 0.2 +
+      Math.sqrt(Math.max(0, job.applyClickCount)) * 1.2,
+    0,
+  )
+
+  return {
+    id: startup.id,
+    score: fundingScore + mentionScore + engagementScore,
+  }
+}
+
 export const computeFounderScores = (
   founders: FounderWithStartupRank[],
   startupRankMap: Map<string, number>,
@@ -86,11 +136,44 @@ export const computeFounderScores = (
   })
 }
 
+const scoreProduct = (product: ProductRankPayload): { id: string; score: number } => ({
+  id: product.id,
+  score:
+    Math.sqrt(product.savesCount) * 4 +
+    Math.sqrt(product.likesCount) * 3 +
+    Math.sqrt(product.commentsCount) * 6,
+})
+
+const scoreInvestor = (investor: InvestorRankPayload, ninetyDaysAgo: Date): { id: string; score: number } => {
+  const leadCapital = investor.fundingParticipations.reduce((sum, participation) => {
+    if (participation.role !== FundingParticipantRole.LEAD) {
+      return sum
+    }
+
+    return sum + Number(participation.fundingRound.amountUsd ?? 0n)
+  }, 0)
+
+  const recentRounds = investor.fundingParticipations.reduce((count, participation) => {
+    const announcedAt = participation.fundingRound.announcedAt
+    return announcedAt && announcedAt >= ninetyDaysAgo ? count + 1 : count
+  }, 0)
+
+  const capitalScore = dampenScore(leadCapital)
+  const portfolioScore = Math.sqrt(investor.portfolioCount) * 5
+  const recentScore = Math.min(recentRounds, 10) * 8
+  return {
+    id: investor.id,
+    score: capitalScore + portfolioScore + recentScore,
+  }
+}
+
 export class RankingCronService {
   static async run(prisma: PrismaClient): Promise<void> {
     const now = new Date()
     const thirtyDaysAgo = new Date(now.getTime() - 30 * MS_PER_DAY)
     const ninetyDaysAgo = new Date(now.getTime() - 90 * MS_PER_DAY)
+    const jobEngagementWindow = new Date(now.getTime() - JOB_ENGAGEMENT_WINDOW_DAYS * MS_PER_DAY)
+    const investorLeadCapitalWindow = new Date(now.getTime() - INVESTOR_LEAD_CAPITAL_LOOKBACK_DAYS * MS_PER_DAY)
 
     const startupMentions: StartupMentionGroup[] = (await prisma.newsEntityLink.groupBy({
       by: ['entityId'],
@@ -102,15 +185,15 @@ export class RankingCronService {
       },
     })) as unknown as StartupMentionGroup[]
 
-    // Fetch startups in batches filtering to published/active entities to reduce
-    // unnecessary memory use and avoid processing archived/unpublished records.
+    const startupMentionMap = new Map(startupMentions.map((item) => [item.entityId, item._count.id]))
+
     const batchSize = 1000
     const startupFilters = {
       publishedAt: { not: null },
       status: { not: 'ARCHIVED' },
     }
 
-    const startups: StartupWithRoundsJobs[] = []
+    const startupScores: { id: string; score: number }[] = []
     let lastStartupId: string | undefined = undefined
     while (true) {
       const q: any = {
@@ -127,6 +210,7 @@ export class RankingCronService {
             },
           },
           jobs: {
+            where: { postedAt: { gte: jobEngagementWindow } },
             select: {
               viewCount: true,
               applyClickCount: true,
@@ -140,17 +224,31 @@ export class RankingCronService {
         q.skip = 1
       }
 
-      const batch = await prisma.startup.findMany(q)
+      const batch = (await prisma.startup.findMany(q)) as unknown as StartupWithRoundsJobs[]
       if (batch.length === 0) break
-      startups.push(...(batch as unknown as StartupWithRoundsJobs[]))
+
+      for (const startup of batch) {
+        startupScores.push(scoreStartup(startup, now, startupMentionMap))
+      }
+
       lastStartupId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
 
-    // Fetch founders only if published and not archived
-    const founders: FounderWithStartupRank[] = []
-    let lastFounderId: string | undefined = undefined
+    const normalizedStartupScores = normalizeScores(startupScores)
+    const sortedStartupScores = normalizedStartupScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
+
+    const startupUpdates = sortedStartupScores.map((item, index) => ({
+      id: item.id,
+      trendRank: index + 1,
+      score: item.normalizedScore,
+    }))
+
+    const startupRankMap = new Map(startupUpdates.map((item) => [item.id, item.trendRank]))
+
     const founderFilters = { publishedAt: { not: null }, status: { not: 'ARCHIVED' } }
+    const founderScores: { id: string; score: number }[] = []
+    let lastFounderId: string | undefined = undefined
     while (true) {
       const q: any = {
         where: founderFilters,
@@ -174,17 +272,27 @@ export class RankingCronService {
         q.skip = 1
       }
 
-      const batch = await prisma.founder.findMany(q)
+      const batch = (await prisma.founder.findMany(q)) as unknown as FounderWithStartupRank[]
       if (batch.length === 0) break
-      founders.push(...(batch as unknown as FounderWithStartupRank[]))
+
+      founderScores.push(...computeFounderScores(batch, startupRankMap))
+
       lastFounderId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
 
-    // Products: exclude deleted items to avoid ranking removed products
-    const products: ProductRankPayload[] = []
-    let lastProductId: string | undefined = undefined
+    const normalizedFounderScores = normalizeScores(founderScores)
+    const sortedFounderScores = normalizedFounderScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
+    const founderUpdates = sortedFounderScores.map((item, index) => ({
+      id: item.id,
+      spotlightRank: index + 1,
+      score: item.normalizedScore,
+    }))
+
+    // --- Products -------------------------------------------------------------
     const productFilters = { deletedAt: null }
+    const productScores: { id: string; score: number }[] = []
+    let lastProductId: string | undefined = undefined
     while (true) {
       const q: any = {
         where: productFilters,
@@ -198,17 +306,28 @@ export class RankingCronService {
         q.skip = 1
       }
 
-      const batch = await prisma.product.findMany(q)
+      const batch = (await prisma.product.findMany(q)) as ProductRankPayload[]
       if (batch.length === 0) break
-      products.push(...(batch as ProductRankPayload[]))
+
+      for (const product of batch) {
+        productScores.push(scoreProduct(product))
+      }
+
       lastProductId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
 
-    // Investors: only include published/active investors
-    const investors: InvestorRankPayload[] = []
-    let lastInvestorId: string | undefined = undefined
+    const normalizedProductScores = normalizeScores(productScores)
+    const sortedProductScores = normalizedProductScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
+    const productUpdates = sortedProductScores.map((item, index) => ({
+      id: item.id,
+      heatRank: index + 1,
+      score: item.normalizedScore,
+    }))
+
     const investorFilters = { publishedAt: { not: null }, status: { not: 'ARCHIVED' } }
+    const investorScores: { id: string; score: number }[] = []
+    let lastInvestorId: string | undefined = undefined
     while (true) {
       const q: any = {
         where: investorFilters,
@@ -218,6 +337,7 @@ export class RankingCronService {
           id: true,
           portfolioCount: true,
           fundingParticipations: {
+            where: { fundingRound: { announcedAt: { gte: investorLeadCapitalWindow } } },
             select: {
               role: true,
               fundingRound: { select: { amountUsd: true, announcedAt: true } },
@@ -231,104 +351,16 @@ export class RankingCronService {
         q.skip = 1
       }
 
-      const batch = await prisma.investor.findMany(q)
+      const batch = (await prisma.investor.findMany(q)) as unknown as InvestorRankPayload[]
       if (batch.length === 0) break
-      investors.push(...(batch as unknown as InvestorRankPayload[]))
+
+      for (const investor of batch) {
+        investorScores.push(scoreInvestor(investor, ninetyDaysAgo))
+      }
+
       lastInvestorId = batch[batch.length - 1]?.id
       if (batch.length < batchSize) break
     }
-
-    const startupMentionMap = new Map(startupMentions.map((item) => [item.entityId, item._count.id]))
-
-    const startupScores = startups.map((startup) => {
-      const fundingScore = startup.fundingRounds.reduce((sum, round) => {
-        if (!round.announcedAt || round.amountUsd === null) {
-          return sum
-        }
-
-        const ageDays = Math.max(0, (now.getTime() - round.announcedAt.getTime()) / MS_PER_DAY)
-        const decay = Math.max(0, 1 - ageDays / 30)
-        return sum + dampenScore(Number(round.amountUsd) / 1_000_000) * decay
-      }, 0)
-
-      const mentionCount = startupMentionMap.get(startup.id) ?? 0
-      const mentionScore = Math.sqrt(mentionCount) * 8
-      const engagementScore = startup.jobs.reduce(
-        (sum, job) =>
-          sum +
-          Math.sqrt(Math.max(0, job.viewCount)) * 0.2 +
-          Math.sqrt(Math.max(0, job.applyClickCount)) * 1.2,
-        0,
-      )
-
-      return {
-        id: startup.id,
-        score: fundingScore + mentionScore + engagementScore,
-      }
-    })
-
-    const normalizedStartupScores = normalizeScores(startupScores)
-    const sortedStartupScores = normalizedStartupScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
-
-    const startupUpdates = sortedStartupScores.map((item, index) => ({
-      id: item.id,
-      trendRank: index + 1,
-      score: item.normalizedScore,
-    }))
-
-    const startupRankMap = new Map(startupUpdates.map((item) => [item.id, item.trendRank]))
-    const founderScores = computeFounderScores(founders, startupRankMap)
-
-    const normalizedFounderScores = normalizeScores(founderScores)
-    const sortedFounderScores = normalizedFounderScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
-    const founderUpdates = sortedFounderScores.map((item, index) => ({
-      id: item.id,
-      spotlightRank: index + 1,
-      score: item.normalizedScore,
-    }))
-
-    const productScores = products.map((product) => {
-      const score =
-        Math.sqrt(product.savesCount) * 4 +
-        Math.sqrt(product.likesCount) * 3 +
-        Math.sqrt(product.commentsCount) * 6
-      return {
-        id: product.id,
-        score,
-      }
-    })
-
-    const normalizedProductScores = normalizeScores(productScores)
-    const sortedProductScores = normalizedProductScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
-    const productUpdates = sortedProductScores.map((item, index) => ({
-      id: item.id,
-      heatRank: index + 1,
-      score: item.normalizedScore,
-    }))
-
-    const investorScores = investors.map((investor) => {
-      const leadCapital = investor.fundingParticipations.reduce((sum, participation) => {
-        if (participation.role !== FundingParticipantRole.LEAD) {
-          return sum
-        }
-
-        return sum + Number(participation.fundingRound.amountUsd ?? 0n)
-      }, 0)
-
-      const recentRounds = investor.fundingParticipations.reduce((count, participation) => {
-        const announcedAt = participation.fundingRound.announcedAt
-        return announcedAt && announcedAt >= ninetyDaysAgo ? count + 1 : count
-      }, 0)
-
-      const capitalScore = dampenScore(leadCapital)
-      const portfolioScore = Math.sqrt(investor.portfolioCount) * 5
-      const recentScore = Math.min(recentRounds, 10) * 8
-      const score = capitalScore + portfolioScore + recentScore
-      return {
-        id: investor.id,
-        score,
-      }
-    })
 
     const normalizedInvestorScores = normalizeScores(investorScores)
     const sortedInvestorScores = normalizedInvestorScores.sort((a, b) => b.normalizedScore - a.normalizedScore)
@@ -366,9 +398,6 @@ export class RankingCronService {
       rank: item.topInvestorRank,
     }))
 
-    // Apply updates in per-entity transactions with error isolation so a failure
-    // in one group does not roll back other groups. Include observability
-    // for counts, durations, and snapshot creation results.
     const runStart = Date.now()
     const planned = {
       startups: startupUpdates.length,
@@ -410,7 +439,6 @@ export class RankingCronService {
       }
     }
 
-    // START: founders
     if (planned.founders > 0) {
       const t0 = Date.now()
       try {
@@ -439,7 +467,6 @@ export class RankingCronService {
       }
     }
 
-    // START: products
     if (planned.products > 0) {
       const t0 = Date.now()
       try {
@@ -468,7 +495,6 @@ export class RankingCronService {
       }
     }
 
-    // START: investors
     if (planned.investors > 0) {
       const t0 = Date.now()
       try {

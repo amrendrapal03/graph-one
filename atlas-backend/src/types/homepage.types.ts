@@ -183,6 +183,7 @@ export type HomepageMostSearched = {
   name:            string
   slug:            string
   logoUrl:         string | null
+  website:       string | null // new field for the website URL
   category:        string | null
   totalFunding:    string | null
   employeeRange:   string | null

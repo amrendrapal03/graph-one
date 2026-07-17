@@ -1,5 +1,13 @@
 import type { PrismaClient } from '@prisma/client'
 import type { HomepageStats, HomepageMostSearched } from '../../types/homepage.types.js'
+function formatFunding(usd: number | null | undefined): string | null {
+  if (!usd) return null
+  if (usd >= 1e9) return `$${(usd / 1e9).toFixed(1)}B`
+  if (usd >= 1e6) return `$${(usd / 1e6).toFixed(0)}M`
+  return `$${usd.toLocaleString()}`
+}
+
+
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageStats>  {
@@ -59,43 +67,78 @@ export async function getHomepageStats(prisma: PrismaClient): Promise<HomepageSt
 
 // ─── Most Searched ────────────────────────────────────────────────────────────
 
-export async function getMostSearched(prisma: PrismaClient, limit: number): Promise<HomepageMostSearched[]>  {
-  // search_count doesn't exist yet — it's a field you're adding in the schema PR.
-  // Until the schema PR is merged and search_count is populated, we fall back
-  // to totalFundingUsd as a proxy for popularity. Swap orderBy once search_count
-  // is live and the cron job has run at least once.
+// export async function getMostSearched(prisma: PrismaClient, limit: number): Promise<HomepageMostSearched[]>  {
+//   // search_count doesn't exist yet — it's a field you're adding in the schema PR.
+//   // Until the schema PR is merged and search_count is populated, we fall back
+//   // to totalFundingUsd as a proxy for popularity. Swap orderBy once search_count
+//   // is live and the cron job has run at least once.
+//   const startups = await prisma.startup.findMany({
+//     orderBy: { totalFundingUsd: 'desc' },   // ← swap to { search_count: 'desc' } after schema merge
+//     take: limit,
+//     select: {
+//       id:              true,
+//       name:            true,
+//       slug:            true,
+//       logoUrl:         true,
+//       totalFundingUsd: true,
+//       employeeRange:   true,   // formatted label already on the model
+//       primaryCategory: { select: { name: true } },
+//       _count: {
+//         select: { jobs: true },   // open_jobs_count
+//       },
+//     },
+//   })
+
+//   return startups.map((s) => ({
+//   id:            s.id,
+//   name:          s.name,
+//   slug:          s.slug,
+//   logoUrl:       s.logoUrl ?? null,
+//   category:      s.primaryCategory?.name ?? null,
+  
+//   totalFunding: s.totalFundingUsd
+//   ? s.totalFundingUsd >= 1e9
+//     ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
+//     : s.totalFundingUsd >= 1e6
+//     ? `$${(s.totalFundingUsd / 1e6).toFixed(0)}M`
+//     : `$${s.totalFundingUsd.toLocaleString()}`
+//   : null,
+//   employeeRange: s.employeeRange ?? null,
+//   openJobsCount: s._count.jobs,
+// }))
+// }
+export async function getMostSearched(prisma: PrismaClient, limit: number): Promise<HomepageMostSearched[]> {
   const startups = await prisma.startup.findMany({
-    orderBy: { totalFundingUsd: 'desc' },   // ← swap to { search_count: 'desc' } after schema merge
+    where: {
+      publishedAt: { not: null },
+      primaryCategory: { isNot: null },
+    },
+    orderBy: { totalFundingUsd: 'desc' },
     take: limit,
     select: {
       id:              true,
       name:            true,
       slug:            true,
       logoUrl:         true,
+      websiteUrl:      true,
       totalFundingUsd: true,
-      employeeRange:   true,   // formatted label already on the model
+      employeeRange:   true,
       primaryCategory: { select: { name: true } },
-      _count: {
-        select: { jobs: true },   // open_jobs_count
-      },
+      _count:          { select: { jobs: true } },
     },
   })
 
   return startups.map((s) => ({
-  id:            s.id,
-  name:          s.name,
-  slug:          s.slug,
-  logoUrl:       s.logoUrl ?? null,
-  category:      s.primaryCategory?.name ?? null,
-  
-  totalFunding: s.totalFundingUsd
-  ? s.totalFundingUsd >= 1e9
-    ? `$${(s.totalFundingUsd / 1e9).toFixed(1)}B`
-    : s.totalFundingUsd >= 1e6
-    ? `$${(s.totalFundingUsd / 1e6).toFixed(0)}M`
-    : `$${s.totalFundingUsd.toLocaleString()}`
-  : null,
-  employeeRange: s.employeeRange ?? null,
-  openJobsCount: s._count.jobs,
-}))
+    id:            s.id,
+    name:          s.name,
+    slug:          s.slug,
+    logoUrl:       s.logoUrl ?? null,
+    website:       s.websiteUrl ?? null,
+    category:      s.primaryCategory?.name ?? null,
+    totalFunding:  formatFunding(s.totalFundingUsd),
+    employeeRange: s.employeeRange ?? null,
+    openJobsCount: s._count.jobs,
+  }))
 }
+
+

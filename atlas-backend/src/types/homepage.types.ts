@@ -81,6 +81,15 @@ export type HomepageProduct = {
   }
 }
 
+export type HomepageInvestorStats = {
+  activeInvestors: number
+  capitalDeployed: string
+  aiCompaniesBacked: number
+  aiCompaniesGrowthPct: number | null
+  countriesRepresented: number
+  globalUnicornsBacked: number
+}
+
 export type HomepageInvestor = {
   id: string
   slug: string
@@ -136,6 +145,7 @@ export type HomepageJob = {
   salaryMaxUsd?: number | null
   isTrending: boolean
   isNew: boolean
+  tags: string[]
   startup: {
     id: string
     name: string

@@ -5,6 +5,7 @@ import type {
   HomepageNews,
   HomepageJob,
   HomepagePaper,
+  HomepageInvestorStats,
 } from '../../types/homepage.types.js'
 import { normalizeProductCategory } from '../../modules/products/product.service.js'
 
@@ -78,7 +79,7 @@ export async function getHottestProducts(
     pricingModel: product.pricingModel,
     heatRank: product.heatRank,
     hottestRank: index + 1,
-    isHottest: index < 3,
+    isHottest: index < 10,
     trendingRank: product.trendingRank,
     savesCount: product.savesCount,
     likesCount: product.likesCount,
@@ -237,6 +238,78 @@ export async function getTopInvestors(prisma: PrismaClient, limit = 10): Promise
   })
 }
 
+export async function getInvestorStats(prisma: PrismaClient): Promise<HomepageInvestorStats> {
+  const [
+    activeInvestors,
+    fundingRounds,
+    aiCompaniesBackedResult,
+    countriesRepresentedResult,
+    globalUnicornsBackedResult,
+  ] = await Promise.all([
+    prisma.investor.count({
+      where: {
+        status: { not: 'ARCHIVED' },
+        publishedAt: { not: null },
+      },
+    }),
+    prisma.fundingRound.findMany({
+      where: {
+        participants: {
+          some: {},
+        },
+      },
+      select: { amountUsd: true },
+    }),
+    prisma.investorPortfolio.findMany({
+      where: { isActive: true },
+      distinct: ['startupId'],
+      select: { startupId: true },
+    }),
+    prisma.investor.findMany({
+      where: { hqLocationId: { not: null } },
+      select: {
+        hqLocation: {
+          select: { country: true },
+        },
+      },
+    }).then(investors => {
+      const countries = new Set(
+        investors
+          .map(i => i.hqLocation?.country)
+          .filter(Boolean)
+      )
+      return countries.size
+    }),
+    prisma.startup.count({
+      where: {
+        latestValuationUsd: { gte: 1000000000 },
+        portfolioEntries: {
+          some: { isActive: true },
+        },
+      },
+    }),
+  ])
+
+  let totalDeployedBigInt = 0n
+  for (const round of fundingRounds) {
+    if (round.amountUsd) {
+      totalDeployedBigInt += BigInt(round.amountUsd)
+    }
+  }
+
+  // Known gap: no historical snapshot exists for distinct backed companies over time.
+  const aiCompaniesGrowthPct = null
+
+  return {
+    activeInvestors,
+    capitalDeployed: totalDeployedBigInt > 0n ? formatCurrency(totalDeployedBigInt) : '$0',
+    aiCompaniesBacked: aiCompaniesBackedResult.length,
+    aiCompaniesGrowthPct,
+    countriesRepresented: countriesRepresentedResult,
+    globalUnicornsBacked: globalUnicornsBackedResult,
+  }
+}
+
 export function getSourceLogo(sourceUrl: string, sourceName: string): string {
   try {
     const url = new URL(sourceUrl)
@@ -337,6 +410,54 @@ export async function getLatestNews(prisma: PrismaClient, limit = 5): Promise<Ho
   }))
 }
 
+function capitalizeFirst(str: string): string {
+  if (!str) return ''
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+}
+
+function buildJobTags(job: {
+  seniority: string | null
+  roleFamily: string | null
+  department: string | null
+  isRemote: boolean
+  jobType: string | null
+}): string[] {
+  const tags: string[] = []
+
+  if (job.seniority) {
+    tags.push(capitalizeFirst(job.seniority))
+  }
+
+  const role = job.roleFamily ? capitalizeFirst(job.roleFamily) : null
+  if (role) {
+    tags.push(role)
+  }
+
+  if (job.department) {
+    const dept = capitalizeFirst(job.department)
+    if (dept !== role) {
+      tags.push(dept)
+    }
+  }
+
+  if (job.isRemote) {
+    tags.push('Remote')
+  }
+
+  if (job.jobType) {
+    const jobTypeMap: Record<string, string> = {
+      FULL_TIME: 'Full-time',
+      PART_TIME: 'Part-time',
+      CONTRACT: 'Contract',
+      INTERNSHIP: 'Internship',
+    }
+    const formatted = jobTypeMap[job.jobType] ?? job.jobType.split('_').map((w, i) => i === 0 ? capitalizeFirst(w) : w.toLowerCase()).join('-')
+    tags.push(formatted)
+  }
+
+  return tags
+}
+
 export async function getLatestJobs(prisma: PrismaClient, limit = 6): Promise<HomepageJob[]> {
   const now = new Date()
   const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)
@@ -392,6 +513,7 @@ export async function getLatestJobs(prisma: PrismaClient, limit = 6): Promise<Ho
     salaryMaxUsd: job.salaryMaxUsd,
     isTrending: job.isTrending,
     isNew: job.postedAt >= twoDaysAgo,
+    tags: buildJobTags(job),
     startup: {
       id: job.startup.id,
       name: job.startup.name,

@@ -359,7 +359,36 @@ export default function TopInvestors({ investors }: { investors: Investor[] }) {
                   <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 35%, transparent 65%)" }}/>
                   <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{ height: 60, background: "linear-gradient(to top, rgba(0,0,0,0.22) 0%, transparent 100%)" }}/>
                   <div className="absolute top-0 left-0 right-0 pointer-events-none" style={{ height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.20) 40%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.20) 60%, transparent)" }}/>
-                  <div className="relative z-10 flex items-center justify-center w-full">{visual?.logo}</div>
+                  <div className="relative z-10 flex flex-col items-center justify-center gap-3 w-full px-5">
+  {(inv as any).logoUrl ? (
+    <img
+      src={(inv as any).logoUrl}
+      alt={inv.name}
+      width={56}
+      height={56}
+      style={{ objectFit: "contain", borderRadius: 12, background: "rgba(255,255,255,0.15)", padding: 4 }}
+    />
+  ) : null}
+  <div style={{ textAlign: "center" }}>
+    {inv.name.split(" ").length === 1 ? (
+      <span style={{ fontSize: 32, fontWeight: 900, color: "white", letterSpacing: "0.06em", lineHeight: 1 }}>
+        {inv.name.toUpperCase()}
+      </span>
+    ) : inv.name.length > 16 ? (
+      <div className="flex flex-col items-center">
+        {inv.name.split(" ").map((word, wi) => (
+          <span key={wi} style={{ fontSize: wi === 0 && inv.name.split(" ").length > 2 ? 11 : 18, fontWeight: wi === 0 && inv.name.split(" ").length > 2 ? 600 : 900, color: wi === 0 && inv.name.split(" ").length > 2 ? "rgba(255,255,255,0.7)" : "white", letterSpacing: "0.04em", lineHeight: 1.15 }}>
+            {word.toUpperCase()}
+          </span>
+        ))}
+      </div>
+    ) : (
+      <span style={{ fontSize: 22, fontWeight: 900, color: "white", letterSpacing: "0.04em", lineHeight: 1.2 }}>
+        {inv.name}
+      </span>
+    )}
+  </div>
+</div>
                   <div className="absolute bottom-3 left-3 z-10">
                     <span className="text-[10px] font-bold px-3 py-[3px] rounded-full"
                       style={{ background: "rgba(255,255,255,0.92)", color: "#FF5A5F", border: "1px solid rgba(255,255,255,0.6)", letterSpacing: "0.02em" }}>

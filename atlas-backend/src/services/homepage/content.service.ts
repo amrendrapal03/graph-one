@@ -337,6 +337,54 @@ export async function getLatestNews(prisma: PrismaClient, limit = 5): Promise<Ho
   }))
 }
 
+function capitalizeFirst(str: string): string {
+  if (!str) return ''
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+}
+
+function buildJobTags(job: {
+  seniority: string | null
+  roleFamily: string | null
+  department: string | null
+  isRemote: boolean
+  jobType: string | null
+}): string[] {
+  const tags: string[] = []
+
+  if (job.seniority) {
+    tags.push(capitalizeFirst(job.seniority))
+  }
+
+  const role = job.roleFamily ? capitalizeFirst(job.roleFamily) : null
+  if (role) {
+    tags.push(role)
+  }
+
+  if (job.department) {
+    const dept = capitalizeFirst(job.department)
+    if (dept !== role) {
+      tags.push(dept)
+    }
+  }
+
+  if (job.isRemote) {
+    tags.push('Remote')
+  }
+
+  if (job.jobType) {
+    const jobTypeMap: Record<string, string> = {
+      FULL_TIME: 'Full-time',
+      PART_TIME: 'Part-time',
+      CONTRACT: 'Contract',
+      INTERNSHIP: 'Internship',
+    }
+    const formatted = jobTypeMap[job.jobType] ?? job.jobType.split('_').map((w, i) => i === 0 ? capitalizeFirst(w) : w.toLowerCase()).join('-')
+    tags.push(formatted)
+  }
+
+  return tags
+}
+
 export async function getLatestJobs(prisma: PrismaClient, limit = 6): Promise<HomepageJob[]> {
   const now = new Date()
   const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)
@@ -392,6 +440,7 @@ export async function getLatestJobs(prisma: PrismaClient, limit = 6): Promise<Ho
     salaryMaxUsd: job.salaryMaxUsd,
     isTrending: job.isTrending,
     isNew: job.postedAt >= twoDaysAgo,
+    tags: buildJobTags(job),
     startup: {
       id: job.startup.id,
       name: job.startup.name,

@@ -136,6 +136,7 @@ export type HomepageJob = {
   salaryMaxUsd?: number | null
   isTrending: boolean
   isNew: boolean
+  tags: string[]
   startup: {
     id: string
     name: string

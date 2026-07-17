@@ -185,7 +185,7 @@ export default function TrendingStartups({ startups }: { startups: Startup[] }) 
 
             <div className="flex flex-col items-center pt-5 pb-3 px-4 flex-1 relative z-10">
               <div className="w-[60px] h-[60px] rounded-2xl bg-white shadow-lg flex items-center justify-center overflow-hidden mb-4"
-                style={{ background: `${color}18`, color: color }}>
+                style={{ background: `#FFFFFF`, color: color }}>
                 <img src={`https://www.google.com/s2/favicons?sz=128&domain=${s.website}`} alt={s.name} width={60} height={60} style={{ objectFit: "contain" }}/>
               </div>
               <p className="text-[15px] font-bold text-[#111] text-center leading-tight mb-2">{s.name}</p>
